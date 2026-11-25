@@ -1,0 +1,37 @@
+---
+import Icone from './Icone.astro';
+
+/** Cabeçalho de seção: título (slot, aceita <em>), descrição curta e botão "Ver tudo". */
+interface Props {
+  id?: string;
+  descricao?: string;
+  link?: { href: string; texto: string };
+  centro?: boolean;
+  class?: string;
+}
+
+const { id, descricao, link, centro = false, class: classe } = Astro.props;
+---
+
+<div
+  class:list={[
+    'flex gap-5',
+    centro ? 'flex-col items-center text-center' : 'flex-col sm:flex-row sm:items-end sm:justify-between',
+    classe,
+  ]}
+>
+  <div class:list={['flex flex-col gap-3', centro && 'items-center']}>
+    <h2 id={id} class="titulo-secao"><slot /></h2>
+    {descricao && <p class="max-w-md text-[0.95rem] leading-relaxed text-cacau">{descricao}</p>}
+  </div>
+  {
+    link && (
+      <a href={link.href} class:list={['pilula pilula-clara pilula-sm shrink-0', centro ? 'self-center' : 'self-start sm:self-auto']}>
+        {link.texto}
+        <span class="pilula-seta" aria-hidden="true">
+          <Icone nome="seta-diagonal" tamanho={15} />
+        </span>
+      </a>
+    )
+  }
+</div>

@@ -1,0 +1,158 @@
+---
+import { categorias } from '../data/products';
+import { linkInstagram, linkWhatsapp } from '../data/store';
+import Icone from './Icone.astro';
+import Wordmark from './Wordmark.astro';
+
+const links = [
+  { href: '/', texto: 'Início' },
+  { href: '/loja', texto: 'Loja' },
+  { href: '/#como-comprar', texto: 'Como comprar' },
+];
+const atual = Astro.url.pathname.replace(/\/$/, '') || '/';
+const ativo = (href: string) => (href === '/' ? atual === '/' : atual.startsWith(href));
+const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border border-linha bg-white/70 transition-colors hover:border-tinta';
+---
+
+<div class="bg-tinta px-4 py-2.5 text-center text-linho">
+  <p class="text-xs tracking-[0.06em] uppercase sm:tracking-[0.12em]">Inauguração · pedidos pelo WhatsApp</p>
+</div>
+
+<header class="sticky top-0 z-40 bg-linho/85 backdrop-blur-md">
+  <div class="mx-auto grid h-16 max-w-[1400px] grid-cols-[1fr_auto_1fr] items-center px-3 sm:px-5 lg:h-[76px] lg:px-10">
+    <div class="flex items-center">
+      <button type="button" class:list={[circulo, 'lg:hidden']} aria-label="Abrir menu" aria-haspopup="dialog" data-abrir-menu>
+        <Icone nome="menu" tamanho={20} />
+      </button>
+      <a href="/" class="hidden text-2xl lg:block" aria-label="GAMU Modas — página inicial"><Wordmark /></a>
+    </div>
+
+    <a href="/" class="px-2 text-[1.35rem] lg:hidden" aria-label="GAMU Modas — página inicial">
+      <Wordmark />
+    </a>
+    <nav class="hidden items-center gap-1 rounded-full border border-linha bg-white/70 p-1 lg:flex" aria-label="Principal">
+      {
+        links.map((l) => (
+          <a
+            href={l.href}
+            aria-current={ativo(l.href) && !l.href.includes('#') ? 'page' : undefined}
+            class="rounded-full px-5 py-2.5 text-sm transition-colors hover:bg-areia aria-[current=page]:bg-tinta aria-[current=page]:text-linho"
+          >
+            {l.texto}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="flex items-center justify-end gap-2">
+      <a href="/loja" class:list={[circulo, 'hidden lg:flex']} aria-label="Buscar peças">
+        <Icone nome="busca" tamanho={19} />
+      </a>
+      <button
+        type="button"
+        class="relative flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-linha bg-white/70 transition-colors hover:border-tinta lg:px-4"
+        aria-haspopup="dialog"
+        data-abrir-sacola
+      >
+        <span class="sr-only">Abrir minha sacola, <span data-contador-sacola-texto>0 peças</span></span>
+        <Icone nome="sacola" tamanho={20} />
+        <span class="hidden text-sm lg:inline" aria-hidden="true">Sacola</span>
+        <span
+          class="absolute -top-1 -right-1 hidden h-5 min-w-5 items-center justify-center rounded-full bg-tinta px-1 text-xs font-medium text-linho lg:static lg:bg-ouro-claro lg:text-tinta"
+          data-contador-sacola
+          aria-hidden="true">0</span
+        >
+      </button>
+    </div>
+  </div>
+</header>
+
+<dialog id="menu" class="m-0 h-dvh max-h-none w-[min(88vw,380px)] max-w-none rounded-r-[28px] bg-linho p-0 text-tinta" aria-label="Menu">
+  <div class="flex h-full flex-col px-6 pt-4 pb-8">
+    <div class="flex items-center justify-between">
+      <Wordmark class="text-xl" />
+      <button type="button" class={circulo} aria-label="Fechar menu" data-fechar-menu>
+        <Icone nome="fechar" tamanho={20} />
+      </button>
+    </div>
+
+    <nav class="mt-10 flex flex-col" aria-label="Menu">
+      {
+        links.map((l) => (
+          <a href={l.href} class="py-1.5 text-[2.25rem] font-medium tracking-[-0.035em]" data-fechar-menu>
+            {l.texto}
+          </a>
+        ))
+      }
+    </nav>
+
+    <p class="mt-10 text-sm text-cacau">Categorias</p>
+    <ul class="mt-3 flex flex-wrap gap-2">
+      {
+        categorias.map((c) => (
+          <li>
+            <a
+              href={`/loja?categoria=${encodeURIComponent(c)}`}
+              class="flex h-11 items-center rounded-full border border-linha bg-white px-5 text-sm"
+              data-fechar-menu
+            >
+              {c}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="mt-auto flex flex-col gap-2">
+      <a href={linkWhatsapp()} target="_blank" rel="noreferrer" class="pilula pilula-escura">
+        <span class="flex items-center gap-3"><Icone nome="whatsapp" tamanho={20} /> Fale com a gente</span>
+        <span class="pilula-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={16} /></span>
+      </a>
+      <a href={linkInstagram} target="_blank" rel="noreferrer" class="flex min-h-11 items-center gap-3 px-2 text-sm">
+        <Icone nome="instagram" tamanho={20} /> @gamu.modas
+      </a>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  #menu[open] {
+    animation: entra-esquerda 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  @keyframes entra-esquerda {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #menu[open] {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  import { EVENTO_MUDOU, lerSacola } from '../lib/sacola';
+
+  const menu = document.getElementById('menu') as HTMLDialogElement;
+  document.querySelectorAll('[data-abrir-menu]').forEach((b) => b.addEventListener('click', () => menu.showModal()));
+  menu.querySelectorAll('[data-fechar-menu]').forEach((b) => b.addEventListener('click', () => menu.close()));
+  menu.addEventListener('click', (e) => {
+    if (e.target === menu) menu.close();
+  });
+
+  function atualizarContador() {
+    const total = lerSacola().reduce((s, i) => s + i.quantidade, 0);
+    document.querySelectorAll<HTMLElement>('[data-contador-sacola]').forEach((el) => {
+      el.textContent = String(total);
+      el.classList.toggle('hidden', total === 0);
+      el.classList.toggle('flex', total > 0);
+    });
+    document.querySelectorAll('[data-contador-sacola-texto]').forEach((el) => {
+      el.textContent = `${total} ${total === 1 ? 'peça' : 'peças'}`;
+    });
+  }
+
+  atualizarContador();
+  window.addEventListener(EVENTO_MUDOU, atualizarContador);
+</script>

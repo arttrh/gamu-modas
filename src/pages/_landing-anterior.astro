@@ -1,0 +1,250 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { Image } from 'astro:assets';
+import logo from '../assets/logo.jpg';
+import jeansGuide from '../assets/jeans-guide.jpg';
+import vest1 from '../assets/product-denim-vest-1.jpg';
+import vest2 from '../assets/product-denim-vest-2.jpg';
+import redDress from '../assets/product-red-dress.jpg';
+
+const instagramUrl = 'https://instagram.com/gamu.modas';
+const whatsappUrl = 'https://wa.me/5511987654321';
+
+const products = [
+  {
+    name: 'Colete Jeans Decote V',
+    note: 'Edição Denim',
+    image: vest2,
+  },
+  {
+    name: 'Conjunto Vermelho Recortes',
+    note: 'Edição Festa',
+    image: redDress,
+  },
+];
+---
+
+<Layout>
+  <div class="noise min-h-screen bg-backdrop px-2 py-3 md:px-6 md:py-6">
+    <div class="mx-auto max-w-[1680px] overflow-hidden rounded-[1.75rem] bg-blush-light shadow-[0_30px_80px_-20px_rgba(28,26,24,0.35)] md:rounded-[2.5rem]">
+      <!-- NAV -->
+      <header class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-ink/10 px-5 py-5 md:flex-nowrap md:px-12 md:py-7">
+        <a href="#topo" class="flex items-center gap-2.5 text-lg leading-none md:text-xl">
+          <span class="font-sans text-ink/50">+</span>
+          <span class="font-display font-medium tracking-tight">Gamu Modas</span>
+        </a>
+        <a
+          href={instagramUrl}
+          target="_blank"
+          rel="noreferrer"
+          class="order-2 flex items-center gap-2 text-xs font-medium tracking-[0.1em] uppercase md:order-3"
+        >
+          @gamu.modas
+          <span class="text-ink/50">+</span>
+        </a>
+        <nav class="order-3 flex w-full items-center gap-2 text-[0.65rem] font-medium tracking-[0.08em] text-ink/70 uppercase sm:text-xs sm:tracking-[0.1em] md:order-2 md:w-auto">
+          <a href="#colecao" class="transition hover:text-wine">Coleção</a>
+          <span class="text-ink/30">/</span>
+          <a href="#guia" class="transition hover:text-wine">Guia</a>
+          <span class="text-ink/30">/</span>
+          <a href="#sobre" class="transition hover:text-wine">Sobre</a>
+        </nav>
+      </header>
+
+      <main id="topo">
+        <!-- HERO: wordmark + collage -->
+        <section class="relative overflow-hidden px-5 pt-10 md:px-12 md:pt-14">
+          <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+            <p class="text-xs font-medium tracking-[0.25em] text-wine uppercase">Jeans & moda feminina</p>
+            <p class="max-w-56 text-xs leading-relaxed text-ink/60 md:text-right">
+              Peças autorais em denim, com curadoria própria e caimento pra todo tipo de corpo.
+            </p>
+          </div>
+
+          <h1
+            class="font-wordmark mt-4 -ml-1 text-[20vw] leading-[0.78] font-black tracking-tighter text-ink select-none md:text-[9.5rem] lg:text-[11rem]"
+          >
+            GAMU
+          </h1>
+
+          <div class="relative z-10 -mt-[6vw] flex items-end gap-3 pb-8 md:-mt-14 md:gap-5 md:pb-14">
+            <div class="aspect-[3/4] w-[19%] -rotate-2 overflow-hidden rounded-xl shadow-xl md:w-[13%] md:rounded-2xl">
+              <Image src={vest1} alt="Colete jeans Gamu Modas" class="h-full w-full object-cover" />
+            </div>
+            <div class="aspect-[3/4] w-[24%] translate-y-[-14%] overflow-hidden rounded-xl shadow-2xl md:w-[16%] md:rounded-2xl">
+              <Image src={vest2} alt="Colete jeans Gamu Modas, outro ângulo" class="h-full w-full object-cover" />
+            </div>
+            <div class="hidden aspect-square w-[12%] rotate-3 items-center justify-center overflow-hidden rounded-full bg-blush shadow-xl md:flex md:w-[9%]">
+              <Image src={logo} alt="Gamu Modas" class="h-full w-full object-cover" />
+            </div>
+            <div class="ml-auto aspect-[3/4] w-[24%] translate-y-[-8%] overflow-hidden rounded-xl shadow-2xl md:w-[15%] md:rounded-2xl">
+              <Image src={redDress} alt="Conjunto vermelho Gamu Modas" class="h-full w-full object-cover" />
+            </div>
+          </div>
+        </section>
+
+        <!-- MARQUEE -->
+        <div class="overflow-hidden border-y border-ink/10 bg-ink py-3.5">
+          <div class="flex animate-marquee gap-10 whitespace-nowrap text-sm tracking-[0.3em] text-blush-light uppercase">
+            {Array.from({ length: 2 }).map(() => (
+              <span class="flex gap-10">
+                <span>Jeans é sempre uma boa ideia</span>
+                <span class="text-gold">✦</span>
+                <span>Moda feminina</span>
+                <span class="text-gold">✦</span>
+                <span>Novas peças toda semana</span>
+                <span class="text-gold">✦</span>
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <!-- COLEÇÃO -->
+        <section id="colecao" class="px-5 py-20 md:px-12 md:py-28">
+          <div class="mb-14 flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
+            <h2 class="font-display text-balance text-4xl font-medium md:text-6xl">
+              Peças em <span class="italic text-wine">destaque</span>
+            </h2>
+            <p class="max-w-xs text-sm text-ink/60">
+              Seleção atual da loja. Disponibilidade e tamanhos pelo direct do Instagram.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-x-6 gap-y-10 md:gap-x-10">
+            {products.map((product, i) => (
+              <article class={`group ${i % 2 === 1 ? 'mt-10 md:mt-20' : ''}`}>
+                <div class="relative aspect-[4/5] overflow-hidden rounded-2xl bg-blush">
+                  <Image
+                    src={product.image}
+                    alt={product.name}
+                    class="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                  />
+                </div>
+                <div class="mt-5">
+                  <p class="text-[0.65rem] font-medium tracking-[0.2em] text-wine uppercase">{product.note}</p>
+                  <h3 class="font-display mt-1 text-xl">{product.name}</h3>
+                  <a
+                    href={instagramUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    class="mt-2 inline-block text-xs tracking-[0.1em] text-ink/60 uppercase underline-offset-4 hover:text-wine hover:underline"
+                  >
+                    Consultar valor e tamanhos
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <!-- SOBRE -->
+        <section id="sobre" class="border-t border-ink/10 px-5 py-20 md:px-12 md:py-28">
+          <div class="grid grid-cols-1 items-center gap-10 md:grid-cols-12 md:gap-16">
+            <div class="md:col-span-7">
+              <p class="mb-5 text-xs font-medium tracking-[0.25em] text-wine uppercase">Sobre a loja</p>
+              <h2 class="font-wordmark text-balance text-4xl leading-[0.95] font-black tracking-tight text-ink md:text-6xl">
+                MODA FEMININA COM ALMA DE DENIM
+              </h2>
+              <p class="mt-6 max-w-md text-sm leading-relaxed text-ink/70">
+                A Gamu Modas nasceu da paixão por jeans em todas as suas formas. Cada peça é
+                escolhida para durar — no estilo e na qualidade — com atendimento próximo e
+                personalizado para cada cliente.
+              </p>
+            </div>
+            <div class="flex items-center gap-5 md:col-span-5">
+              <div class="aspect-[3/4] w-1/2 -rotate-2 overflow-hidden rounded-2xl shadow-xl">
+                <Image src={vest1} alt="Detalhe colete jeans" class="h-full w-full object-cover" />
+              </div>
+              <div class="mt-10 aspect-[3/4] w-1/2 rotate-2 overflow-hidden rounded-2xl shadow-xl">
+                <Image src={redDress} alt="Conjunto vermelho Gamu Modas" class="h-full w-full object-cover" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- GUIA DE JEANS: bloco de cor cheio -->
+        <section id="guia" class="relative overflow-hidden bg-wine px-5 py-20 text-blush-light md:px-12 md:py-28">
+          <div class="grid grid-cols-1 items-center gap-12 md:grid-cols-12 md:gap-16">
+            <div class="md:col-span-5">
+              <p class="mb-5 text-xs font-medium tracking-[0.25em] text-gold-light uppercase">Guia rápido</p>
+              <h2 class="font-display text-balance text-4xl leading-[1.05] font-medium md:text-6xl">
+                Que tipo de <span class="italic">jeans</span> és?
+              </h2>
+              <p class="mt-6 max-w-sm text-sm leading-relaxed text-blush-light/70">
+                Skinny, mom, wide leg, palazzo, flare, bootcut, cargo ou balloon — identifique seu
+                caimento favorito e encontre a peça certa na Gamu Modas.
+              </p>
+              <a
+                href={instagramUrl}
+                target="_blank"
+                rel="noreferrer"
+                class="mt-8 inline-block rounded-full border border-gold-light px-8 py-3.5 text-xs font-medium tracking-[0.2em] text-gold-light uppercase transition hover:bg-gold-light hover:text-wine"
+              >
+                Ver no Instagram
+              </a>
+            </div>
+            <div class="md:col-span-7">
+              <div class="-rotate-1 overflow-hidden rounded-2xl shadow-2xl">
+                <Image src={jeansGuide} alt="Guia de tipos de jeans — Gamu Modas" class="w-full" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CTA FINAL -->
+        <section class="relative px-5 py-20 text-center md:py-28">
+          <h2 class="font-wordmark text-balance mx-auto max-w-3xl text-5xl leading-[0.95] font-black tracking-tight text-ink md:text-7xl">
+            VEM VER A NOVA COLEÇÃO
+          </h2>
+          <p class="mx-auto mt-6 max-w-md text-sm text-ink/70">
+            Peças exclusivas direto do estoque, com reposição semanal e tamanhos variados.
+          </p>
+          <div class="mt-10 flex flex-wrap items-center justify-center gap-4">
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noreferrer"
+              class="rounded-full bg-ink px-8 py-3.5 text-xs font-medium tracking-[0.2em] text-blush-light uppercase transition hover:bg-wine"
+            >
+              Fazer pedido no WhatsApp
+            </a>
+            <a
+              href={instagramUrl}
+              target="_blank"
+              rel="noreferrer"
+              class="rounded-full border border-ink/30 px-8 py-3.5 text-xs font-medium tracking-[0.2em] uppercase transition hover:border-ink"
+            >
+              Seguir no Instagram
+            </a>
+          </div>
+        </section>
+      </main>
+
+      <!-- FOOTER -->
+      <footer class="border-t border-ink/10 px-5 py-8 md:px-12">
+        <div class="flex flex-col items-center justify-between gap-4 text-[0.65rem] tracking-[0.15em] text-ink/50 uppercase md:flex-row">
+          <span>&copy; {new Date().getFullYear()} Gamu Modas</span>
+          <span>Jeans & Moda Feminina</span>
+          <a href={instagramUrl} target="_blank" rel="noreferrer" class="transition hover:text-wine">
+            @gamu.modas
+          </a>
+        </div>
+      </footer>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  .animate-marquee {
+    animation: marquee 22s linear infinite;
+    width: max-content;
+  }
+</style>

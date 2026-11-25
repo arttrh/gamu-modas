@@ -1,16 +1,357 @@
 ---
+import { Image } from 'astro:assets';
+import jeansGuia from '../assets/jeans-guide.jpg';
+import logo from '../assets/logo.jpg';
+import coleteLado from '../assets/product-denim-vest-1.jpg';
+import coleteFrente from '../assets/product-denim-vest-2.jpg';
+import CardProduto from '../components/CardProduto.astro';
+import FotoProduto from '../components/FotoProduto.astro';
+import Icone from '../components/Icone.astro';
+import SecaoTitulo from '../components/SecaoTitulo.astro';
+import { categorias, produtoPorSlug, produtos } from '../data/products';
+import { linkInstagram, loja } from '../data/store';
+import Layout from '../layouts/Layout.astro';
+import { formatarPreco } from '../lib/pedido';
+
+// Peças do hero: troque o slug para destacar outra peça.
+const pecaHero = produtoPorSlug('colete-jeans-decote-v')!;
+const pecaApoio = produtoPorSlug('conjunto-vermelho-franzido')!;
+
+const garantias = [
+  { icone: 'whatsapp', texto: 'Pedido pelo WhatsApp' },
+  { icone: 'cartao', texto: 'Pix ou cartão' },
+  { icone: 'troca', texto: 'Troca facilitada' },
+  { icone: 'coracao', texto: 'Peças escolhidas a dedo' },
+] as const;
+
+// "Acabou de chegar" = peças com destaque: true; "Pra completar o look" = as demais.
+const novidades = produtos.filter((p) => p.destaque).slice(0, 4);
+const colecao = produtos.filter((p) => !p.destaque).slice(0, 4);
+
+const capas = categorias.map((c) => ({
+  nome: c,
+  qtd: produtos.filter((p) => p.categoria === c).length,
+  imagem: produtos.find((p) => p.categoria === c && p.imagens.length)?.imagens[0],
+}));
+
+const secao = 'revelar mx-auto max-w-[1400px] px-4 pt-16 sm:px-6 lg:px-10 lg:pt-24';
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Layout>
+  <!-- HERO: foto protagonista + compra em um toque -->
+  <section class="px-2.5 pt-2.5 sm:px-4 sm:pt-4" aria-labelledby="hero-titulo">
+    <div
+      class="relative mx-auto flex h-[calc(100svh-10rem)] max-h-[820px] min-h-[500px] max-w-[1400px] overflow-hidden rounded-[28px] bg-gradient-to-br from-[#f3e0d8] to-[#e4bfb2] lg:h-[min(720px,calc(100svh-9rem))] lg:min-h-[600px]"
+    >
+      <!-- Foto: tela inteira no celular, coluna da direita no computador -->
+      <div class="absolute inset-0 overflow-hidden lg:inset-y-3 lg:right-3 lg:left-auto lg:w-[44%] lg:rounded-[22px]">
+        <Image
+          src={pecaHero.imagens[0]}
+          alt={`Modelo vestindo o ${pecaHero.nome}`}
+          widths={[400, 640, 900, 1170]}
+          sizes="(min-width: 1024px) 44vw, 100vw"
+          loading="eager"
+          fetchpriority="high"
+          class="hero-foto h-full w-full object-cover object-[50%_30%]"
+        />
+        <div class="absolute inset-0 bg-gradient-to-b from-tinta/35 via-tinta/0 via-30% to-tinta/90 lg:hidden" aria-hidden="true"></div>
+
+        <!-- Etiqueta clicável sobre a peça -->
+        <a
+          href={`/produto/${pecaHero.slug}`}
+          class="hero-sobe absolute top-[17%] right-3 z-20 flex items-center gap-3 rounded-full border border-white/25 bg-tinta/45 py-1.5 pr-1.5 pl-3.5 text-linho backdrop-blur-md transition-colors [--d:700ms] hover:bg-tinta/60 lg:top-[40%] lg:right-auto lg:left-[34%]"
+          aria-label={`Ver ${pecaHero.nome}, ${formatarPreco(pecaHero.preco)}`}
+        >
+          <span class="relative flex h-2.5 w-2.5" aria-hidden="true">
+            <span class="absolute inset-0 rounded-full bg-ouro-claro motion-safe:animate-ping"></span>
+            <span class="relative h-2.5 w-2.5 rounded-full bg-ouro-claro"></span>
+          </span>
+          <span class="flex flex-col leading-tight" aria-hidden="true">
+            <span class="text-xs text-linho/85">{pecaHero.nome}</span>
+            <span class="text-[0.95rem] font-medium">{formatarPreco(pecaHero.preco)}</span>
+          </span>
+          <span class="flex h-9 w-9 items-center justify-center rounded-full bg-linho text-tinta" aria-hidden="true">
+            <Icone nome="seta-diagonal" tamanho={16} />
+          </span>
+        </a>
+      </div>
+
+      <!-- Segunda peça (só no computador) -->
+      <a
+        href={`/produto/${pecaApoio.slug}`}
+        class="hero-sobe absolute right-[calc(44%-2.75rem)] bottom-10 z-20 hidden items-center gap-4 rounded-[20px] bg-linho/90 p-2 pr-6 shadow-[0_20px_50px_-24px_rgba(34,26,24,0.45)] backdrop-blur-md [--d:850ms] lg:flex"
+      >
+        <span class="h-20 w-14 shrink-0 overflow-hidden rounded-full bg-rose-po">
+          <FotoProduto imagem={pecaApoio.imagens[0]} alt="" larguras={[120]} sizes="56px" />
+        </span>
+        <span class="flex flex-col">
+          <span class="text-xs tracking-[0.14em] text-cacau uppercase">Também chegou</span>
+          <span class="font-display text-lg leading-tight">{pecaApoio.nome}</span>
+          <span class="text-sm font-medium">{formatarPreco(pecaApoio.preco)}</span>
+        </span>
+      </a>
+
+      <!-- Texto + chamada -->
+      <div class="relative z-10 flex w-full flex-col justify-between p-5 text-linho sm:p-8 lg:w-[56%] lg:p-14 lg:text-tinta">
+        <p
+          class="hero-sobe flex items-center gap-2 self-start rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-xs tracking-[0.1em] uppercase backdrop-blur-md lg:border-tinta/10 lg:bg-white/55"
+        >
+          <span class="h-1.5 w-1.5 rounded-full bg-ouro-claro lg:bg-ouro" aria-hidden="true"></span>
+          Coleção de inauguração
+        </p>
+
+        <div>
+          <h1
+            id="hero-titulo"
+            class="hero-sobe font-geist text-[clamp(2.3rem,11vw,2.7rem)] leading-[0.95] font-medium tracking-[-0.045em] [--d:120ms] sm:text-7xl lg:text-[6.25rem]"
+          >
+            Jeans é sempre uma{' '}
+            <em class="font-display font-normal tracking-[-0.02em] text-ouro-claro italic lg:text-ouro-texto">boa ideia.</em>
+          </h1>
+          <p class="hero-sobe mt-4 max-w-[19rem] leading-snug text-linho/90 [--d:240ms] lg:mt-7 lg:max-w-md lg:text-lg lg:leading-relaxed lg:text-cacau">
+            Monte sua sacola e finalize direto no WhatsApp. Sem cadastro, sem complicação.
+          </p>
+          <div class="hero-sobe mt-6 flex items-center gap-6 [--d:360ms] lg:mt-10">
+            <a
+              href="/loja"
+              class="group inline-flex h-14 items-center gap-5 rounded-full bg-linho pr-1.5 pl-7 font-medium text-tinta shadow-[0_14px_40px_-18px_rgba(34,26,24,0.6)] lg:bg-tinta lg:text-linho"
+            >
+              Comprar agora
+              <span
+                class="flex h-11 w-11 items-center justify-center rounded-full bg-tinta text-linho transition-transform duration-300 group-hover:rotate-45 lg:bg-ouro-claro lg:text-tinta"
+                aria-hidden="true"
+              >
+                <Icone nome="seta-diagonal" tamanho={18} />
+              </span>
+            </a>
+            <a
+              href="#novidades"
+              class="hidden min-h-11 items-center text-sm underline decoration-tinta/30 underline-offset-4 lg:inline-flex"
+            >
+              Ver novidades
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Garantias -->
+    <ul class="sem-barra mx-auto mt-3 flex max-w-[1400px] gap-2 overflow-x-auto lg:justify-center" aria-label="Por que comprar com a gente">
+      {
+        garantias.map((g) => (
+          <li class="flex h-10 shrink-0 items-center gap-2 rounded-full border border-linha bg-white/60 px-4 text-sm">
+            <Icone nome={g.icone} tamanho={16} class="text-ouro" />
+            {g.texto}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- ACABOU DE CHEGAR (ref.: FANHUB "New Arrivals") -->
+  <section id="novidades" class:list={[secao, 'scroll-mt-20']} aria-labelledby="t-novidades">
+    <SecaoTitulo id="t-novidades" descricao="As peças novas da coleção de inauguração, prontas pra ir com você." link={{ href: '/loja', texto: 'Ver tudo' }}>
+      Acabou de <em>chegar</em>
+    </SecaoTitulo>
+    <ul class="sem-barra -mx-4 mt-8 flex snap-x snap-mandatory scroll-pl-4 gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-5 sm:gap-y-10 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+      {
+        novidades.map((p) => (
+          <li class="w-[70%] shrink-0 snap-start sm:w-auto">
+            <CardProduto produto={p} />
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- CATEGORIAS (ref.: StyleHive "Our Category List") -->
+  <section class={secao} aria-labelledby="t-categorias">
+    <SecaoTitulo id="t-categorias" descricao="Do jeans de todo dia ao look de festa.">
+      Compre por <em>categoria</em>
+    </SecaoTitulo>
+    <ul class="sem-barra -mx-4 mt-8 flex snap-x snap-mandatory scroll-pl-4 gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-4 sm:overflow-visible sm:px-0">
+      {
+        capas.map((c) => (
+          <li class="w-[46%] shrink-0 snap-start sm:w-auto">
+            <a
+              href={`/loja?categoria=${encodeURIComponent(c.nome)}`}
+              class="group relative block aspect-[3/4] overflow-hidden rounded-[20px] bg-areia"
+            >
+              <FotoProduto
+                imagem={c.imagem}
+                alt=""
+                decorativa
+                larguras={[240, 400, 560]}
+                sizes="(min-width: 640px) 20vw, 46vw"
+                class="transition-transform duration-700 group-hover:scale-105"
+              />
+              {c.imagem && <span class="absolute inset-0 bg-gradient-to-t from-tinta/75 via-tinta/5 to-transparent" aria-hidden="true" />}
+              <span class:list={['absolute inset-x-3 bottom-3 flex items-end justify-between gap-2', c.imagem ? 'text-linho' : 'text-tinta']}>
+                <span class="flex flex-col">
+                  <span class="text-lg leading-tight font-medium tracking-[-0.02em]">{c.nome}</span>
+                  <span class="text-sm opacity-85">
+                    {c.qtd} {c.qtd === 1 ? 'peça' : 'peças'}
+                  </span>
+                </span>
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-tinta" aria-hidden="true">
+                  <Icone nome="seta-diagonal" tamanho={14} />
+                </span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- FAIXA DA COLEÇÃO (ref.: StyleHive "Get 50% Off") -->
+  <section class={secao}>
+    <div class="relative overflow-hidden rounded-[28px] bg-white px-6 pt-8 pb-10 text-center sm:px-10 lg:py-20">
+      <div class="flex justify-center gap-3 lg:contents" aria-hidden="true">
+        <div class="h-40 w-[104px] -rotate-6 overflow-hidden rounded-full bg-areia lg:absolute lg:top-1/2 lg:left-[6%] lg:h-[300px] lg:w-[190px] lg:-translate-y-1/2">
+          <Image src={coleteLado} alt="" widths={[220, 400]} sizes="(min-width: 1024px) 190px, 104px" class="h-full w-full object-cover" />
+        </div>
+        <div class="mt-6 h-40 w-[104px] rotate-6 overflow-hidden rounded-full bg-areia lg:absolute lg:top-1/2 lg:right-[6%] lg:mt-0 lg:h-[300px] lg:w-[190px] lg:-translate-y-1/2">
+          <Image src={pecaApoio.imagens[0]} alt="" widths={[220, 400]} sizes="(min-width: 1024px) 190px, 104px" class="h-full w-full object-cover" />
+        </div>
+      </div>
+      <div class="relative mx-auto mt-8 flex max-w-xl flex-col items-center gap-4 lg:mt-0">
+        <p class="rounded-full border border-linha px-3 py-1.5 text-xs font-medium tracking-[0.1em] uppercase">Coleção de inauguração</p>
+        <h2 class="titulo-secao">Seu próximo look favorito <em>está aqui</em></h2>
+        <p class="max-w-sm text-cacau">Peças escolhidas a dedo, atendimento de pessoa pra pessoa e pedido fechado no WhatsApp.</p>
+        <a href="/loja" class="pilula pilula-escura mt-2">
+          Comprar agora
+          <span class="pilula-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={18} /></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMO COMPRAR (ref.: FANHUB "Why Choose Us" — foto, creme, escuro) -->
+  <section id="como-comprar" class:list={[secao, 'scroll-mt-20']} aria-labelledby="t-como">
+    <SecaoTitulo
+      id="t-como"
+      descricao="Sem cadastro e sem pagar no site: você fecha tudo com a gente, direto no WhatsApp."
+      link={{ href: '/loja', texto: 'Começar agora' }}
+    >
+      Comprar é <em>simples</em>
+    </SecaoTitulo>
+    <ol class="mt-8 grid gap-3 sm:grid-cols-3">
+      <li class="relative h-[380px] overflow-hidden rounded-[24px] sm:h-[440px]">
+        <Image src={coleteLado} alt="" widths={[400, 700]} sizes="(min-width: 640px) 33vw, 100vw" class="h-full w-full object-cover" />
+        <span class="absolute inset-0 bg-gradient-to-t from-tinta/85 via-tinta/10 to-transparent" aria-hidden="true"></span>
+        <span class="absolute top-4 left-4 rounded-full bg-white/85 px-3 py-1.5 text-xs font-medium backdrop-blur-md">Passo 1</span>
+        <div class="absolute inset-x-5 bottom-5 text-linho">
+          <h3 class="text-2xl font-medium tracking-[-0.025em]">Escolha suas peças</h3>
+          <p class="mt-1.5 text-linho/85">Cor e tamanho em poucos toques.</p>
+        </div>
+      </li>
+      <li class="flex h-[300px] flex-col justify-between rounded-[24px] bg-creme p-6 sm:h-[440px]">
+        <div class="flex flex-col gap-5">
+          <span class="flex h-12 w-12 items-center justify-center rounded-full bg-white" aria-hidden="true"><Icone nome="sacola" /></span>
+          <p class="max-w-64 text-[1.05rem] leading-relaxed">Ajuste as quantidades e confira o total antes de enviar.</p>
+        </div>
+        <div class="border-t border-tinta/10 pt-4">
+          <p class="text-sm text-cacau">Passo 2</p>
+          <h3 class="mt-1 text-2xl font-medium tracking-[-0.025em]">Monte sua sacola</h3>
+        </div>
+      </li>
+      <li class="relative flex h-[340px] flex-col overflow-hidden rounded-[24px] bg-tinta p-6 text-linho sm:h-[440px]">
+        <p class="text-sm text-linho/60">Passo 3</p>
+        <h3 class="mt-1 text-2xl font-medium tracking-[-0.025em]">Finalize no WhatsApp</h3>
+        <p class="mt-2 max-w-60 text-linho/80">Seu pedido chega pronto pra gente. Frete e pagamento combinamos por lá.</p>
+        <a href="/loja" class="pilula pilula-clara pilula-sm relative z-10 mt-auto self-start">
+          Ver a loja <span class="pilula-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={15} /></span>
+        </a>
+        <div class="absolute right-0 bottom-0 h-[55%] w-[46%] overflow-hidden rounded-tl-[24px]" aria-hidden="true">
+          <Image src={pecaApoio.imagens[0]} alt="" widths={[240, 400]} sizes="(min-width: 640px) 15vw, 46vw" class="h-full w-full object-cover object-top" />
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <!-- PRA COMPLETAR O LOOK (ref.: FANHUB "Our New Collection") -->
+  <section class={secao} aria-labelledby="t-colecao">
+    <SecaoTitulo centro id="t-colecao" descricao="Básicos e peças-chave pra combinar com o seu jeans.">
+      Pra completar <em>o look</em>
+    </SecaoTitulo>
+    <div class="mt-8 grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-5 lg:grid-cols-4">
+      {colecao.map((p) => <CardProduto produto={p} />)}
+    </div>
+    <div class="mt-10 flex justify-center">
+      <a href="/loja" class="pilula pilula-clara">
+        Ver a loja toda <span class="pilula-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={16} /></span>
+      </a>
+    </div>
+  </section>
+
+  <!-- GUIA DE JEANS (ref.: FANHUB "Built for the Streets" — mosaico com cartões de vidro) -->
+  <section class={secao} aria-labelledby="t-guia">
+    <SecaoTitulo
+      id="t-guia"
+      descricao="Skinny, mom, wide leg, flare, cargo... descubra o caimento que é a sua cara."
+      link={{ href: '/loja?categoria=Jeans', texto: 'Ver jeans' }}
+    >
+      Que tipo de <em>jeans</em> és?
+    </SecaoTitulo>
+    <div class="mt-8 grid gap-3 lg:grid-cols-[1fr_1.55fr] lg:grid-rows-[330px_330px]">
+      <div class="overflow-hidden rounded-[24px] bg-rose-po p-2.5 lg:row-span-2">
+        <Image
+          src={jeansGuia}
+          alt="Guia GAMU Modas com os tipos de jeans: skinny, reto, mom, wide leg, palazzo, flare, bootcut, cargo e balloon"
+          widths={[400, 640, 900]}
+          sizes="(min-width: 1024px) 38vw, 95vw"
+          class="h-full w-full rounded-[16px] object-cover object-top"
+        />
+      </div>
+      <div class="relative h-[340px] overflow-hidden rounded-[24px] bg-areia lg:h-auto">
+        <Image src={coleteFrente} alt="" widths={[480, 800, 1100]} sizes="(min-width: 1024px) 55vw, 95vw" class="h-full w-full object-cover object-[50%_75%]" />
+        <div class="absolute right-3 bottom-3 left-3 rounded-[20px] bg-white/80 p-5 backdrop-blur-md sm:right-auto sm:max-w-sm">
+          <p class="text-sm text-cacau">{loja.slogan}</p>
+          <p class="mt-1 text-xl leading-snug font-medium tracking-[-0.02em]">Jeans de todo dia, do jeito certo pra você</p>
+          <a href="/loja?categoria=Jeans" class="pilula pilula-escura pilula-sm mt-4">
+            Ver jeans <span class="pilula-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={15} /></span>
+          </a>
+        </div>
+      </div>
+      <div class="relative h-[340px] overflow-hidden rounded-[24px] bg-areia lg:h-auto">
+        <Image src={pecaApoio.imagens[0]} alt="" widths={[480, 800, 1100]} sizes="(min-width: 1024px) 55vw, 95vw" class="h-full w-full object-cover object-[50%_30%]" />
+        <a
+          href={`/produto/${pecaApoio.slug}`}
+          class="absolute right-3 bottom-3 left-3 flex items-center justify-between gap-4 rounded-[20px] bg-white/80 p-4 pl-5 backdrop-blur-md sm:right-auto sm:min-w-80"
+        >
+          <span class="flex flex-col">
+            <span class="text-sm text-cacau">Também tem look de festa</span>
+            <span class="font-medium">{pecaApoio.nome}</span>
+            <span class="font-semibold">{formatarPreco(pecaApoio.preco)}</span>
+          </span>
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-tinta text-linho" aria-hidden="true">
+            <Icone nome="seta-diagonal" tamanho={16} />
+          </span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSTAGRAM (ref.: FANHUB "Step Into Style" — cartão com campo em pílula) -->
+  <section class:list={[secao, 'pb-16 lg:pb-24']} aria-labelledby="t-insta">
+    <div class="overflow-hidden rounded-[28px] bg-rose-po/70 lg:grid lg:grid-cols-[1.3fr_1fr]">
+      <div class="flex flex-col justify-center px-6 py-10 sm:px-10 lg:px-14 lg:py-16">
+        <h2 id="t-insta" class="titulo-secao">Vem pro nosso <em>Instagram</em></h2>
+        <p class="mt-3 max-w-md text-cacau">Peças novas, provador ao vivo e bastidores da loja. Quem segue fica sabendo primeiro.</p>
+        <a
+          href={linkInstagram}
+          target="_blank"
+          rel="noreferrer"
+          class="mt-7 flex h-14 w-full max-w-md items-center justify-between rounded-full border border-linha bg-white pr-1.5 pl-5 transition-colors hover:border-tinta"
+        >
+          <span class="flex items-center gap-3"><Icone nome="instagram" tamanho={20} class="text-ouro" /> @{loja.instagram}</span>
+          <span class="flex h-11 items-center rounded-full bg-tinta px-6 text-sm font-medium text-linho">Seguir</span>
+        </a>
+      </div>
+      <div class="h-72 sm:h-96 lg:h-auto lg:min-h-[380px]">
+        <Image src={logo} alt="Logo da GAMU Modas" widths={[400, 700]} sizes="(min-width: 1024px) 40vw, 100vw" class="h-full w-full object-cover" />
+      </div>
+    </div>
+  </section>
+</Layout>

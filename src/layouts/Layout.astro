@@ -1,0 +1,91 @@
+---
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+import logo from '../assets/logo.jpg';
+import Header from '../components/Header.astro';
+import Rodape from '../components/Rodape.astro';
+import Sacola from '../components/Sacola.astro';
+import { loja } from '../data/store';
+import '../styles/global.css';
+
+interface Props {
+  titulo?: string;
+  descricao?: string;
+  /** Imagem da prévia ao compartilhar (WhatsApp/Instagram). Padrão: logo. */
+  imagem?: ImageMetadata;
+  tipo?: 'website' | 'product';
+}
+
+const { titulo, descricao = loja.descricao, imagem = logo, tipo = 'website' } = Astro.props;
+
+const tituloCompleto = titulo ? `${titulo} · GAMU Modas` : 'GAMU Modas · Jeans & moda feminina';
+const base = Astro.site ?? Astro.url;
+const og = await getImage({ src: imagem, width: 1080, format: 'jpg' });
+const ogUrl = new URL(og.src, base).href;
+const canonica = new URL(Astro.url.pathname, base).href;
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#fbf6f2" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={descricao} />
+    <link rel="canonical" href={canonica} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <meta property="og:site_name" content="GAMU Modas" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:type" content={tipo === 'product' ? 'product' : 'website'} />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={descricao} />
+    <meta property="og:url" content={canonica} />
+    <meta property="og:image" content={ogUrl} />
+    <meta property="og:image:width" content={String(og.attributes.width ?? 1080)} />
+    <meta property="og:image:height" content={String(og.attributes.height ?? 1080)} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..600&family=Geist:wght@400;500;600&family=Jost:wght@300&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
+  </head>
+  <body class="min-h-dvh">
+    <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-tinta focus:px-4 focus:py-3 focus:text-linho">
+      Pular para o conteúdo
+    </a>
+    <Header />
+    <main id="conteudo">
+      <slot />
+    </main>
+    <Rodape />
+    <Sacola />
+
+    <script>
+      const alvos = document.querySelectorAll('.revelar');
+      if ('IntersectionObserver' in window) {
+        const obs = new IntersectionObserver(
+          (entradas) => {
+            for (const e of entradas) {
+              if (e.isIntersecting) {
+                e.target.classList.add('visivel');
+                obs.unobserve(e.target);
+              }
+            }
+          },
+          { rootMargin: '0px 0px -8% 0px' },
+        );
+        alvos.forEach((el) => obs.observe(el));
+      } else {
+        alvos.forEach((el) => el.classList.add('visivel'));
+      }
+    </script>
+  </body>
+</html>

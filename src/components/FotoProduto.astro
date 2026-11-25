@@ -1,0 +1,55 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import Icone from './Icone.astro';
+
+/** Foto otimizada da peça, ou fundo neutro com cabide quando ainda não há foto. */
+interface Props {
+  imagem?: ImageMetadata;
+  alt: string;
+  larguras?: number[];
+  sizes?: string;
+  class?: string;
+  prioridade?: boolean;
+  /** Sem texto "Foto em breve" (quando o card já tem legenda própria) */
+  decorativa?: boolean;
+}
+
+const {
+  imagem,
+  alt,
+  larguras = [320, 480, 720, 960],
+  sizes = '(min-width: 1024px) 25vw, 50vw',
+  class: classe,
+  prioridade = false,
+  decorativa = false,
+} = Astro.props;
+---
+
+{
+  imagem ? (
+    <Image
+      src={imagem}
+      alt={alt}
+      widths={larguras}
+      sizes={sizes}
+      loading={prioridade ? 'eager' : 'lazy'}
+      fetchpriority={prioridade ? 'high' : undefined}
+      class:list={['h-full w-full object-cover', classe]}
+    />
+  ) : (
+    <div
+      role={decorativa || !alt ? undefined : 'img'}
+      aria-label={decorativa || !alt ? undefined : `${alt} (foto em breve)`}
+      aria-hidden={decorativa || !alt ? 'true' : undefined}
+      class:list={[
+        'flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-areia to-rose-po text-ouro',
+        decorativa && 'pb-12',
+        classe,
+      ]}
+    >
+      <Icone nome="cabide" tamanho={decorativa ? 32 : 40} />
+      {!decorativa && <span class="text-xs text-cacau">Foto em breve</span>}
+    </div>
+  )
+}

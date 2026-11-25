@@ -1,0 +1,50 @@
+---
+import type { Produto } from '../data/products';
+import { formatarPreco } from '../lib/pedido';
+import FotoProduto from './FotoProduto.astro';
+import Icone from './Icone.astro';
+
+/** Card de produto (ref.: FANHUB "New Arrivals"): foto, selo, nome, descrição curta e preço. */
+interface Props {
+  produto: Produto;
+  class?: string;
+}
+
+const { produto, class: classe } = Astro.props;
+const href = `/produto/${produto.slug}`;
+const selo = !produto.disponivel ? null : produto.novo ? 'Novo' : produto.destaque ? 'Queridinha' : null;
+---
+
+<article
+  class:list={['group relative flex flex-col gap-3', classe]}
+  data-produto
+  data-categoria={produto.categoria}
+  data-nome={produto.nome}
+>
+  <a href={href} class="relative block aspect-[4/5] overflow-hidden rounded-[20px] bg-areia" tabindex="-1" aria-hidden="true">
+    <FotoProduto
+      imagem={produto.imagens[0]}
+      alt=""
+      class="transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+    />
+    {selo && <span class="absolute top-3 left-3 rounded-full bg-white/90 px-3 py-1 text-xs font-medium">{selo}</span>}
+    {
+      produto.disponivel ? (
+        <span class="absolute right-3 bottom-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/85 backdrop-blur-sm transition-colors group-hover:bg-tinta group-hover:text-linho">
+          <Icone nome="seta-diagonal" tamanho={16} />
+        </span>
+      ) : (
+        <span class="absolute inset-x-3 bottom-3 rounded-full bg-tinta/85 py-2 text-center text-xs font-medium tracking-[0.08em] text-linho uppercase backdrop-blur-sm">
+          Esgotado
+        </span>
+      )
+    }
+  </a>
+  <div class="flex flex-col gap-1 px-0.5">
+    <h3 class="text-[0.98rem] leading-snug font-medium tracking-[-0.01em]">
+      <a href={href} class="hover:underline hover:underline-offset-4">{produto.nome}</a>
+    </h3>
+    <p class="line-clamp-2 text-[0.8125rem] leading-snug text-cacau sm:text-sm">{produto.descricao}</p>
+    <p class="mt-1 text-[1.05rem] font-semibold tracking-[-0.01em]">{formatarPreco(produto.preco)}</p>
+  </div>
+</article>

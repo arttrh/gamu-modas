@@ -1,0 +1,336 @@
+---
+import CardProduto from '../../components/CardProduto.astro';
+import FotoProduto from '../../components/FotoProduto.astro';
+import Icone from '../../components/Icone.astro';
+import SecaoTitulo from '../../components/SecaoTitulo.astro';
+import { produtos, type Produto } from '../../data/products';
+import { linkWhatsapp, loja } from '../../data/store';
+import Layout from '../../layouts/Layout.astro';
+import { formatarPreco } from '../../lib/pedido';
+
+export function getStaticPaths() {
+  return produtos.map((produto) => ({ params: { slug: produto.slug }, props: { produto } }));
+}
+
+const { produto } = Astro.props as { produto: Produto };
+const fotos = produto.imagens.length ? produto.imagens : [undefined];
+const selo = produto.novo ? 'Novo' : produto.destaque ? 'Queridinha' : null;
+
+// Primeiro peças de outras categorias (pra montar o look), depois o resto.
+const combina = produtos
+  .filter((p) => p.id !== produto.id && p.disponivel)
+  .sort((a, b) => Number(a.categoria === produto.categoria) - Number(b.categoria === produto.categoria))
+  .slice(0, 4);
+
+const duvida = linkWhatsapp(`Oi! Tenho uma dúvida sobre a peça ${produto.nome}.`);
+const duvidaTamanho = linkWhatsapp(`Oi! Qual tamanho da peça ${produto.nome} serve pra mim?`);
+const acordeoes = [
+  produto.composicao && { titulo: 'Composição', texto: produto.composicao },
+  { titulo: 'Medidas', texto: 'Quer saber as medidas exatas? Chama a gente no WhatsApp que a gente mede pra você.' },
+  { titulo: 'Trocas', texto: 'Trocas em até 7 dias após o recebimento, com a peça sem uso e com etiqueta.' },
+].filter(Boolean) as { titulo: string; texto: string }[];
+
+const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border border-linha bg-white transition-colors hover:border-tinta';
+---
+
+<Layout titulo={produto.nome} descricao={produto.descricao} imagem={produto.imagens[0]} tipo="product">
+  <div class="mx-auto max-w-[1400px] px-4 pb-16 sm:px-6 lg:px-10 lg:pb-24">
+    <nav class="flex items-center justify-between gap-4 py-3" aria-label="Navegação da peça">
+      <a href="/loja" class={circulo} aria-label="Voltar para a loja"><Icone nome="voltar" tamanho={18} /></a>
+      <p class="truncate text-sm text-cacau">
+        <a href="/loja" class="hover:text-tinta">Loja</a>
+        <span aria-hidden="true"> / </span>
+        <a href={`/loja?categoria=${encodeURIComponent(produto.categoria)}`} class="hover:text-tinta">{produto.categoria}</a>
+      </p>
+      <button type="button" class={circulo} aria-label="Compartilhar peça" data-compartilhar>
+        <Icone nome="compartilhar" tamanho={18} />
+      </button>
+    </nav>
+
+    <article class="lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-14">
+      <!-- GALERIA -->
+      <div class="lg:sticky lg:top-24">
+        <div class="relative">
+          <div class="sem-barra flex snap-x snap-mandatory overflow-x-auto rounded-[28px] bg-areia" data-galeria aria-label="Fotos da peça">
+            {
+              fotos.map((foto, i) => (
+                <div class="aspect-[4/5] w-full shrink-0 snap-center">
+                  <FotoProduto
+                    imagem={foto}
+                    alt={`${produto.nome}${fotos.length > 1 ? ` — foto ${i + 1} de ${fotos.length}` : ''}`}
+                    sizes="(min-width: 1024px) 50vw, 100vw"
+                    larguras={[400, 640, 900, 1170]}
+                    prioridade={i === 0}
+                  />
+                </div>
+              ))
+            }
+          </div>
+          {
+            fotos.length > 1 && (
+              <div
+                class="pointer-events-none absolute bottom-12 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-white/75 px-3 py-2 backdrop-blur-md lg:bottom-4"
+                aria-hidden="true"
+              >
+                {fotos.map((_, i) => (
+                  <span class:list={['h-1.5 rounded-full transition-all', i === 0 ? 'w-5 bg-tinta' : 'w-1.5 bg-tinta/30']} data-indicador />
+                ))}
+              </div>
+            )
+          }
+        </div>
+        {
+          fotos.length > 1 && (
+            <div class="mt-3 hidden gap-2 lg:flex">
+              {fotos.map((foto, i) => (
+                <button type="button" class="h-24 w-[72px] overflow-hidden rounded-full bg-areia" data-miniatura={i} aria-label={`Ver foto ${i + 1}`}>
+                  <FotoProduto imagem={foto} alt="" larguras={[144]} sizes="72px" />
+                </button>
+              ))}
+            </div>
+          )
+        }
+      </div>
+
+      <!-- PAINEL DE COMPRA (ref.: Clyra) -->
+      <div class="relative z-10 -mt-8 rounded-[28px] bg-white p-5 pt-3 shadow-[0_-16px_40px_-30px_rgba(34,26,24,0.5)] sm:p-8 lg:mt-0 lg:p-10">
+        <span class="mx-auto mb-4 block h-1 w-10 rounded-full bg-linha lg:hidden" aria-hidden="true"></span>
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="text-sm text-cacau">{produto.categoria}</p>
+            <h1 class="mt-1 text-[1.75rem] leading-[1.1] font-medium tracking-[-0.035em] lg:text-[2.5rem]">{produto.nome}</h1>
+          </div>
+          {selo && <span class="mt-1 shrink-0 rounded-full border border-linha px-3 py-1 text-xs font-medium">{selo}</span>}
+        </div>
+        <p class="mt-4 text-[2.1rem] leading-none font-semibold tracking-[-0.04em]">{formatarPreco(produto.preco)}</p>
+
+        <form class="mt-7 flex flex-col gap-6" data-form-produto data-id={produto.id} novalidate>
+          {
+            produto.cores.length > 0 && (
+              <fieldset class="flex flex-col gap-3">
+                <legend class="text-sm">
+                  <span class="text-cacau">Cor:</span> <span class="font-medium" data-cor-escolhida>{produto.cores[0].nome}</span>
+                </legend>
+                <div class="flex gap-2">
+                  {produto.cores.map((cor, i) => (
+                    <label class="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full ring-tinta ring-offset-2 has-checked:ring-2 has-focus-visible:outline-2 has-focus-visible:outline-tinta">
+                      <input type="radio" name="cor" value={cor.nome} checked={i === 0} class="sr-only" />
+                      <span class="h-9 w-9 rounded-full border border-tinta/15" style={`background:${cor.hex}`} />
+                      <span class="sr-only">{cor.nome}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )
+          }
+
+          {
+            produto.tamanhos.length > 0 && (
+              <fieldset class="flex flex-col gap-3">
+                <legend class="flex w-full items-center justify-between text-sm">
+                  <span class="text-cacau">Tamanho</span>
+                </legend>
+                <div class="flex flex-wrap gap-2">
+                  {produto.tamanhos.map((t) => (
+                    <label class="flex h-12 min-w-12 cursor-pointer items-center justify-center rounded-full border border-linha px-3 font-medium transition-colors hover:border-tinta has-checked:border-tinta has-checked:bg-tinta has-checked:text-linho has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-tinta">
+                      <input type="radio" name="tamanho" value={t} class="sr-only" />
+                      {t}
+                    </label>
+                  ))}
+                </div>
+                <a href={duvidaTamanho} target="_blank" rel="noreferrer" class="self-start text-sm text-cacau underline underline-offset-4">
+                  Dúvida no tamanho? A gente te ajuda
+                </a>
+                <p class="hidden text-sm text-[#9b2c2c]" role="alert" data-erro-tamanho>
+                  Escolha um tamanho pra continuar.
+                </p>
+              </fieldset>
+            )
+          }
+
+          <!-- Celular: barra fixa no rodapé da tela. Computador: botões no painel. -->
+          <div class="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-linha bg-linho/90 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:static lg:mt-2 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+            {
+              produto.disponivel ? (
+                <>
+                  <button type="submit" name="acao" value="comprar" class="pilula pilula-escura flex-1 pl-5 lg:pl-7">
+                    Comprar agora
+                    <span class="pilula-seta" aria-hidden="true">
+                      <Icone nome="seta-diagonal" tamanho={16} />
+                    </span>
+                  </button>
+                  <button
+                    type="submit"
+                    name="acao"
+                    value="sacola"
+                    class="flex h-14 flex-1 items-center justify-center gap-2 rounded-full border border-linha bg-white text-[0.95rem] font-medium transition-colors hover:border-tinta"
+                  >
+                    <Icone nome="sacola" tamanho={18} class="hidden sm:block" /> Adicionar à sacola
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" class="flex h-14 flex-1 cursor-not-allowed items-center justify-center rounded-full bg-linha font-medium text-cacau" disabled>
+                    Esgotado
+                  </button>
+                  <a
+                    href={linkWhatsapp(`Oi! Quando volta a peça ${produto.nome}?`)}
+                    target="_blank"
+                    rel="noreferrer"
+                    class="flex h-14 flex-1 items-center justify-center rounded-full border border-linha bg-white font-medium"
+                  >
+                    Avise-me quando voltar
+                  </a>
+                </>
+              )
+            }
+          </div>
+        </form>
+
+        <a href={duvida} target="_blank" rel="noreferrer" class="mt-4 flex min-h-11 items-center gap-2 text-sm text-cacau">
+          <Icone nome="whatsapp" tamanho={18} /> Dúvidas? Fale com a gente no WhatsApp
+        </a>
+
+        <p class="mt-5 leading-relaxed">{produto.descricao}</p>
+
+        <div class="mt-6 flex flex-col gap-2">
+          {
+            acordeoes.map((a) => (
+              <details class="group rounded-[18px] border border-linha bg-linho/60 px-4">
+                <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between font-medium [&::-webkit-details-marker]:hidden">
+                  {a.titulo}
+                  <span class="flex h-8 w-8 items-center justify-center rounded-full bg-white transition-transform group-open:rotate-45" aria-hidden="true">
+                    <Icone nome="mais" tamanho={16} />
+                  </span>
+                </summary>
+                <p class="pb-4 leading-relaxed text-cacau">{a.texto}</p>
+              </details>
+            ))
+          }
+        </div>
+        <p class="mt-5 text-sm leading-relaxed text-cacau">{loja.avisoFretePagamento}</p>
+      </div>
+    </article>
+
+    {
+      combina.length > 0 && (
+        <section class="pt-16 lg:pt-24" aria-labelledby="titulo-combina">
+          <SecaoTitulo id="titulo-combina" descricao="Peças que conversam com essa, pra fechar o look." link={{ href: '/loja', texto: 'Ver a loja' }}>
+            Combina <em>com</em>
+          </SecaoTitulo>
+          <div class="mt-8 grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-5 lg:grid-cols-4">
+            {combina.map((p) => <CardProduto produto={p} />)}
+          </div>
+        </section>
+      )
+    }
+  </div>
+
+  <div
+    class="aviso pointer-events-none fixed inset-x-3 top-20 z-50 mx-auto flex max-w-sm -translate-y-3 items-center justify-between gap-3 rounded-full bg-tinta py-2 pr-2 pl-5 text-sm text-linho opacity-0 shadow-lg transition duration-300"
+    role="status"
+    aria-live="polite"
+    data-aviso
+  >
+    <span data-aviso-texto></span>
+    <button type="button" class="h-10 rounded-full bg-linho px-4 font-medium text-tinta" data-aviso-sacola>Ver sacola</button>
+  </div>
+</Layout>
+
+<style is:global>
+  /* Espaço para a barra fixa de compra no celular */
+  @media (max-width: 1023px) {
+    body {
+      padding-bottom: 84px;
+    }
+  }
+  .aviso.mostrar {
+    pointer-events: auto;
+    opacity: 1;
+    transform: none;
+  }
+</style>
+
+<script>
+  import { abrirSacola, adicionarItem } from '../../lib/sacola';
+
+  const aviso = document.querySelector<HTMLElement>('[data-aviso]')!;
+  const avisoTexto = aviso.querySelector<HTMLElement>('[data-aviso-texto]')!;
+  const avisoBotao = aviso.querySelector<HTMLElement>('[data-aviso-sacola]')!;
+  let tempo: number | undefined;
+  function mostrarAviso(texto: string, comBotao = true) {
+    avisoTexto.textContent = texto;
+    avisoBotao.hidden = !comBotao;
+    aviso.classList.add('mostrar');
+    clearTimeout(tempo);
+    tempo = window.setTimeout(() => aviso.classList.remove('mostrar'), 3500);
+  }
+  avisoBotao.addEventListener('click', () => {
+    aviso.classList.remove('mostrar');
+    abrirSacola();
+  });
+
+  const form = document.querySelector<HTMLFormElement>('[data-form-produto]');
+  if (form) {
+    const erro = form.querySelector<HTMLElement>('[data-erro-tamanho]');
+    const corEscolhida = form.querySelector('[data-cor-escolhida]');
+
+    form.addEventListener('change', (e) => {
+      const alvo = e.target as HTMLInputElement;
+      if (alvo.name === 'cor' && corEscolhida) corEscolhida.textContent = alvo.value;
+      if (alvo.name === 'tamanho') erro?.classList.add('hidden');
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const acao = ((e as SubmitEvent).submitter as HTMLButtonElement | null)?.value ?? 'comprar';
+      const dados = new FormData(form);
+      const exigeTamanho = !!form.querySelector('input[name="tamanho"]');
+      const tamanho = dados.get('tamanho')?.toString();
+      if (exigeTamanho && !tamanho) {
+        erro?.classList.remove('hidden');
+        form.querySelector<HTMLInputElement>('input[name="tamanho"]')?.focus();
+        return;
+      }
+      adicionarItem({ id: form.dataset.id!, tamanho, cor: dados.get('cor')?.toString(), quantidade: 1 });
+      if (acao === 'sacola') mostrarAviso('Peça adicionada à sacola');
+      else abrirSacola();
+    });
+  }
+
+  // Compartilhar (WhatsApp/Instagram pelo menu do celular, ou copia o link)
+  document.querySelector('[data-compartilhar]')?.addEventListener('click', async () => {
+    const dados = { title: document.title, url: location.href };
+    try {
+      if (navigator.share) await navigator.share(dados);
+      else {
+        await navigator.clipboard.writeText(location.href);
+        mostrarAviso('Link copiado', false);
+      }
+    } catch {}
+  });
+
+  // Galeria: indicador e miniaturas acompanham a rolagem.
+  const galeria = document.querySelector<HTMLElement>('[data-galeria]');
+  const indicadores = [...document.querySelectorAll<HTMLElement>('[data-indicador]')];
+  if (galeria && indicadores.length) {
+    galeria.addEventListener(
+      'scroll',
+      () => {
+        const atual = Math.round(galeria.scrollLeft / galeria.clientWidth);
+        indicadores.forEach((el, i) => {
+          el.classList.toggle('w-5', i === atual);
+          el.classList.toggle('bg-tinta', i === atual);
+          el.classList.toggle('w-1.5', i !== atual);
+          el.classList.toggle('bg-tinta/30', i !== atual);
+        });
+      },
+      { passive: true },
+    );
+    document.querySelectorAll<HTMLButtonElement>('[data-miniatura]').forEach((b) =>
+      b.addEventListener('click', () =>
+        galeria.scrollTo({ left: Number(b.dataset.miniatura) * galeria.clientWidth, behavior: 'smooth' }),
+      ),
+    );
+  }
+</script>

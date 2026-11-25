@@ -1,0 +1,306 @@
+---
+import { getImage } from 'astro:assets';
+import { produtos } from '../data/products';
+import { loja } from '../data/store';
+import Icone from './Icone.astro';
+
+// Catálogo enxuto para a sacola: nome e preço vêm sempre daqui,
+// então mudar um preço em products.ts já reflete em sacolas salvas.
+const catalogo = Object.fromEntries(
+  await Promise.all(
+    produtos.map(async (p) => {
+      const foto = p.imagens[0] ? await getImage({ src: p.imagens[0], width: 200, format: 'webp' }) : null;
+      return [
+        p.id,
+        { nome: p.nome, preco: p.preco, slug: p.slug, foto: foto?.src ?? null, disponivel: p.disponivel },
+      ] as const;
+    }),
+  ),
+);
+
+const config = { catalogo, whatsapp: loja.whatsapp, nomeLoja: loja.nome };
+const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border border-linha bg-white transition-colors hover:border-tinta disabled:opacity-40';
+---
+
+<!-- Sacola (ref.: Clyra — miniaturas em pílula, quantidade em círculos, botão largo) -->
+<dialog id="sacola" class="sacola m-0 max-h-none max-w-none bg-linho p-0 text-tinta" aria-labelledby="sacola-titulo">
+  <div class="flex h-full flex-col">
+    <div class="flex justify-center pt-3 sm:hidden" aria-hidden="true">
+      <span class="h-1 w-10 rounded-full bg-linha"></span>
+    </div>
+
+    <div class="flex items-center justify-between px-5 pt-3 pb-4 sm:px-6 sm:pt-6">
+      <h2 id="sacola-titulo" class="flex items-baseline gap-2">
+        <span class="text-[1.75rem] leading-none font-medium tracking-[-0.035em]">Minha sacola</span>
+        <span class="text-cacau" data-sacola-contagem></span>
+      </h2>
+      <button type="button" class={circulo} aria-label="Fechar sacola" data-fechar-sacola>
+        <Icone nome="fechar" tamanho={20} />
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6">
+      <ul class="flex flex-col divide-y divide-dashed divide-linha" data-sacola-lista></ul>
+
+      <div class="hidden flex-col items-center gap-4 rounded-[24px] bg-white px-6 py-14 text-center" data-sacola-vazia>
+        <span class="flex h-16 w-16 items-center justify-center rounded-full bg-areia text-ouro">
+          <Icone nome="sacola" tamanho={28} />
+        </span>
+        <p class="text-2xl font-medium tracking-[-0.03em]">Sua sacola está vazia</p>
+        <p class="max-w-64 text-cacau">Que tal dar uma olhadinha nas peças da coleção de inauguração?</p>
+        <a href="/loja" class="pilula pilula-escura mt-2">
+          Ver a loja <span class="pilula-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={16} /></span>
+        </a>
+      </div>
+
+      <div class="flex flex-col gap-5 border-t border-dashed border-linha py-6" data-sacola-resumo>
+        <label class="flex flex-col gap-2">
+          <span class="text-sm text-cacau">Seu nome (opcional)</span>
+          <input
+            type="text"
+            name="nome"
+            autocomplete="given-name"
+            maxlength="60"
+            placeholder="Como podemos te chamar?"
+            class="h-12 rounded-full border border-linha bg-white px-5 text-base placeholder:text-cacau/70 focus:border-tinta focus:outline-none"
+            data-sacola-nome
+          />
+        </label>
+
+        <dl class="flex flex-col gap-2 rounded-[20px] bg-white p-5 text-[0.95rem]">
+          <div class="flex justify-between">
+            <dt class="text-cacau">Subtotal</dt>
+            <dd data-sacola-subtotal>R$ 0,00</dd>
+          </div>
+          <div class="flex justify-between gap-6">
+            <dt class="text-cacau">Frete</dt>
+            <dd class="text-right">Combinado no WhatsApp</dd>
+          </div>
+          <div class="mt-2 flex items-end justify-between border-t border-dashed border-linha pt-4">
+            <dt class="font-medium">Total</dt>
+            <dd class="text-[2rem] leading-none font-semibold tracking-[-0.035em]" data-sacola-total>R$ 0,00</dd>
+          </div>
+        </dl>
+        <p class="text-sm leading-relaxed text-cacau">{loja.avisoFretePagamento}</p>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-1 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6" data-sacola-acoes>
+      <a href="#" target="_blank" rel="noreferrer" class="pilula pilula-escura w-full" data-sacola-finalizar>
+        <span class="flex items-center gap-3"><Icone nome="whatsapp" tamanho={20} /> Finalizar pelo WhatsApp</span>
+        <span class="pilula-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={16} /></span>
+      </a>
+      <button type="button" class="min-h-11 text-sm text-cacau underline underline-offset-4" data-fechar-sacola>
+        Continuar comprando
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<template id="tpl-item-sacola">
+  <li class="flex gap-4 py-5">
+    <a class="h-[112px] w-[84px] shrink-0 overflow-hidden rounded-full bg-areia" data-item-link>
+      <img class="h-full w-full object-cover" alt="" width="84" height="112" data-item-foto />
+    </a>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <a class="leading-snug font-medium" data-item-link data-item-nome></a>
+      <p class="mt-0.5 text-sm text-cacau" data-item-detalhes></p>
+      <p class="mt-1.5 flex flex-wrap items-baseline gap-x-2">
+        <span class="text-[1.3rem] font-semibold tracking-[-0.025em]" data-item-preco></span>
+        <span class="text-sm text-cacau" data-item-unitario></span>
+      </p>
+      <div class="mt-auto flex items-center justify-between pt-2">
+        <div class="flex items-center gap-1" role="group" data-item-stepper>
+          <button type="button" class={circulo} data-item-menos>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 12h14"></path></svg>
+          </button>
+          <span class="w-7 text-center font-medium tabular-nums" aria-live="polite" data-item-qtd></span>
+          <button type="button" class={circulo} data-item-mais>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          </button>
+        </div>
+        <button type="button" class="min-h-11 px-1 text-sm text-cacau underline underline-offset-4" data-item-remover>
+          Remover
+        </button>
+      </div>
+    </div>
+  </li>
+</template>
+
+<script is:inline type="application/json" id="sacola-config" set:html={JSON.stringify(config)} />
+
+<style>
+  /* Celular: gaveta que sobe de baixo. Computador: painel flutuante à direita. */
+  .sacola {
+    inset: auto 0 0 0;
+    width: 100%;
+    height: calc(100dvh - 48px);
+    border-radius: 28px 28px 0 0;
+  }
+  .sacola[open] {
+    animation: sobe 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  @media (min-width: 640px) {
+    .sacola {
+      inset: 12px 12px 12px auto;
+      width: min(440px, calc(100vw - 24px));
+      height: calc(100dvh - 24px);
+      border-radius: 28px;
+    }
+    .sacola[open] {
+      animation-name: entra-direita;
+    }
+  }
+  @keyframes sobe {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes entra-direita {
+    from {
+      transform: translateX(110%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sacola[open] {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  import { formatarPreco, mensagemWhatsapp, totalPedido, type LinhaPedido } from '../lib/pedido';
+  import {
+    alterarQuantidade,
+    chaveItem,
+    EVENTO_ABRIR,
+    EVENTO_MUDOU,
+    lerSacola,
+    QUANTIDADE_MAXIMA,
+    removerItem,
+  } from '../lib/sacola';
+
+  interface ProdutoCatalogo {
+    nome: string;
+    preco: number;
+    slug: string;
+    foto: string | null;
+    disponivel: boolean;
+  }
+
+  const config = JSON.parse(document.getElementById('sacola-config')!.textContent!) as {
+    catalogo: Record<string, ProdutoCatalogo>;
+    whatsapp: string;
+    nomeLoja: string;
+  };
+
+  const dialogo = document.getElementById('sacola') as HTMLDialogElement;
+  const tpl = document.getElementById('tpl-item-sacola') as HTMLTemplateElement;
+  const $ = <T extends HTMLElement>(sel: string) => dialogo.querySelector<T>(sel)!;
+  const lista = $('[data-sacola-lista]');
+  const vazia = $('[data-sacola-vazia]');
+  const resumo = $('[data-sacola-resumo]');
+  const acoes = $('[data-sacola-acoes]');
+  const campoNome = $<HTMLInputElement>('[data-sacola-nome]');
+  const finalizar = $<HTMLAnchorElement>('[data-sacola-finalizar]');
+
+  const CHAVE_NOME = 'gamu:nome';
+  try {
+    campoNome.value = localStorage.getItem(CHAVE_NOME) ?? '';
+  } catch {}
+
+  function linhasAtuais() {
+    return lerSacola()
+      .map((item) => ({ item, produto: config.catalogo[item.id] }))
+      .filter((x): x is { item: (typeof x)['item']; produto: ProdutoCatalogo } => !!x.produto);
+  }
+
+  function atualizarLink() {
+    const linhas: LinhaPedido[] = linhasAtuais().map(({ item, produto }) => ({
+      nome: produto.nome,
+      preco: produto.preco,
+      quantidade: item.quantidade,
+      tamanho: item.tamanho,
+      cor: item.cor,
+    }));
+    const texto = mensagemWhatsapp(linhas, campoNome.value, config.nomeLoja);
+    finalizar.href = `https://wa.me/${config.whatsapp}?text=${encodeURIComponent(texto)}`;
+    return linhas;
+  }
+
+  function renderizar() {
+    const itens = linhasAtuais();
+    const pecas = itens.reduce((s, x) => s + x.item.quantidade, 0);
+    const temItens = itens.length > 0;
+
+    vazia.classList.toggle('hidden', temItens);
+    vazia.classList.toggle('flex', !temItens);
+    resumo.classList.toggle('hidden', !temItens);
+    acoes.classList.toggle('hidden', !temItens);
+    lista.classList.toggle('hidden', !temItens);
+    $('[data-sacola-contagem]').textContent = temItens ? `(${pecas} ${pecas === 1 ? 'peça' : 'peças'})` : '';
+
+    lista.replaceChildren(
+      ...itens.map(({ item, produto }) => {
+        const li = tpl.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
+        const chave = chaveItem(item);
+        const q = <T extends HTMLElement>(sel: string) => li.querySelector<T>(sel)!;
+
+        li.querySelectorAll<HTMLAnchorElement>('[data-item-link]').forEach((a) => (a.href = `/produto/${produto.slug}`));
+        q('[data-item-link]').setAttribute('tabindex', '-1');
+        q('[data-item-link]').setAttribute('aria-hidden', 'true');
+        const foto = q<HTMLImageElement>('[data-item-foto]');
+        if (produto.foto) foto.src = produto.foto;
+        else foto.remove();
+
+        q('[data-item-nome]').textContent = produto.nome;
+        q('[data-item-detalhes]').textContent = [item.cor && `Cor: ${item.cor}`, item.tamanho && `Tam: ${item.tamanho}`]
+          .filter(Boolean)
+          .join(' · ');
+        q('[data-item-preco]').textContent = formatarPreco(produto.preco * item.quantidade);
+        q('[data-item-unitario]').textContent =
+          item.quantidade > 1 ? `${item.quantidade} × ${formatarPreco(produto.preco)}` : '';
+        q('[data-item-qtd]').textContent = String(item.quantidade);
+
+        q('[data-item-stepper]').setAttribute('aria-label', `Quantidade de ${produto.nome}`);
+        const menos = q<HTMLButtonElement>('[data-item-menos]');
+        const mais = q<HTMLButtonElement>('[data-item-mais]');
+        menos.setAttribute('aria-label', item.quantidade === 1 ? `Remover ${produto.nome}` : `Diminuir quantidade de ${produto.nome}`);
+        mais.setAttribute('aria-label', `Aumentar quantidade de ${produto.nome}`);
+        mais.disabled = item.quantidade >= QUANTIDADE_MAXIMA;
+        menos.addEventListener('click', () => alterarQuantidade(chave, item.quantidade - 1));
+        mais.addEventListener('click', () => alterarQuantidade(chave, item.quantidade + 1));
+        const remover = q<HTMLButtonElement>('[data-item-remover]');
+        remover.setAttribute('aria-label', `Remover ${produto.nome} da sacola`);
+        remover.addEventListener('click', () => removerItem(chave));
+        return li;
+      }),
+    );
+
+    const linhas = atualizarLink();
+    const total = formatarPreco(totalPedido(linhas));
+    $('[data-sacola-subtotal]').textContent = total;
+    $('[data-sacola-total]').textContent = total;
+  }
+
+  campoNome.addEventListener('input', () => {
+    try {
+      localStorage.setItem(CHAVE_NOME, campoNome.value);
+    } catch {}
+    atualizarLink();
+  });
+
+  function abrir() {
+    renderizar();
+    if (!dialogo.open) dialogo.showModal();
+  }
+
+  document.querySelectorAll('[data-abrir-sacola]').forEach((b) => b.addEventListener('click', abrir));
+  dialogo.querySelectorAll('[data-fechar-sacola]').forEach((b) => b.addEventListener('click', () => dialogo.close()));
+  dialogo.addEventListener('click', (e) => {
+    if (e.target === dialogo) dialogo.close();
+  });
+  window.addEventListener(EVENTO_ABRIR, abrir);
+  window.addEventListener(EVENTO_MUDOU, renderizar);
+  renderizar();
+</script>
