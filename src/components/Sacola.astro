@@ -1,24 +1,10 @@
 ---
-import { getImage } from 'astro:assets';
-import { produtos } from '../data/products';
-import { loja } from '../data/store';
+import { getLoja } from '../server/config';
+import { env } from '../server/env';
 import Icone from './Icone.astro';
 
-// Catálogo enxuto para a sacola: nome e preço vêm sempre daqui,
-// então mudar um preço em products.ts já reflete em sacolas salvas.
-const catalogo = Object.fromEntries(
-  await Promise.all(
-    produtos.map(async (p) => {
-      const foto = p.imagens[0] ? await getImage({ src: p.imagens[0], width: 200, format: 'webp' }) : null;
-      return [
-        p.id,
-        { nome: p.nome, preco: p.preco, slug: p.slug, foto: foto?.src ?? null, disponivel: p.disponivel },
-      ] as const;
-    }),
-  ),
-);
-
-const config = { catalogo, whatsapp: loja.whatsapp, nomeLoja: loja.nome };
+const loja = await getLoja();
+const config = { turnstile: env('PUBLIC_TURNSTILE_SITE_KEY') ?? null };
 const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border border-linha bg-white transition-colors hover:border-tinta disabled:opacity-40';
 ---
 
@@ -66,6 +52,9 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
             data-sacola-nome
           />
         </label>
+        <!-- Armadilha para robôs (humanos não veem nem preenchem) -->
+        <input type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] h-0 w-0 opacity-0" data-sacola-isca />
+        <div data-sacola-captcha></div>
 
         <dl class="flex flex-col gap-2 rounded-[20px] bg-white p-5 text-[0.95rem]">
           <div class="flex justify-between">
@@ -82,14 +71,26 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
           </div>
         </dl>
         <p class="text-sm leading-relaxed text-cacau">{loja.avisoFretePagamento}</p>
+        <p class="hidden rounded-[16px] bg-[#fbe9e7] px-4 py-3 text-sm text-[#8a2a1f]" role="alert" data-sacola-erro></p>
+      </div>
+
+      <div class="hidden flex-col items-center gap-4 rounded-[24px] bg-white px-6 py-12 text-center" data-sacola-sucesso>
+        <span class="flex h-16 w-16 items-center justify-center rounded-full bg-[#e3f3e6] text-[#1f7a3a]"><Icone nome="whatsapp" tamanho={28} /></span>
+        <p class="text-2xl font-medium tracking-[-0.03em]">Pedido registrado!</p>
+        <p class="rounded-full bg-areia px-4 py-1.5 font-mono text-sm tracking-wider" data-sucesso-codigo></p>
+        <p class="max-w-64 text-cacau">Abrimos o WhatsApp com tudo pronto. É só enviar a mensagem pra gente confirmar.</p>
+        <a href="#" target="_blank" rel="noreferrer" class="pilula pilula-escura mt-2" data-sucesso-link>
+          <span>Abrir o WhatsApp</span>
+          <span class="pilula-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={16} /></span>
+        </a>
       </div>
     </div>
 
     <div class="flex flex-col gap-1 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6" data-sacola-acoes>
-      <a href="#" target="_blank" rel="noreferrer" class="pilula pilula-escura w-full" data-sacola-finalizar>
-        <span class="flex items-center gap-3"><Icone nome="whatsapp" tamanho={20} /> Finalizar pelo WhatsApp</span>
+      <button type="button" class="pilula pilula-escura w-full disabled:opacity-60" data-sacola-finalizar>
+        <span class="flex items-center gap-3"><Icone nome="whatsapp" tamanho={20} /> <span data-finalizar-texto>Finalizar pelo WhatsApp</span></span>
         <span class="pilula-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={16} /></span>
-      </a>
+      </button>
       <button type="button" class="min-h-11 text-sm text-cacau underline underline-offset-4" data-fechar-sacola>
         Continuar comprando
       </button>
@@ -105,6 +106,7 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
     <div class="flex min-w-0 flex-1 flex-col">
       <a class="leading-snug font-medium" data-item-link data-item-nome></a>
       <p class="mt-0.5 text-sm text-cacau" data-item-detalhes></p>
+      <p class="mt-1 text-sm font-medium text-[#8a2a1f]" data-item-aviso hidden></p>
       <p class="mt-1.5 flex flex-wrap items-baseline gap-x-2">
         <span class="text-[1.3rem] font-semibold tracking-[-0.025em]" data-item-preco></span>
         <span class="text-sm text-cacau" data-item-unitario></span>
@@ -169,13 +171,14 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
 </style>
 
 <script>
-  import { formatarPreco, mensagemWhatsapp, totalPedido, type LinhaPedido } from '../lib/pedido';
+  import { formatarPreco } from '../lib/formato';
   import {
     alterarQuantidade,
     chaveItem,
     EVENTO_ABRIR,
     EVENTO_MUDOU,
     lerSacola,
+    limparSacola,
     QUANTIDADE_MAXIMA,
     removerItem,
   } from '../lib/sacola';
@@ -186,13 +189,10 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
     slug: string;
     foto: string | null;
     disponivel: boolean;
+    estoque: Record<string, number>;
   }
 
-  const config = JSON.parse(document.getElementById('sacola-config')!.textContent!) as {
-    catalogo: Record<string, ProdutoCatalogo>;
-    whatsapp: string;
-    nomeLoja: string;
-  };
+  const config = JSON.parse(document.getElementById('sacola-config')!.textContent!) as { turnstile: string | null };
 
   const dialogo = document.getElementById('sacola') as HTMLDialogElement;
   const tpl = document.getElementById('tpl-item-sacola') as HTMLTemplateElement;
@@ -200,51 +200,60 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
   const lista = $('[data-sacola-lista]');
   const vazia = $('[data-sacola-vazia]');
   const resumo = $('[data-sacola-resumo]');
+  const sucesso = $('[data-sacola-sucesso]');
   const acoes = $('[data-sacola-acoes]');
   const campoNome = $<HTMLInputElement>('[data-sacola-nome]');
-  const finalizar = $<HTMLAnchorElement>('[data-sacola-finalizar]');
+  const finalizar = $<HTMLButtonElement>('[data-sacola-finalizar]');
+  const erro = $('[data-sacola-erro]');
+
+  // O catálogo só serve para MOSTRAR nome/preço/foto. O valor final é sempre calculado pelo servidor.
+  let catalogo: Record<string, ProdutoCatalogo> = {};
+  let carregouCatalogo = false;
+  async function carregarCatalogo() {
+    try {
+      const r = await fetch('/api/catalogo');
+      if (r.ok) catalogo = await r.json();
+      carregouCatalogo = true;
+    } catch {}
+  }
 
   const CHAVE_NOME = 'gamu:nome';
   try {
     campoNome.value = localStorage.getItem(CHAVE_NOME) ?? '';
   } catch {}
 
-  function linhasAtuais() {
-    return lerSacola()
-      .map((item) => ({ item, produto: config.catalogo[item.id] }))
+  const linhasAtuais = () =>
+    lerSacola()
+      .map((item) => ({ item, produto: catalogo[item.id] }))
       .filter((x): x is { item: (typeof x)['item']; produto: ProdutoCatalogo } => !!x.produto);
-  }
 
-  function atualizarLink() {
-    const linhas: LinhaPedido[] = linhasAtuais().map(({ item, produto }) => ({
-      nome: produto.nome,
-      preco: produto.preco,
-      quantidade: item.quantidade,
-      tamanho: item.tamanho,
-      cor: item.cor,
-    }));
-    const texto = mensagemWhatsapp(linhas, campoNome.value, config.nomeLoja);
-    finalizar.href = `https://wa.me/${config.whatsapp}?text=${encodeURIComponent(texto)}`;
-    return linhas;
+  function mostrarErro(msg: string) {
+    erro.textContent = msg;
+    erro.classList.toggle('hidden', !msg);
   }
 
   function renderizar() {
     const itens = linhasAtuais();
     const pecas = itens.reduce((s, x) => s + x.item.quantidade, 0);
     const temItens = itens.length > 0;
+    const mostrandoSucesso = !sucesso.classList.contains('hidden');
 
-    vazia.classList.toggle('hidden', temItens);
-    vazia.classList.toggle('flex', !temItens);
+    vazia.classList.toggle('hidden', temItens || mostrandoSucesso);
+    vazia.classList.toggle('flex', !temItens && !mostrandoSucesso);
     resumo.classList.toggle('hidden', !temItens);
     acoes.classList.toggle('hidden', !temItens);
     lista.classList.toggle('hidden', !temItens);
     $('[data-sacola-contagem]').textContent = temItens ? `(${pecas} ${pecas === 1 ? 'peça' : 'peças'})` : '';
 
+    let problema = false;
     lista.replaceChildren(
       ...itens.map(({ item, produto }) => {
         const li = tpl.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
         const chave = chaveItem(item);
         const q = <T extends HTMLElement>(sel: string) => li.querySelector<T>(sel)!;
+        const estoque = produto.estoque[item.tamanho] ?? 0;
+        const semEstoque = !produto.disponivel || item.quantidade > estoque;
+        if (semEstoque) problema = true;
 
         li.querySelectorAll<HTMLAnchorElement>('[data-item-link]').forEach((a) => (a.href = `/produto/${produto.slug}`));
         q('[data-item-link]').setAttribute('tabindex', '-1');
@@ -254,20 +263,20 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
         else foto.remove();
 
         q('[data-item-nome]').textContent = produto.nome;
-        q('[data-item-detalhes]').textContent = [item.cor && `Cor: ${item.cor}`, item.tamanho && `Tam: ${item.tamanho}`]
-          .filter(Boolean)
-          .join(' · ');
+        q('[data-item-detalhes]').textContent = [item.cor && `Cor: ${item.cor}`, `Tam: ${item.tamanho}`].filter(Boolean).join(' · ');
         q('[data-item-preco]').textContent = formatarPreco(produto.preco * item.quantidade);
-        q('[data-item-unitario]').textContent =
-          item.quantidade > 1 ? `${item.quantidade} × ${formatarPreco(produto.preco)}` : '';
+        q('[data-item-unitario]').textContent = item.quantidade > 1 ? `${item.quantidade} × ${formatarPreco(produto.preco)}` : '';
         q('[data-item-qtd]').textContent = String(item.quantidade);
+        const aviso = q('[data-item-aviso]');
+        aviso.hidden = !semEstoque;
+        aviso.textContent = estoque === 0 ? 'Esgotado neste tamanho' : `Só temos ${estoque} un. neste tamanho`;
 
         q('[data-item-stepper]').setAttribute('aria-label', `Quantidade de ${produto.nome}`);
         const menos = q<HTMLButtonElement>('[data-item-menos]');
         const mais = q<HTMLButtonElement>('[data-item-mais]');
         menos.setAttribute('aria-label', item.quantidade === 1 ? `Remover ${produto.nome}` : `Diminuir quantidade de ${produto.nome}`);
         mais.setAttribute('aria-label', `Aumentar quantidade de ${produto.nome}`);
-        mais.disabled = item.quantidade >= QUANTIDADE_MAXIMA;
+        mais.disabled = item.quantidade >= Math.min(QUANTIDADE_MAXIMA, estoque);
         menos.addEventListener('click', () => alterarQuantidade(chave, item.quantidade - 1));
         mais.addEventListener('click', () => alterarQuantidade(chave, item.quantidade + 1));
         const remover = q<HTMLButtonElement>('[data-item-remover]');
@@ -277,22 +286,95 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
       }),
     );
 
-    const linhas = atualizarLink();
-    const total = formatarPreco(totalPedido(linhas));
+    const total = formatarPreco(itens.reduce((s, x) => s + x.produto.preco * x.item.quantidade, 0));
     $('[data-sacola-subtotal]').textContent = total;
     $('[data-sacola-total]').textContent = total;
+    finalizar.disabled = problema;
+    if (problema) mostrarErro('Ajuste os itens marcados em vermelho para continuar.');
+    else if (erro.dataset.tipo !== 'servidor') mostrarErro('');
   }
 
+  // Captcha invisível (só se o Turnstile estiver configurado)
+  let tokenCaptcha = '';
+  function prepararCaptcha() {
+    if (!config.turnstile || document.getElementById('turnstile-js')) return;
+    const s = document.createElement('script');
+    s.id = 'turnstile-js';
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.onload = () =>
+      (window as any).turnstile.render($('[data-sacola-captcha]'), {
+        sitekey: config.turnstile,
+        callback: (t: string) => (tokenCaptcha = t),
+        'expired-callback': () => (tokenCaptcha = ''),
+      });
+    document.head.appendChild(s);
+  }
+
+  async function concluirPedido() {
+    erro.dataset.tipo = '';
+    mostrarErro('');
+    const textoBotao = $('[data-finalizar-texto]');
+    finalizar.disabled = true;
+    textoBotao.textContent = 'Registrando pedido…';
+    try {
+      const r = await fetch('/api/pedido', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          // Só o que a pessoa escolheu — preço e total o servidor refaz.
+          itens: lerSacola().map(({ id, tamanho, cor, quantidade }) => ({ id, tamanho, cor, quantidade })),
+          nome: campoNome.value,
+          site: $<HTMLInputElement>('[data-sacola-isca]').value,
+          captcha: tokenCaptcha,
+        }),
+      });
+      const dados = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        erro.dataset.tipo = 'servidor';
+        mostrarErro(dados.erro ?? 'Não foi possível registrar o pedido. Tente de novo.');
+        await carregarCatalogo();
+        return;
+      }
+      limparSacola();
+      lista.classList.add('hidden');
+      resumo.classList.add('hidden');
+      acoes.classList.add('hidden');
+      vazia.classList.add('hidden');
+      vazia.classList.remove('flex');
+      $('[data-sucesso-codigo]').textContent = dados.codigo;
+      $<HTMLAnchorElement>('[data-sucesso-link]').href = dados.url;
+      sucesso.classList.remove('hidden');
+      sucesso.classList.add('flex');
+      window.location.href = dados.url;
+    } catch {
+      erro.dataset.tipo = 'servidor';
+      mostrarErro('Sem conexão. Verifique a internet e tente de novo.');
+    } finally {
+      textoBotao.textContent = 'Finalizar pelo WhatsApp';
+      if ((window as any).turnstile) (window as any).turnstile.reset();
+      tokenCaptcha = '';
+      finalizar.disabled = false;
+    }
+  }
+
+  finalizar.addEventListener('click', concluirPedido);
   campoNome.addEventListener('input', () => {
     try {
       localStorage.setItem(CHAVE_NOME, campoNome.value);
     } catch {}
-    atualizarLink();
   });
 
-  function abrir() {
-    renderizar();
+  async function abrir() {
+    sucesso.classList.add('hidden');
+    sucesso.classList.remove('flex');
+    erro.dataset.tipo = '';
     if (!dialogo.open) dialogo.showModal();
+    prepararCaptcha();
+    renderizar();
+    if (lerSacola().length) {
+      await carregarCatalogo();
+      renderizar();
+    }
   }
 
   document.querySelectorAll('[data-abrir-sacola]').forEach((b) => b.addEventListener('click', abrir));
@@ -301,6 +383,10 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
     if (e.target === dialogo) dialogo.close();
   });
   window.addEventListener(EVENTO_ABRIR, abrir);
-  window.addEventListener(EVENTO_MUDOU, renderizar);
-  renderizar();
+  window.addEventListener(EVENTO_MUDOU, async () => {
+    if (!dialogo.open) return;
+    // Item novo pode não estar no catálogo carregado: recarrega uma vez.
+    if (!carregouCatalogo || lerSacola().some((i) => !catalogo[i.id])) await carregarCatalogo();
+    renderizar();
+  });
 </script>

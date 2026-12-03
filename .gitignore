@@ -23,3 +23,9 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 .vercel
+
+# dados locais de desenvolvimento (banco em arquivo e uploads)
+.data/
+public/uploads/
+.vercel/
+.env.local

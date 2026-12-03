@@ -1,0 +1,93 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { formatarPreco } from '../../lib/formato';
+import { listarPedidos } from '../../server/pedidos';
+
+export const prerender = false;
+const pedidos = await listarPedidos(200);
+const rotulo = { novo: 'Novo', confirmado: 'Confirmado', cancelado: 'Cancelado' } as const;
+const cor = { novo: 'bg-creme text-ouro-texto', confirmado: 'bg-[#e3f3e6] text-[#1f7a3a]', cancelado: 'bg-areia text-cacau' } as const;
+---
+
+<AdminLayout titulo="Pedidos" ativo="pedidos">
+  <h1 class="text-3xl font-medium tracking-[-0.035em] sm:text-4xl">Pedidos</h1>
+  <p class="mt-1 max-w-2xl text-cacau">
+    Todo pedido chega ao WhatsApp com um código (ex.: <b class="font-mono">GM-4K7Q2</b>). Confira aqui o valor real: se a mensagem não bater com o painel,
+    vale o painel. Ao <b>confirmar</b>, o estoque é descontado.
+  </p>
+
+  <input class="campo mt-6 max-w-sm font-mono uppercase" placeholder="Buscar pelo código" data-busca aria-label="Buscar pelo código do pedido" />
+
+  <ul class="mt-4 flex flex-col gap-3" data-lista>
+    {
+      pedidos.map((p) => (
+        <li class="cartao" data-pedido data-codigo={p.codigo}>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <span class="font-mono text-lg font-semibold">{p.codigo}</span>
+              <span class:list={['rounded-full px-3 py-1 text-xs font-medium', cor[p.status]]} data-status>{rotulo[p.status]}</span>
+            </div>
+            <span class="text-sm text-cacau">
+              {new Date(p.criadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })}
+              {p.nomeCliente && ` · ${p.nomeCliente}`}
+            </span>
+          </div>
+          <ul class="mt-4 divide-y divide-dashed divide-linha text-[0.95rem]">
+            {p.itens.map((i) => (
+              <li class="flex justify-between gap-4 py-2">
+                <span>
+                  {i.quantidade}× {i.nome}
+                  <span class="text-cacau"> · Tam {i.tamanho}{i.cor && ` · ${i.cor}`}</span>
+                </span>
+                <span class="shrink-0">{formatarPreco(i.precoUnit * i.quantidade)}</span>
+              </li>
+            ))}
+          </ul>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-linha pt-4">
+            <p class="text-lg font-semibold">Total {formatarPreco(p.total)}</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="btn" data-copiar={p.mensagem}>Copiar mensagem</button>
+              {p.status === 'novo' && <button type="button" class="btn btn-escuro" data-acao="confirmado">Confirmar (baixa estoque)</button>}
+              {p.status !== 'cancelado' && <button type="button" class="btn btn-perigo" data-acao="cancelado">Cancelar</button>}
+              {p.status === 'cancelado' && <button type="button" class="btn" data-acao="novo">Reabrir</button>}
+            </div>
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+  {pedidos.length === 0 && <p class="mt-10 text-center text-cacau">Nenhum pedido ainda.</p>}
+</AdminLayout>
+
+<script>
+  import { api, aviso } from '../../lib/admin';
+
+  document.querySelector<HTMLInputElement>('[data-busca]')!.addEventListener('input', (e) => {
+    const t = (e.target as HTMLInputElement).value.trim().toUpperCase();
+    document.querySelectorAll<HTMLElement>('[data-pedido]').forEach((li) => (li.hidden = !!t && !li.dataset.codigo!.includes(t)));
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-copiar]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(b.dataset.copiar!).catch(() => {});
+      aviso('Mensagem copiada');
+    }),
+  );
+
+  document.querySelectorAll<HTMLButtonElement>('[data-acao]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      const codigo = b.closest<HTMLElement>('[data-pedido]')!.dataset.codigo;
+      const status = b.dataset.acao;
+      if (status === 'cancelado' && !confirm(`Cancelar o pedido ${codigo}? Se já estava confirmado, o estoque volta.`)) return;
+      b.disabled = true;
+      try {
+        await api('POST', '/api/admin/pedidos', { codigo, status });
+        aviso('Pedido atualizado');
+        location.reload();
+      } catch (e) {
+        aviso((e as Error).message, 'erro');
+        b.disabled = false;
+      }
+    }),
+  );
+</script>

@@ -1,0 +1,189 @@
+---
+import '../styles/global.css';
+import Icone from '../components/Icone.astro';
+import Wordmark from '../components/Wordmark.astro';
+import { bancoGravavel } from '../server/kv';
+import { senhaPadraoDev } from '../server/seguranca';
+
+interface Props {
+  titulo: string;
+  ativo?: 'inicio' | 'produtos' | 'pedidos' | 'config';
+  semMenu?: boolean;
+}
+const { titulo, ativo, semMenu = false } = Astro.props;
+
+const nav = [
+  { id: 'inicio', href: '/admin', texto: 'Resumo' },
+  { id: 'produtos', href: '/admin/produtos', texto: 'Produtos' },
+  { id: 'pedidos', href: '/admin/pedidos', texto: 'Pedidos' },
+  { id: 'config', href: '/admin/config', texto: 'Loja' },
+];
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{titulo} · Painel GAMU</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@400..700&family=Geist:wght@400;500;600&family=Jost:wght@300&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="min-h-dvh bg-areia/60">
+    {
+      !semMenu && (
+        <header class="sticky top-0 z-40 border-b border-linha bg-linho/90 backdrop-blur-md">
+          <div class="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
+            <a href="/admin" class="text-xl" aria-label="Painel GAMU"><Wordmark /></a>
+            <nav class="sem-barra -mx-1 flex flex-1 gap-1 overflow-x-auto px-1" aria-label="Painel">
+              {nav.map((n) => (
+                <a
+                  href={n.href}
+                  aria-current={ativo === n.id ? 'page' : undefined}
+                  class="flex h-10 shrink-0 items-center rounded-full px-4 text-sm transition-colors hover:bg-areia aria-[current=page]:bg-tinta aria-[current=page]:text-linho"
+                >
+                  {n.texto}
+                </a>
+              ))}
+            </nav>
+            <a href="/" target="_blank" class="hidden h-10 items-center gap-2 rounded-full border border-linha px-4 text-sm hover:border-tinta sm:flex">
+              Ver a loja <Icone nome="seta-diagonal" tamanho={14} />
+            </a>
+            <button type="button" class="h-10 shrink-0 rounded-full border border-linha px-4 text-sm hover:border-tinta" data-sair>Sair</button>
+          </div>
+        </header>
+      )
+    }
+
+    {
+      !semMenu && !bancoGravavel() && (
+        <p class="bg-[#8a2a1f] px-4 py-3 text-center text-sm text-white">
+          Banco de dados não configurado: alterações não podem ser salvas. Conecte o Upstash Redis na Vercel (veja o README).
+        </p>
+      )
+    }
+    {
+      !semMenu && senhaPadraoDev() && (
+        <p class="bg-ouro-claro px-4 py-2 text-center text-xs text-tinta">
+          Modo desenvolvimento: senha padrão <b>gamu-dev</b>. Em produção defina ADMIN_PASSWORD.
+        </p>
+      )
+    }
+
+    <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+      <slot />
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <style is:global>
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(1.25rem + env(safe-area-inset-bottom));
+        transform: translate(-50%, 20px);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 100;
+        max-width: min(92vw, 420px);
+        border-radius: 999px;
+        padding: 0.8rem 1.4rem;
+        font-size: 0.9rem;
+        color: #fbf6f2;
+        background: #221a18;
+        transition: opacity 0.25s, transform 0.25s;
+      }
+      .toast.erro {
+        background: #8a2a1f;
+      }
+      .toast.mostrar {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      /* Campos do painel */
+      .campo {
+        height: 3rem;
+        width: 100%;
+        border-radius: 14px;
+        border: 1px solid var(--color-linha);
+        background: #fff;
+        padding: 0 1rem;
+        font-size: 1rem;
+      }
+      textarea.campo {
+        height: auto;
+        padding: 0.8rem 1rem;
+        line-height: 1.5;
+      }
+      .campo:focus {
+        border-color: var(--color-tinta);
+        outline: none;
+      }
+      .cartao {
+        border-radius: 24px;
+        background: #fff;
+        padding: 1.25rem;
+        border: 1px solid var(--color-linha);
+      }
+      @media (min-width: 640px) {
+        .cartao {
+          padding: 1.75rem;
+        }
+      }
+      .btn {
+        display: inline-flex;
+        height: 2.9rem;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        border-radius: 999px;
+        padding: 0 1.4rem;
+        font-size: 0.92rem;
+        font-weight: 500;
+        border: 1px solid var(--color-linha);
+        background: #fff;
+        transition: border-color 0.2s, background 0.2s;
+        cursor: pointer;
+      }
+      .btn:hover {
+        border-color: var(--color-tinta);
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .btn-escuro {
+        background: var(--color-tinta);
+        color: var(--color-linho);
+        border-color: var(--color-tinta);
+      }
+      .btn-escuro:hover {
+        background: #3a2c29;
+      }
+      .btn-perigo {
+        color: #8a2a1f;
+      }
+      .btn-perigo:hover {
+        border-color: #8a2a1f;
+      }
+      .rotulo-campo {
+        display: block;
+        margin-bottom: 0.4rem;
+        font-size: 0.85rem;
+        color: var(--color-cacau);
+      }
+    </style>
+
+    <script>
+      import { api } from '../lib/admin';
+      document.querySelector('[data-sair]')?.addEventListener('click', async () => {
+        await api('POST', '/api/admin/logout').catch(() => {});
+        location.href = '/admin/login';
+      });
+    </script>
+  </body>
+</html>

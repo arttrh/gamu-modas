@@ -1,0 +1,100 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { emPromocao, estoqueTotal, formatarPreco, precoFinal } from '../../../lib/formato';
+import { todosProdutos } from '../../../server/catalogo';
+
+export const prerender = false;
+const produtos = [...(await todosProdutos())].sort((a, b) => b.criadoEm.localeCompare(a.criadoEm));
+---
+
+<AdminLayout titulo="Produtos" ativo="produtos">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-3xl font-medium tracking-[-0.035em] sm:text-4xl">Produtos</h1>
+      <p class="mt-1 text-cacau">{produtos.length} cadastrados · mude o estoque direto na lista.</p>
+    </div>
+    <a href="/admin/produtos/novo" class="btn btn-escuro">+ Novo produto</a>
+  </div>
+
+  <input type="search" class="campo mt-6 max-w-sm" placeholder="Buscar produto" data-busca aria-label="Buscar produto" />
+
+  <ul class="mt-4 flex flex-col gap-3" data-lista>
+    {
+      produtos.map((p) => (
+        <li class="cartao flex flex-col gap-4 sm:flex-row sm:items-center" data-item data-nome={p.nome.toLowerCase()} data-id={p.id}>
+          <a href={`/admin/produtos/${p.id}`} class="flex min-w-0 flex-1 items-center gap-4">
+            <span class="h-24 w-[72px] shrink-0 overflow-hidden rounded-[14px] bg-areia">
+              {p.imagens[0] ? (
+                <img src={p.imagens[0]} alt="" loading="lazy" class="h-full w-full object-cover" />
+              ) : (
+                <span class="flex h-full items-center justify-center text-xs text-cacau">sem foto</span>
+              )}
+            </span>
+            <span class="min-w-0">
+              <span class="block truncate font-medium">{p.nome}</span>
+              <span class="mt-0.5 block text-sm text-cacau">{p.categoria}</span>
+              <span class="mt-1 flex flex-wrap items-baseline gap-x-2">
+                <b>{formatarPreco(precoFinal(p))}</b>
+                {emPromocao(p) && <s class="text-sm text-cacau">{formatarPreco(p.preco)}</s>}
+              </span>
+              <span class="mt-1.5 flex flex-wrap gap-1.5">
+                {!p.ativo && <span class="rounded-full bg-areia px-2.5 py-0.5 text-xs">Oculto</span>}
+                {p.ativo && estoqueTotal(p) === 0 && <span class="rounded-full bg-[#fbe9e7] px-2.5 py-0.5 text-xs text-[#8a2a1f]">Esgotado</span>}
+                {p.destaque && <span class="rounded-full bg-creme px-2.5 py-0.5 text-xs">Destaque</span>}
+              </span>
+            </span>
+          </a>
+
+          <div class="flex flex-wrap gap-2 sm:max-w-[22rem] sm:justify-end" aria-label={`Estoque de ${p.nome}`}>
+            {p.tamanhos.map((t) => (
+              <label class="flex flex-col items-center gap-1 text-xs text-cacau">
+                {t.nome}
+                <input
+                  type="number"
+                  min="0"
+                  max="9999"
+                  inputmode="numeric"
+                  value={t.estoque}
+                  data-estoque
+                  data-tamanho={t.nome}
+                  data-original={t.estoque}
+                  aria-label={`Estoque ${t.nome}`}
+                  class:list={['h-11 w-16 rounded-[12px] border border-linha text-center text-base text-tinta', t.estoque === 0 && 'border-[#8a2a1f]/50 bg-[#fbe9e7]']}
+                />
+              </label>
+            ))}
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+  {produtos.length === 0 && <p class="mt-10 text-center text-cacau">Nenhum produto ainda. Comece criando o primeiro!</p>}
+</AdminLayout>
+
+<script>
+  import { api, aviso } from '../../../lib/admin';
+
+  document.querySelector<HTMLInputElement>('[data-busca]')!.addEventListener('input', (e) => {
+    const termo = (e.target as HTMLInputElement).value.toLowerCase().trim();
+    document.querySelectorAll<HTMLElement>('[data-item]').forEach((li) => (li.hidden = !!termo && !li.dataset.nome!.includes(termo)));
+  });
+
+  // Estoque: salva ao sair do campo / apertar Enter.
+  document.querySelectorAll<HTMLInputElement>('[data-estoque]').forEach((campo) => {
+    const salvar = async () => {
+      if (campo.value === campo.dataset.original) return;
+      const id = campo.closest<HTMLElement>('[data-item]')!.dataset.id;
+      try {
+        await api('PATCH', '/api/admin/produtos', { id, tamanho: campo.dataset.tamanho, estoque: Number(campo.value) });
+        campo.dataset.original = campo.value;
+        campo.classList.toggle('bg-[#fbe9e7]', Number(campo.value) === 0);
+        aviso('Estoque atualizado');
+      } catch (e) {
+        campo.value = campo.dataset.original!;
+        aviso((e as Error).message, 'erro');
+      }
+    };
+    campo.addEventListener('change', salvar);
+    campo.addEventListener('keydown', (e) => e.key === 'Enter' && campo.blur());
+  });
+</script>

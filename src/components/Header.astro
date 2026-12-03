@@ -1,9 +1,11 @@
 ---
-import { categorias } from '../data/products';
-import { linkInstagram, linkWhatsapp } from '../data/store';
+import { categoriasDe, produtosPublicos } from '../server/catalogo';
+import { getLoja } from '../server/config';
 import Icone from './Icone.astro';
 import Wordmark from './Wordmark.astro';
 
+const loja = await getLoja();
+const categorias = categoriasDe(await produtosPublicos());
 const links = [
   { href: '/', texto: 'Início' },
   { href: '/loja', texto: 'Loja' },
@@ -15,7 +17,7 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
 ---
 
 <div class="bg-tinta px-4 py-2.5 text-center text-linho">
-  <p class="text-xs tracking-[0.06em] uppercase sm:tracking-[0.12em]">Inauguração · pedidos pelo WhatsApp</p>
+  <p class="text-xs tracking-[0.06em] uppercase sm:tracking-[0.12em]">{loja.faixa}</p>
 </div>
 
 <header class="sticky top-0 z-40 bg-linho/85 backdrop-blur-md">
@@ -104,12 +106,12 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
     </ul>
 
     <div class="mt-auto flex flex-col gap-2">
-      <a href={linkWhatsapp()} target="_blank" rel="noreferrer" class="pilula pilula-escura">
+      <a href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" class="pilula pilula-escura">
         <span class="flex items-center gap-3"><Icone nome="whatsapp" tamanho={20} /> Fale com a gente</span>
         <span class="pilula-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={16} /></span>
       </a>
-      <a href={linkInstagram} target="_blank" rel="noreferrer" class="flex min-h-11 items-center gap-3 px-2 text-sm">
-        <Icone nome="instagram" tamanho={20} /> @gamu.modas
+      <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class="flex min-h-11 items-center gap-3 px-2 text-sm">
+        <Icone nome="instagram" tamanho={20} /> @{loja.instagram}
       </a>
     </div>
   </div>

@@ -1,46 +1,12 @@
-import type { ImageMetadata } from 'astro';
-
-import coleteFrente from '../assets/product-denim-vest-2.jpg';
-import coleteLado from '../assets/product-denim-vest-1.jpg';
-import conjuntoVermelho from '../assets/product-red-dress.jpg';
-
 /**
- * PRODUTOS — para adicionar uma peça, copie um bloco e ajuste os campos.
- *
- * Fotos: coloque o arquivo em src/assets/, importe no topo (como acima)
- * e liste em `imagens`. Sem foto (`imagens: []`) aparece um fundo rosé.
- * Preço em reais, com ponto: 189.9 = R$ 189,90.
+ * Catálogo de EXEMPLO: usado na primeira vez que o site abre (banco vazio).
+ * Depois disso quem manda é o painel /admin — não precisa editar este arquivo.
  */
+import type { Produto } from '../server/tipos';
 
-export const categorias = ['Jeans', 'Vestidos', 'Blusas', 'Conjuntos', 'Saias'] as const;
-export type Categoria = (typeof categorias)[number];
+const t = (nome: string, estoque: number) => ({ nome, estoque });
 
-export interface Cor {
-  nome: string;
-  /** Cor da bolinha no seletor */
-  hex: string;
-}
-
-export interface Produto {
-  id: string;
-  /** Endereço da página: /produto/<slug> */
-  slug: string;
-  nome: string;
-  descricao: string;
-  preco: number;
-  categoria: Categoria;
-  tamanhos: string[];
-  cores: Cor[];
-  imagens: ImageMetadata[];
-  composicao?: string;
-  /** Aparece em "Queridinhas da semana" na home */
-  destaque: boolean;
-  /** false = mostra "Esgotado" e bloqueia a compra */
-  disponivel: boolean;
-  novo?: boolean;
-}
-
-export const produtos: Produto[] = [
+export const produtosExemplo: Produto[] = [
   {
     id: 'p01',
     slug: 'colete-jeans-decote-v',
@@ -48,14 +14,16 @@ export const produtos: Produto[] = [
     descricao:
       'Colete em jeans com decote V profundo, bolso com botão e abertura frontal assimétrica. Fica lindo sozinho ou por cima de um body.',
     preco: 149.9,
+    precoPromocional: null,
     categoria: 'Jeans',
-    tamanhos: ['P', 'M', 'G'],
+    tamanhos: [t('P', 3), t('M', 4), t('G', 2)],
     cores: [{ nome: 'Jeans médio', hex: '#5b7fae' }],
-    imagens: [coleteFrente, coleteLado],
+    imagens: ['/produtos/colete-jeans-1.jpg', '/produtos/colete-jeans-2.jpg'],
     composicao: '100% algodão',
     destaque: true,
-    disponivel: true,
     novo: true,
+    ativo: true,
+    criadoEm: '2026-11-20T12:00:00.000Z',
   },
   {
     id: 'p02',
@@ -63,15 +31,17 @@ export const produtos: Produto[] = [
     nome: 'Conjunto Vermelho Franzido',
     descricao:
       'Top tomara que caia e saia midi com franzido central e fenda. Malha com elastano que abraça o corpo sem apertar.',
-    preco: 199.9,
+    preco: 229.9,
+    precoPromocional: 199.9,
     categoria: 'Conjuntos',
-    tamanhos: ['P', 'M', 'G'],
+    tamanhos: [t('P', 2), t('M', 3), t('G', 1)],
     cores: [{ nome: 'Vermelho', hex: '#b3172b' }],
-    imagens: [conjuntoVermelho],
+    imagens: ['/produtos/conjunto-vermelho-1.jpg'],
     composicao: '92% poliéster, 8% elastano',
     destaque: true,
-    disponivel: true,
     novo: true,
+    ativo: true,
+    criadoEm: '2026-11-21T12:00:00.000Z',
   },
   {
     id: 'p03',
@@ -79,8 +49,9 @@ export const produtos: Produto[] = [
     nome: 'Calça Wide Leg Clara',
     descricao: 'Cintura alta e perna ampla do quadril à barra. Lavagem clara que combina com tudo.',
     preco: 189.9,
+    precoPromocional: null,
     categoria: 'Jeans',
-    tamanhos: ['36', '38', '40', '42', '44'],
+    tamanhos: [t('36', 2), t('38', 3), t('40', 3), t('42', 2), t('44', 1)],
     cores: [
       { nome: 'Clara', hex: '#a9bfd8' },
       { nome: 'Média', hex: '#5b7fae' },
@@ -88,7 +59,9 @@ export const produtos: Produto[] = [
     imagens: [],
     composicao: '98% algodão, 2% elastano',
     destaque: true,
-    disponivel: true,
+    novo: false,
+    ativo: true,
+    criadoEm: '2026-11-18T12:00:00.000Z',
   },
   {
     id: 'p04',
@@ -96,8 +69,9 @@ export const produtos: Produto[] = [
     nome: 'Vestido Midi Linho Rosé',
     descricao: 'Vestido midi em linho, alças finas e caimento leve. Feito pra dias quentes e fins de tarde.',
     preco: 229.9,
+    precoPromocional: null,
     categoria: 'Vestidos',
-    tamanhos: ['P', 'M', 'G', 'GG'],
+    tamanhos: [t('P', 2), t('M', 2), t('G', 2), t('GG', 1)],
     cores: [
       { nome: 'Rosé', hex: '#d9ae9f' },
       { nome: 'Areia', hex: '#d8c7ad' },
@@ -106,7 +80,9 @@ export const produtos: Produto[] = [
     imagens: [],
     composicao: '55% linho, 45% viscose',
     destaque: true,
-    disponivel: true,
+    novo: false,
+    ativo: true,
+    criadoEm: '2026-11-17T12:00:00.000Z',
   },
   {
     id: 'p05',
@@ -114,15 +90,18 @@ export const produtos: Produto[] = [
     nome: 'Blusa Ombro a Ombro',
     descricao: 'Decote ombro a ombro com elástico e mangas bufantes. Delicada sem esforço.',
     preco: 119.9,
+    precoPromocional: 99.9,
     categoria: 'Blusas',
-    tamanhos: ['P', 'M', 'G'],
+    tamanhos: [t('P', 4), t('M', 4), t('G', 2)],
     cores: [
       { nome: 'Off-white', hex: '#f4eee4' },
       { nome: 'Preto', hex: '#221a18' },
     ],
     imagens: [],
     destaque: false,
-    disponivel: true,
+    novo: false,
+    ativo: true,
+    criadoEm: '2026-11-10T12:00:00.000Z',
   },
   {
     id: 'p06',
@@ -130,12 +109,15 @@ export const produtos: Produto[] = [
     nome: 'Saia Midi Plissada',
     descricao: 'Plissado fininho que balança a cada passo, cós com elástico.',
     preco: 159.9,
+    precoPromocional: null,
     categoria: 'Saias',
-    tamanhos: ['P', 'M', 'G'],
+    tamanhos: [t('P', 3), t('M', 3), t('G', 3)],
     cores: [{ nome: 'Areia', hex: '#d8c7ad' }],
     imagens: [],
     destaque: false,
-    disponivel: true,
+    novo: false,
+    ativo: true,
+    criadoEm: '2026-11-09T12:00:00.000Z',
   },
   {
     id: 'p07',
@@ -143,15 +125,18 @@ export const produtos: Produto[] = [
     nome: 'Calça Mom Jeans',
     descricao: 'Cintura alta, quadril soltinho e barra afunilada. A queridinha de todo dia.',
     preco: 179.9,
+    precoPromocional: null,
     categoria: 'Jeans',
-    tamanhos: ['36', '38', '40', '42', '44'],
+    tamanhos: [t('36', 0), t('38', 0), t('40', 0), t('42', 0), t('44', 0)],
     cores: [
       { nome: 'Média', hex: '#5b7fae' },
       { nome: 'Escura', hex: '#2f4566' },
     ],
     imagens: [],
     destaque: false,
-    disponivel: false,
+    novo: false,
+    ativo: true,
+    criadoEm: '2026-11-01T12:00:00.000Z',
   },
   {
     id: 'p08',
@@ -159,20 +144,17 @@ export const produtos: Produto[] = [
     nome: 'Body Canelado Preto',
     descricao: 'Body canelado com decote quadrado. Base perfeita pra jeans, saia ou alfaiataria.',
     preco: 89.9,
+    precoPromocional: null,
     categoria: 'Blusas',
-    tamanhos: ['P', 'M', 'G'],
+    tamanhos: [t('P', 5), t('M', 5), t('G', 3)],
     cores: [
       { nome: 'Preto', hex: '#221a18' },
       { nome: 'Off-white', hex: '#f4eee4' },
     ],
     imagens: [],
     destaque: false,
-    disponivel: true,
+    novo: false,
+    ativo: true,
+    criadoEm: '2026-11-05T12:00:00.000Z',
   },
 ];
-
-export const produtosEmDestaque = produtos.filter((p) => p.destaque);
-
-export function produtoPorSlug(slug: string) {
-  return produtos.find((p) => p.slug === slug);
-}

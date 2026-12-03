@@ -1,13 +1,10 @@
 ---
-import type { ImageMetadata } from 'astro';
-import { Image } from 'astro:assets';
 import Icone from './Icone.astro';
 
-/** Foto otimizada da peça, ou fundo neutro com cabide quando ainda não há foto. */
+/** Foto da peça (endereço vindo do admin), ou fundo neutro com cabide quando ainda não há foto. */
 interface Props {
-  imagem?: ImageMetadata;
+  src?: string;
   alt: string;
-  larguras?: number[];
   sizes?: string;
   class?: string;
   prioridade?: boolean;
@@ -15,26 +12,17 @@ interface Props {
   decorativa?: boolean;
 }
 
-const {
-  imagem,
-  alt,
-  larguras = [320, 480, 720, 960],
-  sizes = '(min-width: 1024px) 25vw, 50vw',
-  class: classe,
-  prioridade = false,
-  decorativa = false,
-} = Astro.props;
+const { src, alt, class: classe, prioridade = false, decorativa = false } = Astro.props;
 ---
 
 {
-  imagem ? (
-    <Image
-      src={imagem}
+  src ? (
+    <img
+      src={src}
       alt={alt}
-      widths={larguras}
-      sizes={sizes}
       loading={prioridade ? 'eager' : 'lazy'}
       fetchpriority={prioridade ? 'high' : undefined}
+      decoding="async"
       class:list={['h-full w-full object-cover', classe]}
     />
   ) : (

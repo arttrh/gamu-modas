@@ -2,19 +2,19 @@
 
 export interface ItemSacola {
   id: string;
-  tamanho?: string;
+  tamanho: string;
   cor?: string;
   quantidade: number;
 }
 
 const CHAVE = 'gamu:sacola:v1';
-export const QUANTIDADE_MAXIMA = 20;
+export const QUANTIDADE_MAXIMA = 10;
 export const EVENTO_MUDOU = 'sacola:mudou';
 export const EVENTO_ABRIR = 'sacola:abrir';
 
 function valido(v: unknown): v is ItemSacola {
   const i = v as ItemSacola;
-  return !!i && typeof i.id === 'string' && Number.isInteger(i.quantidade) && i.quantidade > 0;
+  return !!i && typeof i.id === 'string' && typeof i.tamanho === 'string' && Number.isInteger(i.quantidade) && i.quantidade > 0;
 }
 
 export function lerSacola(): ItemSacola[] {
@@ -62,6 +62,10 @@ export function alterarQuantidade(chave: string, quantidade: number) {
 
 export function removerItem(chave: string) {
   salvar(lerSacola().filter((i) => chaveItem(i) !== chave));
+}
+
+export function limparSacola() {
+  salvar([]);
 }
 
 export function abrirSacola() {

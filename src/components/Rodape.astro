@@ -1,12 +1,15 @@
 ---
 import { Image } from 'astro:assets';
 import logo from '../assets/logo.jpg';
-import foto from '../assets/product-denim-vest-1.jpg';
-import { categorias } from '../data/products';
-import { linkInstagram, linkWhatsapp, loja } from '../data/store';
+import { categoriasDe, produtosPublicos } from '../server/catalogo';
+import { getLoja } from '../server/config';
 import Icone from './Icone.astro';
 import Wordmark from './Wordmark.astro';
 
+const loja = await getLoja();
+const produtos = await produtosPublicos();
+const categorias = categoriasDe(produtos);
+const foto = produtos.find((p) => p.imagens[0])?.imagens[0];
 const social = 'flex h-11 w-11 items-center justify-center rounded-full border border-white/20 transition-colors hover:bg-white/10';
 const link = 'py-1.5 transition-colors hover:text-ouro-claro';
 ---
@@ -22,10 +25,10 @@ const link = 'py-1.5 transition-colors hover:text-ouro-claro';
         </div>
         <p class="font-display max-w-64 text-xl text-ouro-claro italic">{loja.slogan}.</p>
         <div class="flex gap-2">
-          <a href={linkInstagram} target="_blank" rel="noreferrer" class={social} aria-label="Instagram da GAMU Modas">
+          <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class={social} aria-label="Instagram da GAMU Modas">
             <Icone nome="instagram" tamanho={18} />
           </a>
-          <a href={linkWhatsapp()} target="_blank" rel="noreferrer" class={social} aria-label="WhatsApp da GAMU Modas">
+          <a href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" class={social} aria-label="WhatsApp da GAMU Modas">
             <Icone nome="whatsapp" tamanho={18} />
           </a>
         </div>
@@ -45,10 +48,10 @@ const link = 'py-1.5 transition-colors hover:text-ouro-claro';
 
       <div class="flex flex-col">
         <p class="mb-3 text-sm text-linho/60">Fale com a gente</p>
-        <a href={linkWhatsapp()} target="_blank" rel="noreferrer" class:list={[link, 'flex items-center gap-2.5']}>
+        <a href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" class:list={[link, 'flex items-center gap-2.5']}>
           <Icone nome="whatsapp" tamanho={18} /> WhatsApp
         </a>
-        <a href={linkInstagram} target="_blank" rel="noreferrer" class:list={[link, 'flex items-center gap-2.5']}>
+        <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class:list={[link, 'flex items-center gap-2.5']}>
           <Icone nome="instagram" tamanho={18} /> @{loja.instagram}
         </a>
         <p class="pt-3 text-sm leading-relaxed text-linho/70">
@@ -57,13 +60,7 @@ const link = 'py-1.5 transition-colors hover:text-ouro-claro';
       </div>
 
       <a href="/loja" class="group relative block h-56 overflow-hidden rounded-[20px] sm:col-span-2 lg:col-span-1 lg:h-auto lg:min-h-56">
-        <Image
-          src={foto}
-          alt=""
-          widths={[400, 700]}
-          sizes="(min-width: 1024px) 22vw, 90vw"
-          class="h-full w-full object-cover object-[50%_30%] transition-transform duration-700 group-hover:scale-105"
-        />
+        {foto && <img src={foto} alt="" loading="lazy" class="h-full w-full object-cover object-[50%_30%] transition-transform duration-700 group-hover:scale-105" />}
         <span class="absolute inset-0 bg-gradient-to-t from-tinta/60 to-transparent" aria-hidden="true"></span>
         <span class="absolute inset-x-3 bottom-3 flex items-center justify-between rounded-full bg-white/85 py-1.5 pr-1.5 pl-4 text-sm font-medium text-tinta backdrop-blur-md">
           Ver a coleção
@@ -76,7 +73,7 @@ const link = 'py-1.5 transition-colors hover:text-ouro-claro';
 
     <div class="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 text-sm text-linho/60 sm:flex-row sm:justify-between">
       <p>© {new Date().getFullYear()} GAMU Modas · Jeans & moda feminina</p>
-      <p>Pedidos finalizados pelo WhatsApp</p>
+      <p>Pedidos finalizados pelo WhatsApp · <a href="/admin" class="underline-offset-4 hover:underline" rel="nofollow">Área da loja</a></p>
     </div>
   </div>
 </footer>

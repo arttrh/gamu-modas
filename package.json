@@ -12,12 +12,15 @@
     "astro": "astro"
   },
   "dependencies": {
+    "@astrojs/vercel": "^12.0.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@vercel/blob": "^2.9.0",
     "astro": "^7.4.13",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@types/node": "^26.6.11",
     "typescript": "^6.0.3"
   }
 }

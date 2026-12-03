@@ -1,9 +1,18 @@
 ---
 import CardProduto from '../components/CardProduto.astro';
 import Icone from '../components/Icone.astro';
-import { categorias, produtos } from '../data/products';
-import { linkWhatsapp } from '../data/store';
 import Layout from '../layouts/Layout.astro';
+import { categoriasDe, produtosPublicos } from '../server/catalogo';
+import { getLoja } from '../server/config';
+
+export const prerender = false;
+
+const loja = await getLoja();
+const produtos = await produtosPublicos();
+const categorias = categoriasDe(produtos);
+const temPromo = produtos.some((p) => p.precoPromocional && p.precoPromocional < p.preco);
+const chip =
+  'h-11 shrink-0 rounded-full border border-linha bg-white px-5 text-sm transition-colors hover:border-tinta aria-pressed:border-tinta aria-pressed:bg-tinta aria-pressed:text-linho';
 ---
 
 <Layout titulo="Loja" descricao="Todas as peças da GAMU Modas: jeans, vestidos, blusas, conjuntos e saias.">
@@ -13,7 +22,7 @@ import Layout from '../layouts/Layout.astro';
         <span class="text-[3.25rem] leading-none font-medium tracking-[-0.045em] sm:text-[4.5rem]">Loja</span>
         <span class="text-cacau" data-contagem aria-live="polite">{produtos.length} peças</span>
       </h1>
-      <p class="max-w-md text-cacau">Toda a coleção de inauguração. Escolha, monte sua sacola e finalize no WhatsApp.</p>
+      <p class="max-w-md text-cacau">Toda a coleção, com estoque sempre atualizado. Escolha, monte sua sacola e finalize no WhatsApp.</p>
     </div>
 
     <form class="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center" role="search" data-filtros>
@@ -33,21 +42,32 @@ import Layout from '../layouts/Layout.astro';
       <div class="sem-barra -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0" role="group" aria-label="Filtrar por categoria">
         {
           ['Todas', ...categorias].map((c, i) => (
-            <button
-              type="button"
-              data-categoria={c === 'Todas' ? '' : c}
-              aria-pressed={i === 0 ? 'true' : 'false'}
-              class="h-11 shrink-0 rounded-full border border-linha bg-white px-5 text-sm transition-colors hover:border-tinta aria-pressed:border-tinta aria-pressed:bg-tinta aria-pressed:text-linho"
-            >
+            <button type="button" data-categoria={c === 'Todas' ? '' : c} aria-pressed={i === 0 ? 'true' : 'false'} class={chip}>
               {c}
             </button>
           ))
         }
+        {
+          temPromo && (
+            <button type="button" data-promo aria-pressed="false" class={chip + ' border-[#b3172b]/40 text-[#b3172b] aria-pressed:border-[#b3172b] aria-pressed:bg-[#b3172b] aria-pressed:text-white'}>
+              Promoções
+            </button>
+          )
+        }
       </div>
+
+      <label class="flex items-center gap-2 lg:ml-auto">
+        <span class="text-sm text-cacau">Ordenar</span>
+        <select data-ordem class="h-11 rounded-full border border-linha bg-white px-4 text-sm focus:border-tinta focus:outline-none">
+          <option value="novos">Novidades</option>
+          <option value="menor">Menor preço</option>
+          <option value="maior">Maior preço</option>
+        </select>
+      </label>
     </form>
 
     <div class="mt-8 grid grid-cols-2 gap-x-3 gap-y-9 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4" data-grade>
-      {produtos.map((p) => <CardProduto produto={p} />)}
+      {[...produtos].sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)).map((p) => <CardProduto produto={p} />)}
     </div>
 
     <div class="mt-8 hidden flex-col items-center gap-3 rounded-[28px] bg-white px-6 py-16 text-center" data-sem-resultado>
@@ -64,7 +84,7 @@ import Layout from '../layouts/Layout.astro';
         <p class="mt-2 max-w-md text-linho/75">Chama a gente no WhatsApp que a gente procura pra você.</p>
       </div>
       <a
-        href={linkWhatsapp('Oi! Estou procurando uma peça e não achei no site.')}
+        href={loja.linkWhatsapp('Oi! Estou procurando uma peça e não achei no site.')}
         target="_blank"
         rel="noreferrer"
         class="pilula pilula-clara shrink-0 self-start sm:self-auto"
@@ -77,42 +97,54 @@ import Layout from '../layouts/Layout.astro';
 </Layout>
 
 <script>
-  const normalizar = (s: string) =>
-    s
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .toLowerCase()
-      .trim();
+  const normalizar = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
   const form = document.querySelector<HTMLFormElement>('[data-filtros]')!;
   const busca = form.querySelector<HTMLInputElement>('[data-busca]')!;
-  const chips = [...form.querySelectorAll<HTMLButtonElement>('[data-categoria]')];
-  const cards = [...document.querySelectorAll<HTMLElement>('[data-grade] [data-produto]')];
+  const chips = [...form.querySelectorAll<HTMLButtonElement>('button[data-categoria]')];
+  const botaoPromo = form.querySelector<HTMLButtonElement>('[data-promo]');
+  const ordem = form.querySelector<HTMLSelectElement>('[data-ordem]')!;
+  const grade = document.querySelector<HTMLElement>('[data-grade]')!;
+  const cards = [...grade.querySelectorAll<HTMLElement>('[data-produto]')];
   const contagem = document.querySelector('[data-contagem]')!;
   const semResultado = document.querySelector<HTMLElement>('[data-sem-resultado]')!;
 
   const params = new URL(location.href).searchParams;
   let categoria = params.get('categoria') ?? '';
   if (!chips.some((c) => c.dataset.categoria === categoria)) categoria = '';
+  let soPromo = params.get('promo') === '1' && !!botaoPromo;
   busca.value = params.get('busca') ?? '';
+  ordem.value = ['novos', 'menor', 'maior'].includes(params.get('ordem') ?? '') ? params.get('ordem')! : 'novos';
 
   function aplicar() {
     const termo = normalizar(busca.value);
     let visiveis = 0;
     for (const card of cards) {
       const ok =
-        (!categoria || card.dataset.categoria === categoria) && (!termo || normalizar(card.dataset.nome ?? '').includes(termo));
+        (!categoria || card.dataset.categoria === categoria) &&
+        (!soPromo || card.dataset.promo === '1') &&
+        (!termo || normalizar(card.dataset.nome ?? '').includes(termo));
       card.hidden = !ok;
       if (ok) visiveis++;
     }
+    const preco = (c: HTMLElement) => Number(c.dataset.preco);
+    const ordenados = [...cards].sort((a, b) =>
+      ordem.value === 'menor' ? preco(a) - preco(b) : ordem.value === 'maior' ? preco(b) - preco(a) : (b.dataset.ordem ?? '').localeCompare(a.dataset.ordem ?? ''),
+    );
+    grade.append(...ordenados);
+
     chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.categoria === categoria)));
+    botaoPromo?.setAttribute('aria-pressed', String(soPromo));
     contagem.textContent = `${visiveis} ${visiveis === 1 ? 'peça' : 'peças'}`;
     semResultado.classList.toggle('hidden', visiveis > 0);
     semResultado.classList.toggle('flex', visiveis === 0);
 
     const url = new URL(location.href);
-    categoria ? url.searchParams.set('categoria', categoria) : url.searchParams.delete('categoria');
-    busca.value ? url.searchParams.set('busca', busca.value) : url.searchParams.delete('busca');
+    const def = (k: string, v: string, vazio: boolean) => (vazio ? url.searchParams.delete(k) : url.searchParams.set(k, v));
+    def('categoria', categoria, !categoria);
+    def('busca', busca.value, !busca.value);
+    def('promo', '1', !soPromo);
+    def('ordem', ordem.value, ordem.value === 'novos');
     history.replaceState(null, '', url);
   }
 
@@ -122,13 +154,19 @@ import Layout from '../layouts/Layout.astro';
       aplicar();
     }),
   );
+  botaoPromo?.addEventListener('click', () => {
+    soPromo = !soPromo;
+    aplicar();
+  });
   busca.addEventListener('input', aplicar);
+  ordem.addEventListener('change', aplicar);
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     busca.blur();
   });
   document.querySelector('[data-limpar]')!.addEventListener('click', () => {
     categoria = '';
+    soPromo = false;
     busca.value = '';
     aplicar();
   });

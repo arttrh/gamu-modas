@@ -1,0 +1,108 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { disponivel, estoqueTotal, formatarPreco } from '../../lib/formato';
+import { todosProdutos } from '../../server/catalogo';
+import { listarPedidos } from '../../server/pedidos';
+
+export const prerender = false;
+
+const [produtos, pedidos] = await Promise.all([todosProdutos(), listarPedidos(50)]);
+const novos = pedidos.filter((p) => p.status === 'novo');
+const confirmados = pedidos.filter((p) => p.status === 'confirmado');
+const faturado = confirmados.reduce((s, p) => s + p.total, 0);
+const esgotados = produtos.filter((p) => p.ativo && estoqueTotal(p) === 0);
+const baixos = produtos.filter((p) => p.ativo && estoqueTotal(p) > 0 && p.tamanhos.some((t) => t.estoque > 0 && t.estoque <= 2));
+const rascunhos = produtos.filter((p) => !p.ativo);
+
+const cartoes = [
+  { rotulo: 'Pedidos novos', valor: String(novos.length), dica: 'aguardando confirmação', href: '/admin/pedidos', destaque: novos.length > 0 },
+  { rotulo: 'Confirmados', valor: String(confirmados.length), dica: formatarPreco(faturado), href: '/admin/pedidos' },
+  { rotulo: 'Produtos à venda', valor: String(produtos.filter(disponivel).length), dica: `${produtos.length} cadastrados`, href: '/admin/produtos' },
+  { rotulo: 'Esgotados', valor: String(esgotados.length), dica: 'sem estoque', href: '/admin/produtos', destaque: esgotados.length > 0 },
+];
+---
+
+<AdminLayout titulo="Resumo" ativo="inicio">
+  <h1 class="text-3xl font-medium tracking-[-0.035em] sm:text-4xl">Resumo</h1>
+  <p class="mt-1 text-cacau">Como está a loja hoje.</p>
+
+  <div class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    {
+      cartoes.map((c) => (
+        <a href={c.href} class:list={['cartao block transition-colors hover:border-tinta', c.destaque && 'border-ouro bg-creme/60']}>
+          <p class="text-sm text-cacau">{c.rotulo}</p>
+          <p class="mt-1 text-4xl leading-none font-semibold tracking-[-0.04em]">{c.valor}</p>
+          <p class="mt-2 text-xs text-cacau">{c.dica}</p>
+        </a>
+      ))
+    }
+  </div>
+
+  <div class="mt-6 grid gap-4 lg:grid-cols-2">
+    <section class="cartao">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-medium tracking-[-0.02em]">Pedidos recentes</h2>
+        <a href="/admin/pedidos" class="text-sm underline underline-offset-4">Ver todos</a>
+      </div>
+      {
+        pedidos.length === 0 ? (
+          <p class="mt-6 text-cacau">Nenhum pedido ainda. Quando alguém finalizar pelo site, ele aparece aqui.</p>
+        ) : (
+          <ul class="mt-4 divide-y divide-dashed divide-linha">
+            {pedidos.slice(0, 5).map((p) => (
+              <li class="flex items-center justify-between gap-3 py-3">
+                <div>
+                  <p class="font-mono text-sm font-medium">{p.codigo}</p>
+                  <p class="text-xs text-cacau">
+                    {p.nomeCliente ?? 'Sem nome'} · {new Date(p.criadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })}
+                  </p>
+                </div>
+                <div class="text-right">
+                  <p class="font-medium">{formatarPreco(p.total)}</p>
+                  <p class:list={['text-xs', p.status === 'novo' ? 'text-ouro-texto' : p.status === 'confirmado' ? 'text-[#1f7a3a]' : 'text-cacau']}>{p.status}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </section>
+
+    <section class="cartao">
+      <h2 class="text-xl font-medium tracking-[-0.02em]">Atenção ao estoque</h2>
+      {
+        esgotados.length + baixos.length + rascunhos.length === 0 ? (
+          <p class="mt-6 text-cacau">Tudo em ordem por aqui.</p>
+        ) : (
+          <ul class="mt-4 divide-y divide-dashed divide-linha">
+            {esgotados.map((p) => (
+              <li class="flex items-center justify-between gap-3 py-3">
+                <a href={`/admin/produtos/${p.id}`} class="font-medium hover:underline">{p.nome}</a>
+                <span class="rounded-full bg-[#fbe9e7] px-3 py-1 text-xs text-[#8a2a1f]">Esgotado</span>
+              </li>
+            ))}
+            {baixos.map((p) => (
+              <li class="flex items-center justify-between gap-3 py-3">
+                <a href={`/admin/produtos/${p.id}`} class="font-medium hover:underline">{p.nome}</a>
+                <span class="rounded-full bg-creme px-3 py-1 text-xs text-ouro-texto">
+                  Acabando: {p.tamanhos.filter((t) => t.estoque > 0 && t.estoque <= 2).map((t) => `${t.nome} (${t.estoque})`).join(', ')}
+                </span>
+              </li>
+            ))}
+            {rascunhos.map((p) => (
+              <li class="flex items-center justify-between gap-3 py-3">
+                <a href={`/admin/produtos/${p.id}`} class="font-medium hover:underline">{p.nome}</a>
+                <span class="rounded-full bg-areia px-3 py-1 text-xs text-cacau">Oculto na loja</span>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </section>
+  </div>
+
+  <div class="mt-6 flex flex-wrap gap-2">
+    <a href="/admin/produtos/novo" class="btn btn-escuro">+ Novo produto</a>
+    <a href="/admin/pedidos" class="btn">Ver pedidos</a>
+  </div>
+</AdminLayout>

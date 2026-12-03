@@ -1,0 +1,51 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getConfig } from '../../server/config';
+
+export const prerender = false;
+const c = await getConfig();
+---
+
+<AdminLayout titulo="Loja" ativo="config">
+  <h1 class="text-3xl font-medium tracking-[-0.035em] sm:text-4xl">Dados da loja</h1>
+  <p class="mt-1 text-cacau">Aparecem no site inteiro: rodapé, botões do WhatsApp, faixa do topo.</p>
+
+  <form class="cartao mt-6 flex max-w-xl flex-col gap-4" data-form>
+    <label>
+      <span class="rotulo-campo">WhatsApp da loja (com 55 + DDD)</span>
+      <input class="campo" name="whatsapp" inputmode="numeric" value={c.whatsapp} placeholder="5511987654321" required />
+      <span class="mt-1 block text-xs text-cacau">Só números. É para esse número que os pedidos são enviados.</span>
+    </label>
+    <label>
+      <span class="rotulo-campo">Instagram (sem @)</span>
+      <input class="campo" name="instagram" value={c.instagram} maxlength="40" />
+    </label>
+    <label>
+      <span class="rotulo-campo">Faixa no topo do site</span>
+      <input class="campo" name="faixa" value={c.faixa} maxlength="90" />
+    </label>
+    <label>
+      <span class="rotulo-campo">Endereço</span>
+      <input class="campo" name="endereco" value={c.endereco} maxlength="120" />
+    </label>
+    <label>
+      <span class="rotulo-campo">Horário de atendimento</span>
+      <input class="campo" name="horario" value={c.horario} maxlength="80" />
+    </label>
+    <button class="btn btn-escuro self-start" type="submit">Salvar</button>
+  </form>
+</AdminLayout>
+
+<script>
+  import { api, aviso } from '../../lib/admin';
+  const form = document.querySelector<HTMLFormElement>('[data-form]')!;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api('POST', '/api/admin/config', Object.fromEntries(new FormData(form)));
+      aviso('Dados salvos!');
+    } catch (err) {
+      aviso((err as Error).message, 'erro');
+    }
+  });
+</script>

@@ -1,0 +1,333 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { CATEGORIAS_SUGERIDAS, categoriasDe, todosProdutos } from '../../../server/catalogo';
+
+export const prerender = false;
+
+const todos = await todosProdutos();
+const novo = Astro.params.id === 'novo';
+const produto = novo ? null : todos.find((p) => p.id === Astro.params.id);
+if (!novo && !produto) return Astro.rewrite('/404');
+
+const inicial = produto ?? {
+  id: '',
+  nome: '',
+  descricao: '',
+  preco: '',
+  precoPromocional: '',
+  categoria: '',
+  tamanhos: [],
+  cores: [],
+  imagens: [],
+  composicao: '',
+  destaque: false,
+  novo: true,
+  ativo: true,
+};
+const categorias = [...new Set([...CATEGORIAS_SUGERIDAS, ...categoriasDe(todos)])];
+---
+
+<AdminLayout titulo={novo ? 'Novo produto' : `Editar ${produto!.nome}`} ativo="produtos">
+  <a href="/admin/produtos" class="text-sm text-cacau hover:text-tinta">← Produtos</a>
+  <h1 class="mt-2 text-3xl font-medium tracking-[-0.035em] sm:text-4xl">{novo ? 'Novo produto' : 'Editar produto'}</h1>
+
+  <form class="mt-6 grid gap-4 pb-28 lg:grid-cols-[1.4fr_1fr]" data-form novalidate>
+    <script is:inline type="application/json" id="dados-produto" set:html={JSON.stringify(inicial)} />
+
+    <div class="flex flex-col gap-4">
+      <section class="cartao flex flex-col gap-4">
+        <h2 class="text-lg font-medium">Informações</h2>
+        <label>
+          <span class="rotulo-campo">Nome da peça</span>
+          <input class="campo" name="nome" maxlength="80" required placeholder="Ex.: Calça Wide Leg Clara" />
+        </label>
+        <label>
+          <span class="rotulo-campo">Categoria</span>
+          <input class="campo" name="categoria" maxlength="30" list="categorias" required placeholder="Jeans, Vestidos…" />
+          <datalist id="categorias">{categorias.map((c) => <option value={c} />)}</datalist>
+        </label>
+        <label>
+          <span class="rotulo-campo">Descrição</span>
+          <textarea class="campo" name="descricao" rows="4" maxlength="1200" placeholder="Modelagem, caimento, como usar…"></textarea>
+        </label>
+        <label>
+          <span class="rotulo-campo">Composição (opcional)</span>
+          <input class="campo" name="composicao" maxlength="120" placeholder="Ex.: 98% algodão, 2% elastano" />
+        </label>
+      </section>
+
+      <section class="cartao flex flex-col gap-4">
+        <div>
+          <h2 class="text-lg font-medium">Fotos</h2>
+          <p class="text-sm text-cacau">A primeira é a capa. Use as setas para mudar a ordem. Até 8 fotos.</p>
+        </div>
+        <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4" data-fotos></ul>
+        <label class="btn w-full cursor-pointer sm:w-auto sm:self-start">
+          + Adicionar fotos
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" data-upload />
+        </label>
+        <p class="hidden text-sm text-cacau" data-enviando>Enviando fotos…</p>
+      </section>
+
+      <section class="cartao flex flex-col gap-3">
+        <div>
+          <h2 class="text-lg font-medium">Tamanhos e estoque</h2>
+          <p class="text-sm text-cacau">Quantas unidades você tem de cada tamanho. Zerou? O tamanho aparece como esgotado.</p>
+        </div>
+        <ul class="flex flex-col gap-2" data-tamanhos></ul>
+        <div class="flex flex-wrap gap-2" data-sugestoes-tamanho>
+          {['P', 'M', 'G', 'GG', '36', '38', '40', '42', '44', 'Único'].map((t) => (
+            <button type="button" class="h-9 rounded-full border border-linha bg-linho px-4 text-sm hover:border-tinta" data-add-tamanho={t}>
+              + {t}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section class="cartao flex flex-col gap-3">
+        <div>
+          <h2 class="text-lg font-medium">Cores</h2>
+          <p class="text-sm text-cacau">Opcional. A cliente escolhe uma cor ao comprar.</p>
+        </div>
+        <ul class="flex flex-col gap-2" data-cores></ul>
+        <button type="button" class="btn self-start" data-add-cor>+ Adicionar cor</button>
+      </section>
+    </div>
+
+    <div class="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
+      <section class="cartao flex flex-col gap-4">
+        <h2 class="text-lg font-medium">Preço</h2>
+        <label>
+          <span class="rotulo-campo">Preço normal (R$)</span>
+          <input class="campo" name="preco" inputmode="decimal" required placeholder="149,90" />
+        </label>
+        <label>
+          <span class="rotulo-campo">Preço promocional (R$) — opcional</span>
+          <input class="campo" name="precoPromocional" inputmode="decimal" placeholder="Deixe vazio se não há promoção" />
+        </label>
+        <p class="rounded-[14px] bg-areia px-4 py-3 text-sm" data-previa-preco hidden></p>
+      </section>
+
+      <section class="cartao flex flex-col gap-3">
+        <h2 class="text-lg font-medium">Exibição</h2>
+        <label class="flex min-h-11 items-center gap-3"><input type="checkbox" name="ativo" class="h-5 w-5 accent-[#221a18]" /> Visível na loja</label>
+        <label class="flex min-h-11 items-center gap-3"><input type="checkbox" name="novo" class="h-5 w-5 accent-[#221a18]" /> Selo “Novo”</label>
+        <label class="flex min-h-11 items-center gap-3"><input type="checkbox" name="destaque" class="h-5 w-5 accent-[#221a18]" /> Destaque na página inicial</label>
+      </section>
+
+      {!novo && <a href={`/produto/${produto!.slug}`} target="_blank" class="btn">Ver na loja ↗</a>}
+      {!novo && <button type="button" class="btn btn-perigo" data-excluir>Excluir produto</button>}
+    </div>
+
+    <div class="fixed inset-x-0 bottom-0 z-30 border-t border-linha bg-linho/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-3">
+        <p class="hidden text-sm text-[#8a2a1f] sm:block" role="alert" data-erro></p>
+        <div class="ml-auto flex w-full gap-2 sm:w-auto">
+          <a href="/admin/produtos" class="btn flex-1 sm:flex-none">Cancelar</a>
+          <button type="submit" class="btn btn-escuro flex-1 sm:flex-none" data-salvar>Salvar produto</button>
+        </div>
+      </div>
+    </div>
+  </form>
+</AdminLayout>
+
+<script>
+  import { api, aviso, reduzirFoto } from '../../../lib/admin';
+
+  const dados = JSON.parse(document.getElementById('dados-produto')!.textContent!);
+  const form = document.querySelector<HTMLFormElement>('[data-form]')!;
+  const $ = <T extends HTMLElement>(s: string) => form.querySelector<T>(s)!;
+  const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+
+  const estado = {
+    tamanhos: structuredClone(dados.tamanhos) as { nome: string; estoque: number }[],
+    cores: structuredClone(dados.cores) as { nome: string; hex: string }[],
+    imagens: [...dados.imagens] as string[],
+  };
+
+  for (const n of ['nome', 'categoria', 'descricao', 'composicao']) campo(n).value = dados[n] ?? '';
+  const preco = (v: unknown) => (v === '' || v == null ? '' : String(v).replace('.', ','));
+  campo('preco').value = preco(dados.preco);
+  campo('precoPromocional').value = preco(dados.precoPromocional);
+  for (const n of ['ativo', 'novo', 'destaque']) campo(n).checked = !!dados[n];
+
+  const input = 'h-11 rounded-[12px] border border-linha px-3 text-base focus:border-tinta focus:outline-none';
+  const botaoIcone = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-linha bg-white hover:border-tinta disabled:opacity-30';
+
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, any> = {}, ...filhos: (Node | string)[]) {
+    const e = document.createElement(tag);
+    Object.assign(e, props);
+    e.append(...filhos);
+    return e;
+  }
+
+  // ───── Tamanhos ─────
+  function desenharTamanhos() {
+    $('[data-tamanhos]').replaceChildren(
+      ...estado.tamanhos.map((t, i) => {
+        const nome = el('input', { className: input + ' w-24 uppercase', value: t.nome, maxLength: 8, ariaLabel: 'Tamanho' });
+        const qtd = el('input', { className: input + ' w-24 text-center', type: 'number', min: '0', max: '9999', value: String(t.estoque), ariaLabel: `Estoque do tamanho ${t.nome}` });
+        nome.addEventListener('input', () => (t.nome = nome.value.trim().toUpperCase()));
+        qtd.addEventListener('input', () => (t.estoque = Math.max(0, Math.floor(Number(qtd.value) || 0))));
+        const rem = el('button', { type: 'button', className: botaoIcone, ariaLabel: `Remover tamanho ${t.nome}` }, '✕');
+        rem.addEventListener('click', () => {
+          estado.tamanhos.splice(i, 1);
+          desenharTamanhos();
+        });
+        return el('li', { className: 'flex items-center gap-2' }, nome, el('span', { className: 'text-sm text-cacau' }, 'estoque'), qtd, rem);
+      }),
+    );
+    form.querySelectorAll<HTMLButtonElement>('[data-add-tamanho]').forEach((b) => (b.hidden = estado.tamanhos.some((t) => t.nome === b.dataset.addTamanho!.toUpperCase())));
+  }
+  form.querySelectorAll<HTMLButtonElement>('[data-add-tamanho]').forEach((b) =>
+    b.addEventListener('click', () => {
+      estado.tamanhos.push({ nome: b.dataset.addTamanho!.toUpperCase(), estoque: 1 });
+      desenharTamanhos();
+    }),
+  );
+
+  // ───── Cores ─────
+  function desenharCores() {
+    $('[data-cores]').replaceChildren(
+      ...estado.cores.map((c, i) => {
+        const hex = el('input', { type: 'color', value: c.hex, className: 'h-11 w-14 shrink-0 cursor-pointer rounded-[12px] border border-linha bg-white p-1', ariaLabel: 'Cor' });
+        const nome = el('input', { className: input + ' min-w-0 flex-1', value: c.nome, maxLength: 30, placeholder: 'Nome da cor', ariaLabel: 'Nome da cor' });
+        hex.addEventListener('input', () => (c.hex = hex.value));
+        nome.addEventListener('input', () => (c.nome = nome.value));
+        const rem = el('button', { type: 'button', className: botaoIcone, ariaLabel: 'Remover cor' }, '✕');
+        rem.addEventListener('click', () => {
+          estado.cores.splice(i, 1);
+          desenharCores();
+        });
+        return el('li', { className: 'flex items-center gap-2' }, hex, nome, rem);
+      }),
+    );
+  }
+  $('[data-add-cor]').addEventListener('click', () => {
+    estado.cores.push({ nome: '', hex: '#5b7fae' });
+    desenharCores();
+  });
+
+  // ───── Fotos ─────
+  function desenharFotos() {
+    $('[data-fotos]').replaceChildren(
+      ...estado.imagens.map((url, i) => {
+        const mover = (d: number) => {
+          const [x] = estado.imagens.splice(i, 1);
+          estado.imagens.splice(i + d, 0, x);
+          desenharFotos();
+        };
+        const esq = el('button', { type: 'button', className: botaoIcone + ' !h-9 !w-9', ariaLabel: 'Mover para antes', disabled: i === 0 }, '←');
+        const dir = el('button', { type: 'button', className: botaoIcone + ' !h-9 !w-9', ariaLabel: 'Mover para depois', disabled: i === estado.imagens.length - 1 }, '→');
+        const rem = el('button', { type: 'button', className: botaoIcone + ' !h-9 !w-9 text-[#8a2a1f]', ariaLabel: 'Remover foto' }, '✕');
+        esq.addEventListener('click', () => mover(-1));
+        dir.addEventListener('click', () => mover(1));
+        rem.addEventListener('click', () => {
+          estado.imagens.splice(i, 1);
+          desenharFotos();
+        });
+        return el(
+          'li',
+          { className: 'flex flex-col gap-1.5' },
+          el(
+            'div',
+            { className: 'relative aspect-[4/5] overflow-hidden rounded-[14px] bg-areia' },
+            el('img', { src: url, alt: `Foto ${i + 1}`, className: 'h-full w-full object-cover' }),
+            ...(i === 0 ? [el('span', { className: 'absolute top-1.5 left-1.5 rounded-full bg-tinta px-2 py-0.5 text-[0.7rem] text-linho' }, 'Capa')] : []),
+          ),
+          el('div', { className: 'flex justify-between' }, esq, rem, dir),
+        );
+      }),
+    );
+  }
+
+  $<HTMLInputElement>('[data-upload]').addEventListener('change', async (e) => {
+    const alvo = e.target as HTMLInputElement;
+    const arquivos = [...(alvo.files ?? [])].slice(0, 8 - estado.imagens.length);
+    if (!arquivos.length) return;
+    const msg = $('[data-enviando]');
+    msg.classList.remove('hidden');
+    for (const [n, arquivo] of arquivos.entries()) {
+      msg.textContent = `Enviando foto ${n + 1} de ${arquivos.length}…`;
+      try {
+        const pronta = await reduzirFoto(arquivo);
+        const fd = new FormData();
+        fd.set('foto', pronta);
+        const r = await api<{ url: string }>('POST', '/api/admin/upload', fd);
+        estado.imagens.push(r.url);
+        desenharFotos();
+      } catch (err) {
+        aviso((err as Error).message, 'erro');
+      }
+    }
+    msg.classList.add('hidden');
+    alvo.value = '';
+  });
+
+  // ───── Prévia do preço ─────
+  const num = (v: string) => Number(v.replace(/\./g, '').replace(',', '.')) || 0;
+  const num2 = (v: string) => (v.includes(',') ? num(v) : Number(v) || 0);
+  function previa() {
+    const p = num2(campo('preco').value);
+    const q = num2(campo('precoPromocional').value);
+    const box = $('[data-previa-preco]');
+    if (p && q && q < p) {
+      box.hidden = false;
+      box.textContent = `Desconto de ${Math.round((1 - q / p) * 100)}% — a cliente paga ${q.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}.`;
+    } else if (p && q) {
+      box.hidden = false;
+      box.textContent = 'O preço promocional precisa ser menor que o normal.';
+    } else box.hidden = true;
+  }
+  campo('preco').addEventListener('input', previa);
+  campo('precoPromocional').addEventListener('input', previa);
+
+  // ───── Salvar / excluir ─────
+  const erro = $('[data-erro]');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const botao = $<HTMLButtonElement>('[data-salvar]');
+    botao.disabled = true;
+    erro.textContent = '';
+    try {
+      const r = await api<{ produto: { id: string } }>('POST', '/api/admin/produtos', {
+        id: dados.id || undefined,
+        nome: campo('nome').value,
+        categoria: campo('categoria').value,
+        descricao: campo('descricao').value,
+        composicao: campo('composicao').value,
+        preco: num2(campo('preco').value),
+        precoPromocional: campo('precoPromocional').value.trim() ? num2(campo('precoPromocional').value) : '',
+        ativo: campo('ativo').checked,
+        novo: campo('novo').checked,
+        destaque: campo('destaque').checked,
+        tamanhos: estado.tamanhos,
+        cores: estado.cores.filter((c) => c.nome.trim()),
+        imagens: estado.imagens,
+      });
+      aviso('Produto salvo!');
+      if (!dados.id) setTimeout(() => (location.href = `/admin/produtos/${r.produto.id}`), 600);
+      else dados.id = r.produto.id;
+    } catch (err) {
+      erro.textContent = (err as Error).message;
+      aviso((err as Error).message, 'erro');
+    } finally {
+      botao.disabled = false;
+    }
+  });
+
+  document.querySelector('[data-excluir]')?.addEventListener('click', async () => {
+    if (!confirm(`Excluir "${dados.nome}"? Isso não pode ser desfeito. (Para só esconder da loja, desmarque “Visível na loja”.)`)) return;
+    try {
+      await api('DELETE', '/api/admin/produtos', { id: dados.id });
+      location.href = '/admin/produtos';
+    } catch (err) {
+      aviso((err as Error).message, 'erro');
+    }
+  });
+
+  desenharTamanhos();
+  desenharCores();
+  desenharFotos();
+  previa();
+</script>
