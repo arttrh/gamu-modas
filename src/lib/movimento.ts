@@ -250,7 +250,7 @@ function embaralharTitulo(titulo: HTMLElement, nome: string, dur: number, resolv
     ease: 'none',
     onUpdate: () => {
       const agora = performance.now();
-      if (agora - ultimo < 45 && p.v < 1) return;
+      if (agora - ultimo < 60 && p.v < 1) return;
       ultimo = agora;
       pintar(p.v);
     },
@@ -261,6 +261,7 @@ function embaralharTitulo(titulo: HTMLElement, nome: string, dur: number, resolv
 interface DadosTransicao {
   nome: string;
   foto: string;
+  ar?: number;
 }
 const partes = () => {
   const t = document.querySelector<HTMLElement>('[data-transicao]');
@@ -275,35 +276,48 @@ const partes = () => {
   };
 };
 
-function sairParaPeca(a: HTMLAnchorElement) {
+async function sairParaPeca(a: HTMLAnchorElement) {
   const x = partes();
   const caixa = a.querySelector<HTMLElement>('.colagem-foto');
   if (!x || !caixa) return (location.href = a.href);
   const tr = caixa.getBoundingClientRect();
   const nome = a.dataset.nome ?? '';
-  x.img.src = a.dataset.foto ?? '';
+  const foto = a.dataset.foto ?? '';
+  const ar = tr.width / tr.height;
+  // aquece a próxima página enquanto a animação roda
+  const pre = document.createElement('link');
+  pre.rel = 'prefetch';
+  pre.href = a.href;
+  document.head.append(pre);
+  fetch(a.href, { credentials: 'same-origin', priority: 'low' } as RequestInit).catch(() => {});
+  // a foto mantém o formato da colagem (mesma proporção) e só se move com transform
+  x.foto.style.setProperty('--ar', String(ar));
+  x.img.src = foto;
+  try {
+    if (foto) await x.img.decode();
+  } catch {}
   x.t.classList.add('ativa');
-  const r = x.foto.getBoundingClientRect(); // posição de repouso (centro)
+  const r = x.foto.getBoundingClientRect();
   gsap.set(x.cortina, { y: '130vh' });
   gsap.set([x.titulo, x.cont], { opacity: 0 });
-  gsap.set(x.foto, { left: tr.left, top: tr.top, width: tr.width, height: tr.height });
+  gsap.set(x.foto, { transformOrigin: '0 0', x: tr.left - r.left, y: tr.top - r.top, scale: tr.width / r.width });
   const cont = { v: 0 };
   x.cont.textContent = '000';
   gsap
     .timeline({
       onComplete: () => {
         try {
-          sessionStorage.setItem('gamu-trans', JSON.stringify({ nome, foto: a.dataset.foto ?? '' } satisfies DadosTransicao));
+          sessionStorage.setItem('gamu-trans', JSON.stringify({ nome, foto, ar } satisfies DadosTransicao));
         } catch {}
         location.href = a.href;
       },
     })
-    .to(x.cortina, { y: 0, duration: 0.85, ease: 'power4.inOut' }, 0)
-    .to(x.foto, { left: r.left, top: r.top, width: r.width, height: r.height, duration: 0.85, ease: 'power4.inOut' }, 0.05)
-    .set([x.titulo, x.cont], { opacity: 1 }, 0.7)
-    .add(() => embaralharTitulo(x.titulo, nome, 0.9), 0.7)
-    .to(cont, { v: 100, duration: 1, ease: 'power1.inOut', onUpdate: () => (x.cont.textContent = String(Math.round(cont.v)).padStart(3, '0')) }, 0.7)
-    .to({}, { duration: 0.15 });
+    .to(x.cortina, { y: 0, duration: 0.8, ease: 'power3.inOut' }, 0)
+    .to(x.foto, { x: 0, y: 0, scale: 1, duration: 0.8, ease: 'power3.inOut' }, 0)
+    .set([x.titulo, x.cont], { opacity: 1 }, 0.78)
+    .add(() => embaralharTitulo(x.titulo, nome, 0.8), 0.78)
+    .to(cont, { v: 100, duration: 0.9, ease: 'power1.inOut', onUpdate: () => (x.cont.textContent = String(Math.round(cont.v)).padStart(3, '0')) }, 0.78)
+    .to({}, { duration: 0.1 });
 }
 
 /** Na página de destino: já chega coberta e abre a cortina para baixo. */
@@ -324,6 +338,7 @@ function chegadaTransicao() {
     x.t.classList.remove('ativa');
     gsap.set([x.cortina, x.foto, x.titulo, x.cont], { clearProps: 'all' });
   };
+  x.foto.style.setProperty('--ar', String(dados.ar ?? 0.75));
   x.img.src = dados.foto;
   x.cont.textContent = '100';
   embaralharTitulo(x.titulo, dados.nome, 0, true);

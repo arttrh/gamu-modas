@@ -35,6 +35,7 @@ const chip = 'chip-rod max-sm:rounded-[3px] max-sm:border-[1.5px] max-sm:border-
             <a
               href={`/produto/${p.slug}`}
               class="colagem-item"
+              data-astro-prefetch="viewport"
               style={`--h:${alturas[i]};--w:${pesos[i]}`}
               data-colagem
               data-nome={p.nome}
@@ -45,7 +46,7 @@ const chip = 'chip-rod max-sm:rounded-[3px] max-sm:border-[1.5px] max-sm:border-
               <span class="colagem-foto">
                 {p.imagens[0] ? <img src={p.imagens[0]} alt="" loading="lazy" decoding="async" /> : <span class="colagem-vazio"><Icone nome="cabide" tamanho={34} /></span>}
               </span>
-              <span class="colagem-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={15} /></span>
+              <span class="colagem-seta" aria-hidden="true"><span>Ver peça</span><Icone nome="seta-diagonal" tamanho={13} /></span>
               <span class="colagem-legenda codigo" data-colagem-legenda>
                 {p.nome}
               </span>

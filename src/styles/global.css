@@ -973,3 +973,78 @@
 .chip-rod {
   -webkit-tap-highlight-color: transparent;
 }
+
+/* ---- v2: foto mantém o formato, transição só com transform, aviso de clique mais forte ---- */
+.transicao {
+  display: block;
+  visibility: hidden;
+}
+.transicao.ativa,
+.trans-ativa .transicao {
+  visibility: visible;
+}
+.transicao-cortina {
+  transform: translate3d(0, 130vh, 0);
+}
+.trans-ativa .transicao-cortina {
+  transform: none;
+}
+.transicao-miolo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  padding-bottom: 1.5rem;
+}
+.transicao-foto {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: min(30vw, 7.5rem);
+  height: auto;
+  aspect-ratio: var(--ar, 0.75);
+  max-height: 38vh;
+  will-change: transform;
+}
+.transicao-titulo {
+  position: static;
+  padding: 0 1rem;
+}
+.colagem-foto {
+  box-shadow: 3px 3px 0 var(--color-tinta);
+  transition: box-shadow 0.25s, transform 0.25s;
+}
+.colagem-item:active .colagem-foto {
+  box-shadow: 0 0 0 var(--color-tinta);
+  transform: translate(3px, 3px);
+}
+.colagem-seta {
+  width: auto;
+  height: 1.7rem;
+  gap: 0.3rem;
+  padding: 0 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.colagem-seta svg {
+  animation: seta-dica 2.4s ease-in-out infinite;
+}
+.colagem-item:active .colagem-seta,
+.colagem-item:hover .colagem-seta {
+  transform: translateY(-2px);
+}
+@keyframes seta-dica {
+  0%, 60%, 100% { transform: translate(0, 0); }
+  75% { transform: translate(2px, -2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .colagem-seta svg {
+    animation: none;
+  }
+}
