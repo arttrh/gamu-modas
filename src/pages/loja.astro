@@ -1,100 +1,128 @@
 ---
-import CardProduto from '../components/CardProduto.astro';
 import Icone from '../components/Icone.astro';
+import Mapa from '../components/Mapa.astro';
+import Selo from '../components/Selo.astro';
 import Layout from '../layouts/Layout.astro';
-import { categoriasDe, produtosPublicos } from '../server/catalogo';
+import { catalogoPublico } from '../server/catalogo';
 import { getLoja } from '../server/config';
 
 export const prerender = false;
 
 const loja = await getLoja();
-const produtos = await produtosPublicos();
-const categorias = categoriasDe(produtos);
+const { produtos, secoes, codigo } = await catalogoPublico();
+const ordemSecao = new Map(secoes.map((s, i) => [s.letra, i]));
+const emOrdem = [...produtos].sort(
+  (a, b) =>
+    (ordemSecao.get(codigo(a.id)[0]) ?? 0) - (ordemSecao.get(codigo(b.id)[0]) ?? 0) ||
+    codigo(a.id).localeCompare(codigo(b.id), 'pt-BR', { numeric: true }),
+);
 const temPromo = produtos.some((p) => p.precoPromocional && p.precoPromocional < p.preco);
-const chip =
-  'h-11 shrink-0 rounded-full border border-linha bg-white px-5 text-sm transition-colors hover:border-tinta aria-pressed:border-tinta aria-pressed:bg-tinta aria-pressed:text-linho';
+const filtro =
+  'flex min-h-12 w-full items-center gap-3 border-b border-dashed border-tinta/30 text-left transition-colors hover:bg-linho aria-pressed:bg-tinta aria-pressed:text-linho';
 ---
 
-<Layout titulo="Loja" descricao="Todas as peças da GAMU Modas: jeans, vestidos, blusas, conjuntos e saias.">
-  <section class="mx-auto max-w-[1400px] px-4 pt-6 pb-16 sm:px-6 lg:px-10 lg:pt-10 lg:pb-24">
-    <div class="flex flex-col gap-3">
-      <h1 class="flex items-baseline gap-3">
-        <span class="text-[3.25rem] leading-none font-medium tracking-[-0.045em] sm:text-[4.5rem]">Loja</span>
-        <span class="text-cacau" data-contagem aria-live="polite">{produtos.length} peças</span>
-      </h1>
-      <p class="max-w-md text-cacau">Toda a coleção, com estoque sempre atualizado. Escolha, monte sua sacola e finalize no WhatsApp.</p>
+<Layout titulo="Catálogo" descricao="Todas as peças da GAMU Modas com código, tamanho e estoque real: jeans, vestidos, blusas, conjuntos e saias.">
+  <section class="mx-auto max-w-[1400px] px-4 pt-6 pb-16 sm:px-6 lg:px-10 lg:pt-8 lg:pb-24">
+    <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b-[1.5px] border-tinta pb-3">
+      <h1 class="gotico text-[clamp(4rem,13vw,7.5rem)] leading-[0.85]">Catálogo</h1>
+      <p class="codigo pb-1 text-sm" data-contagem aria-live="polite">{produtos.length} peças</p>
     </div>
 
-    <form class="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center" role="search" data-filtros>
-      <label class="relative block shrink-0 lg:w-80">
-        <span class="sr-only">Buscar peça pelo nome</span>
-        <Icone nome="busca" tamanho={20} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-cacau" />
-        <input
-          type="search"
-          name="busca"
-          placeholder="Buscar peça"
-          autocomplete="off"
-          class="h-12 w-full rounded-full border border-linha bg-white pr-4 pl-12 text-base placeholder:text-cacau/80 focus:border-tinta focus:outline-none"
-          id="busca"
-          data-busca
-        />
-      </label>
+    <div class="mt-6 grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
+      <form class="flex flex-col gap-6 lg:sticky lg:top-24 lg:self-start" role="search" data-filtros>
+        <label class="relative block">
+          <span class="rotulo mb-2 block">Buscar</span>
+          <Icone nome="busca" tamanho={18} class="pointer-events-none absolute bottom-[0.95rem] left-3.5 text-cacau" />
+          <input type="search" name="busca" id="busca" placeholder="Nome ou código (J-01)" autocomplete="off" class="campo pl-10" data-busca />
+        </label>
 
-      <div class="sem-barra -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0" role="group" aria-label="Filtrar por categoria">
-        {
-          ['Todas', ...categorias].map((c, i) => (
-            <button type="button" data-categoria={c === 'Todas' ? '' : c} aria-pressed={i === 0 ? 'true' : 'false'} class={chip}>
-              {c}
+        <div role="group" aria-label="Filtrar por seção">
+          <p class="rotulo border-b-[1.5px] border-tinta pb-2">Seções</p>
+          <div class="sem-barra -mx-4 flex gap-2 overflow-x-auto px-4 pt-3 lg:mx-0 lg:block lg:px-0 lg:pt-0">
+            <button type="button" data-categoria="" aria-pressed="true" class:list={[filtro, 'filtro-secao']}>
+              <span class="chave hidden bg-linho lg:inline-flex" aria-hidden="true">*</span>
+              <span class="gotico text-[1.5rem] leading-none max-lg:text-[1.2rem]">Todas</span>
             </button>
-          ))
-        }
-        {
-          temPromo && (
-            <button type="button" data-promo aria-pressed="false" class={chip + ' border-[#b3172b]/40 text-[#b3172b] aria-pressed:border-[#b3172b] aria-pressed:bg-[#b3172b] aria-pressed:text-white'}>
-              Promoções
-            </button>
-          )
-        }
-      </div>
+            {
+              secoes.map((s) => (
+                <button type="button" data-categoria={s.nome} aria-pressed="false" class:list={[filtro, 'filtro-secao']}>
+                  <span class="chave hidden lg:inline-flex" aria-hidden="true">
+                    {s.letra}
+                  </span>
+                  <span class="gotico flex-1 text-[1.5rem] leading-none max-lg:text-[1.2rem]">{s.nome}</span>
+                  <span class="codigo hidden pr-2 text-[0.8rem] lg:inline">{s.quantidade}</span>
+                </button>
+              ))
+            }
+          </div>
+        </div>
 
-      <label class="flex items-center gap-2 lg:ml-auto">
-        <span class="text-sm text-cacau">Ordenar</span>
-        <select data-ordem class="h-11 rounded-full border border-linha bg-white px-4 text-sm focus:border-tinta focus:outline-none">
-          <option value="novos">Novidades</option>
-          <option value="menor">Menor preço</option>
-          <option value="maior">Maior preço</option>
-        </select>
-      </label>
-    </form>
+        <div class="flex flex-wrap items-end gap-3 lg:flex-col lg:items-stretch">
+          {
+            temPromo && (
+              <button type="button" data-promo aria-pressed="false" class="botao botao-claro botao-sm aria-pressed:bg-tinta aria-pressed:text-linho">
+                Só promoções
+              </button>
+            )
+          }
+          <label class="flex flex-1 flex-col">
+            <span class="rotulo mb-2">Ordem</span>
+            <select data-ordem class="campo">
+              <option value="catalogo">Ordem do catálogo</option>
+              <option value="novos">Novidades</option>
+              <option value="menor">Menor preço</option>
+              <option value="maior">Maior preço</option>
+            </select>
+          </label>
+        </div>
+      </form>
 
-    <div class="mt-8 grid grid-cols-2 gap-x-3 gap-y-9 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4" data-grade>
-      {[...produtos].sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)).map((p) => <CardProduto produto={p} />)}
-    </div>
-
-    <div class="mt-8 hidden flex-col items-center gap-3 rounded-[28px] bg-white px-6 py-16 text-center" data-sem-resultado>
-      <p class="text-2xl font-medium tracking-[-0.03em]">Não achamos essa peça</p>
-      <p class="max-w-72 text-cacau">Tente outro nome ou fale com a gente: às vezes ela está chegando.</p>
-      <button type="button" class="botao botao-claro botao-sm mt-3 pr-5" data-limpar>Limpar filtros</button>
-    </div>
-
-    <div class="mt-16 flex flex-col gap-6 rounded-[28px] bg-tinta p-7 text-linho sm:flex-row sm:items-center sm:justify-between sm:p-10">
       <div>
-        <p class="text-[1.6rem] leading-tight font-medium tracking-[-0.03em]">
-          Não achou seu tamanho ou cor?
-        </p>
-        <p class="mt-2 max-w-md text-linho/75">Chama a gente no WhatsApp que a gente procura pra você.</p>
+        <div class="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 xl:grid-cols-4" data-grade>
+          {emOrdem.map((p) => <Selo produto={p} codigo={codigo(p.id)} tamanho="grande" />)}
+        </div>
+
+        <div class="quadro mt-4 hidden flex-col items-start gap-3 bg-linho p-6 sm:p-8" data-sem-resultado>
+          <p class="gotico text-[2.4rem] leading-none">Nenhuma peça com esse nome</p>
+          <p class="max-w-md text-cacau">Tente outro nome ou código, ou fale com a gente: às vezes a peça está chegando.</p>
+          <button type="button" class="botao botao-claro botao-sm mt-2" data-limpar>Limpar filtros</button>
+        </div>
+
+        <div class="mt-14 flex flex-col gap-5 border-t-[1.5px] border-tinta pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p class="gotico text-[2.2rem] leading-none">Não achou seu tamanho ou cor?</p>
+            <p class="mt-2 max-w-md text-cacau">Chama a gente no WhatsApp que a gente procura pra você.</p>
+          </div>
+          <a
+            href={loja.linkWhatsapp('Oi! Estou procurando uma peça e não achei no site.')}
+            target="_blank"
+            rel="noreferrer"
+            class="botao botao-escuro shrink-0 self-start sm:self-auto"
+          >
+            <Icone nome="whatsapp" tamanho={19} /> Falar no WhatsApp
+          </a>
+        </div>
       </div>
-      <a
-        href={loja.linkWhatsapp('Oi! Estou procurando uma peça e não achei no site.')}
-        target="_blank"
-        rel="noreferrer"
-        class="botao botao-claro shrink-0 self-start sm:self-auto"
-      >
-        <span class="flex items-center gap-2"><Icone nome="whatsapp" tamanho={20} /> Falar no WhatsApp</span>
-      </a>
+    </div>
+
+    <div class="mt-20">
+      <Mapa id="loja-fisica" />
     </div>
   </section>
 </Layout>
+
+<style>
+  @media (max-width: 1023.98px) {
+    .filtro-secao {
+      width: auto;
+      min-height: 2.75rem;
+      flex-shrink: 0;
+      border: 1.5px solid var(--color-tinta);
+      border-radius: 3px;
+      padding: 0.15rem 1rem 0;
+    }
+  }
+</style>
 
 <script>
   const normalizar = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -106,6 +134,7 @@ const chip =
   const ordem = form.querySelector<HTMLSelectElement>('[data-ordem]')!;
   const grade = document.querySelector<HTMLElement>('[data-grade]')!;
   const cards = [...grade.querySelectorAll<HTMLElement>('[data-produto]')];
+  cards.forEach((c, i) => (c.dataset.pos = String(i)));
   const contagem = document.querySelector('[data-contagem]')!;
   const semResultado = document.querySelector<HTMLElement>('[data-sem-resultado]')!;
 
@@ -114,7 +143,7 @@ const chip =
   if (!chips.some((c) => c.dataset.categoria === categoria)) categoria = '';
   let soPromo = params.get('promo') === '1' && !!botaoPromo;
   busca.value = params.get('busca') ?? '';
-  ordem.value = ['novos', 'menor', 'maior'].includes(params.get('ordem') ?? '') ? params.get('ordem')! : 'novos';
+  ordem.value = ['catalogo', 'novos', 'menor', 'maior'].includes(params.get('ordem') ?? '') ? params.get('ordem')! : 'catalogo';
 
   function aplicar() {
     const termo = normalizar(busca.value);
@@ -129,7 +158,13 @@ const chip =
     }
     const preco = (c: HTMLElement) => Number(c.dataset.preco);
     const ordenados = [...cards].sort((a, b) =>
-      ordem.value === 'menor' ? preco(a) - preco(b) : ordem.value === 'maior' ? preco(b) - preco(a) : (b.dataset.ordem ?? '').localeCompare(a.dataset.ordem ?? ''),
+      ordem.value === 'menor'
+        ? preco(a) - preco(b)
+        : ordem.value === 'maior'
+          ? preco(b) - preco(a)
+          : ordem.value === 'novos'
+            ? (b.dataset.ordem ?? '').localeCompare(a.dataset.ordem ?? '')
+            : Number(a.dataset.pos) - Number(b.dataset.pos),
     );
     grade.append(...ordenados);
 
@@ -144,7 +179,7 @@ const chip =
     def('categoria', categoria, !categoria);
     def('busca', busca.value, !busca.value);
     def('promo', '1', !soPromo);
-    def('ordem', ordem.value, ordem.value === 'novos');
+    def('ordem', ordem.value, ordem.value === 'catalogo');
     history.replaceState(null, '', url);
   }
 

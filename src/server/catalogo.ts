@@ -147,3 +147,12 @@ export function categoriasDe(lista: Produto[]) {
   };
   return usadas.sort((a, b) => ordem(a) - ordem(b) || a.localeCompare(b));
 }
+
+/** Seções (com letra) e códigos de catálogo da vitrine pública. */
+export async function catalogoPublico() {
+  const { montarCodigos, montarSecoes } = await import('../lib/codigos');
+  const produtos = await produtosPublicos();
+  const secoes = montarSecoes(categoriasDe(produtos), produtos);
+  const codigos = montarCodigos(secoes, produtos);
+  return { produtos, secoes, codigos, codigo: (id: string) => codigos.get(id) ?? '' };
+}

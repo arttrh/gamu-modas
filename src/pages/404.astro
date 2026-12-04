@@ -1,14 +1,21 @@
 ---
+import Caneta from '../components/Caneta.astro';
 import Layout from '../layouts/Layout.astro';
 export const prerender = false;
 Astro.response.status = 404;
 ---
 
 <Layout titulo="Página não encontrada">
-  <section class="mx-auto flex max-w-md flex-col items-center gap-4 px-6 py-28 text-center">
-    <p class="font-display text-7xl text-ouro italic">404</p>
-    <h1 class="text-3xl font-medium tracking-[-0.035em]">Essa peça saiu da vitrine</h1>
-    <p class="text-cacau">A página que você procura não existe ou a peça não está mais disponível.</p>
-    <a href="/loja" class="botao botao-escuro mt-2">Ver a loja</a>
+  <section class="mx-auto flex max-w-xl flex-col items-start gap-5 px-6 py-24">
+    <p class="codigo relative inline-block px-3 py-1 text-[3.2rem] leading-none" data-marcada="true">
+      404
+      <Caneta tipo="risco" />
+    </p>
+    <h1 class="gotico text-[clamp(3rem,10vw,5rem)] leading-[0.9]">Essa página saiu do catálogo</h1>
+    <p class="text-cacau">O endereço não existe ou a peça não está mais à venda. As outras continuam numeradas no catálogo.</p>
+    <div class="mt-2 flex flex-wrap gap-3">
+      <a href="/loja" class="botao botao-escuro">Abrir o catálogo</a>
+      <a href="/" class="botao">Voltar ao início</a>
+    </div>
   </section>
 </Layout>

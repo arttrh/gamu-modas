@@ -43,6 +43,8 @@ export async function getLoja() {
   return {
     ...lojaFixa,
     ...c,
+    /** false enquanto o endereço ainda é o de exemplo: aí o site não mostra mapa nem rota */
+    enderecoDefinido: !!c.endereco && c.endereco !== configPadrao.endereco,
     linkInstagram: `https://instagram.com/${c.instagram}`,
     linkWhatsapp: (mensagem?: string) =>
       `https://wa.me/${c.whatsapp}${mensagem ? `?text=${encodeURIComponent(mensagem)}` : ''}`,

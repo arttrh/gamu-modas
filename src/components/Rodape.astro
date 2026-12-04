@@ -1,67 +1,75 @@
 ---
 import { Image } from 'astro:assets';
 import logo from '../assets/logo.jpg';
-import { categoriasDe, produtosPublicos } from '../server/catalogo';
+import { catalogoPublico } from '../server/catalogo';
 import { getLoja } from '../server/config';
 import Icone from './Icone.astro';
 import Wordmark from './Wordmark.astro';
 
 const loja = await getLoja();
-const produtos = await produtosPublicos();
-const categorias = categoriasDe(produtos);
-const social = 'flex h-11 w-11 items-center justify-center rounded-full border border-white/20 transition-colors hover:bg-white/10';
-const link = 'py-1.5 transition-colors hover:text-ouro-claro';
+const { secoes, produtos } = await catalogoPublico();
+const rota = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(loja.endereco)}`;
+const link = 'flex min-h-10 items-center gap-2.5 underline-offset-4 hover:underline';
 ---
 
-<footer class="bg-tinta">
-  <div class="mx-auto max-w-[1400px] bg-tinta px-6 pt-12 pb-6 text-linho sm:px-10 lg:px-14 lg:pt-16">
-    <div class="grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.2fr] lg:gap-10">
-      <div class="flex flex-col items-start gap-5">
+<!-- Contracapa do catálogo -->
+<footer class="mt-8 border-t-[1.5px] border-tinta bg-linho pb-6">
+  <div class="h-[3px] bg-rose" aria-hidden="true"></div>
+  <div class="mx-auto max-w-[1400px] px-4 pt-12 sm:px-6 lg:px-10 lg:pt-16">
+    <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr] lg:gap-8">
+      <div class="flex flex-col items-start gap-4">
         <div class="flex items-center gap-3">
-          <Image src={logo} alt="" width={56} height={56} class="h-14 w-14 rounded-full" />
+          <Image src={logo} alt="" width={56} height={56} class="h-14 w-14 rounded-full border-[1.5px] border-tinta" />
           <Wordmark class="text-2xl" />
         </div>
-        <p class="font-display max-w-64 text-xl text-ouro-claro italic">{loja.slogan}.</p>
-        <div class="flex gap-2">
-          <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class={social} aria-label="Instagram da GAMU Modas">
-            <Icone nome="instagram" tamanho={18} />
-          </a>
-          <a href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" class={social} aria-label="WhatsApp da GAMU Modas">
-            <Icone nome="whatsapp" tamanho={18} />
-          </a>
-        </div>
+        <p class="gotico text-[2.3rem] leading-[0.95]">{loja.slogan}.</p>
+        <p class="codigo text-[0.82rem] text-cacau">Catálogo · {produtos.length} peças · {secoes.length} seções</p>
       </div>
 
-      <nav class="flex flex-col" aria-label="Loja">
-        <p class="mb-3 text-sm text-linho/60">Loja</p>
-        <a href="/loja" class={link}>Ver tudo</a>
+      <nav class="flex flex-col" aria-label="Seções do catálogo">
+        <p class="rotulo mb-2">Seções</p>
+        <a href="/loja" class={link}>Catálogo completo</a>
         {
-          categorias.map((c) => (
-            <a href={`/loja?categoria=${encodeURIComponent(c)}`} class={link}>
-              {c}
+          secoes.map((s) => (
+            <a href={`/loja?categoria=${encodeURIComponent(s.nome)}`} class={link}>
+              <span class="chave h-6 min-w-6 text-[1.05rem]" aria-hidden="true">
+                {s.letra}
+              </span>
+              {s.nome}
             </a>
           ))
         }
       </nav>
 
       <div class="flex flex-col">
-        <p class="mb-3 text-sm text-linho/60">Fale com a gente</p>
-        <a href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" class:list={[link, 'flex items-center gap-2.5']}>
-          <Icone nome="whatsapp" tamanho={18} /> WhatsApp
-        </a>
-        <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class:list={[link, 'flex items-center gap-2.5']}>
-          <Icone nome="instagram" tamanho={18} /> @{loja.instagram}
-        </a>
-        <p class="pt-3 text-sm leading-relaxed text-linho/70">
-          {loja.endereco}<br />{loja.horario}
-        </p>
+        <p class="rotulo mb-2">Loja física</p>
+        {loja.enderecoDefinido ? <address class="leading-relaxed not-italic">{loja.endereco}</address> : <p class="leading-relaxed">Endereço em breve</p>}
+        <p class="mt-1 text-cacau">{loja.horario}</p>
+        {
+          loja.enderecoDefinido && (
+            <a href={rota} target="_blank" rel="noreferrer" class:list={[link, 'mt-2']}>
+              <Icone nome="seta" tamanho={16} /> Como chegar
+            </a>
+          )
+        }
+        <a href="/#loja-fisica" class={link}>Ver no mapa</a>
       </div>
 
+      <div class="flex flex-col">
+        <p class="rotulo mb-2">Fale com a gente</p>
+        <a href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" class={link}>
+          <Icone nome="whatsapp" tamanho={18} /> WhatsApp
+        </a>
+        <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class={link}>
+          <Icone nome="instagram" tamanho={18} /> @{loja.instagram}
+        </a>
+        <a href="/#como-comprar" class={link}>Como comprar</a>
+      </div>
     </div>
 
-    <div class="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 text-sm text-linho/60 sm:flex-row sm:justify-between">
-      <p>© {new Date().getFullYear()} GAMU Modas · Jeans & moda feminina</p>
-      <p>Pedidos finalizados pelo WhatsApp · <a href="/admin" class="underline-offset-4 hover:underline" rel="nofollow">Área da loja</a></p>
+    <div class="codigo mt-12 flex flex-col gap-2 border-t-[1.5px] border-tinta pt-5 text-[0.78rem] text-cacau sm:flex-row sm:justify-between">
+      <p>© {new Date().getFullYear()} GAMU Modas · Jeans e moda feminina</p>
+      <p>Pedidos enviados pelo WhatsApp · <a href="/admin" class="underline-offset-4 hover:underline" rel="nofollow">Área da loja</a></p>
     </div>
   </div>
 </footer>

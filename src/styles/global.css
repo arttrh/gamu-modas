@@ -17,6 +17,8 @@
   --font-sans: "Geist", "Helvetica Neue", Arial, sans-serif;
   --font-geist: "Geist", "Helvetica Neue", Arial, sans-serif;
   --font-jost: "Jost", "Helvetica Neue", Arial, sans-serif;
+  --font-gotico: "League Gothic", "Arial Narrow", "Helvetica Neue Condensed", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
   --color-linho: #fbf6f2;
   --color-areia: #f1e8e3;
@@ -37,10 +39,14 @@
   html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    scrollbar-color: var(--color-cacau) var(--color-areia);
+    caret-color: var(--color-ouro-texto);
   }
 
+  /* Papel do catálogo: areia com fibra (ruído SVG fixo, sem degradê) */
   body {
-    background-color: var(--color-linho);
+    background-color: var(--color-areia);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.33 0 0 0 0 0.3 0 0 0 0.17 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
     color: var(--color-tinta);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -52,13 +58,8 @@
   }
 
   ::selection {
-    background: var(--color-rose-po);
+    background: var(--color-rose);
     color: var(--color-tinta);
-  }
-
-  html {
-    scrollbar-color: var(--color-rose) var(--color-linho);
-    caret-color: var(--color-ouro);
   }
 
   a {
@@ -66,127 +67,183 @@
   }
 
   dialog::backdrop {
-    background: rgb(34 26 24 / 0.45);
+    background: rgb(34 26 24 / 0.5);
   }
 }
 
 @layer components {
-  /* Título de seção: sans grande e justo + uma palavra em itálico dourado */
+  /* Títulos do catálogo: gótico condensado, caixa alta, preenchendo a largura */
+  .gotico {
+    font-family: var(--font-gotico);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    line-height: 0.88;
+  }
+
   .titulo-secao {
-    font-family: var(--font-sans);
-    font-weight: 500;
-    font-size: clamp(2rem, 1.4rem + 2.6vw, 3rem);
-    line-height: 1.02;
-    letter-spacing: -0.035em;
+    font-family: var(--font-gotico);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    line-height: 0.9;
+    font-size: clamp(2.6rem, 1.8rem + 3.4vw, 4.4rem);
     text-wrap: balance;
   }
 
-  .titulo-secao em {
-    font-family: var(--font-display);
-    font-style: italic;
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    color: var(--color-ouro-texto);
+  /* Rótulo de bloco (o próprio título do quadro, nunca acima de outro título) */
+  .rotulo {
+    font-family: var(--font-gotico);
+    font-size: 1.35rem;
+    line-height: 1;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
   }
 
-  /* Botões: pílula sólida (preta = ação principal), sem enfeite */
+  .codigo {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Quadro: moldura de traço de tinta, como os blocos impressos */
+  .quadro {
+    border: 1.5px solid var(--color-tinta);
+    border-radius: 4px;
+  }
+
+  /* Botões: retângulo de quina viva. Cheio = ação; contorno = secundária; duplo = ativo */
   .botao {
     display: inline-flex;
     min-height: 3.25rem;
     align-items: center;
     justify-content: center;
     gap: 0.6rem;
-    border-radius: 999px;
-    padding: 0 1.75rem;
-    font-size: 0.95rem;
-    font-weight: 500;
+    border: 1.5px solid var(--color-tinta);
+    border-radius: 3px;
+    padding: 0.2rem 1.6rem 0;
+    font-family: var(--font-gotico);
+    font-size: 1.45rem;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    text-transform: uppercase;
     white-space: nowrap;
     transition:
-      background-color 0.2s,
-      color 0.2s,
-      border-color 0.2s,
-      transform 0.15s;
+      background-color 0.15s,
+      color 0.15s,
+      box-shadow 0.15s,
+      transform 0.1s;
+  }
+  .botao:hover:not(:disabled),
+  .botao[aria-pressed='true'] {
+    box-shadow:
+      0 0 0 2.5px var(--color-areia),
+      0 0 0 4px var(--color-tinta);
   }
   .botao:active:not(:disabled) {
-    transform: scale(0.98);
+    transform: translateY(1px);
   }
   .botao:disabled {
     cursor: not-allowed;
-    opacity: 0.55;
+    opacity: 0.5;
   }
   .botao-escuro {
     background: var(--color-tinta);
     color: var(--color-linho);
   }
-  .botao-escuro:hover:not(:disabled) {
-    background: #3a2c29;
-  }
   .botao-claro {
-    border: 1px solid var(--color-tinta);
     background: transparent;
     color: var(--color-tinta);
   }
-  .botao-claro:hover:not(:disabled) {
-    background: var(--color-tinta);
-    color: var(--color-linho);
-  }
   .botao-sm {
     min-height: 2.75rem;
-    padding: 0 1.25rem;
-    font-size: 0.875rem;
+    padding: 0.15rem 1rem 0;
+    font-size: 1.2rem;
   }
 
-  .rotulo {
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+  /* Campo de texto do catálogo */
+  .campo {
+    height: 3rem;
+    width: 100%;
+    border: 1.5px solid var(--color-tinta);
+    border-radius: 3px;
+    background: var(--color-linho);
+    padding: 0 1rem;
+    font-size: 1rem;
+  }
+  .campo::placeholder {
+    color: var(--color-cacau);
+  }
+  .campo:focus {
+    outline: none;
+    box-shadow:
+      0 0 0 2.5px var(--color-areia),
+      0 0 0 4px var(--color-tinta);
+  }
+
+  /* Faixa de seção (chave do catálogo): letra em tinta sobre rosé */
+  .chave {
+    display: inline-flex;
+    height: 2.25rem;
+    min-width: 2.25rem;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-rose);
+    color: var(--color-tinta);
+    font-family: var(--font-gotico);
+    font-size: 1.6rem;
+    line-height: 1;
+    padding-top: 0.15rem;
+  }
+
+  /* Selo da peça: moldura, foto pequena, código e nome */
+  .selo-foto {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 5;
+    border: 1.5px solid var(--color-tinta);
+    border-radius: 3px;
+    background: var(--color-linho);
+    padding: 4px;
+  }
+  .selo-foto > :first-child {
+    border-radius: 1px;
+  }
+
+  /* Círculo de caneta: aparece quando a peça está na sacola */
+  .caneta {
+    position: absolute;
+    inset: -10% -14% -8% -12%;
+    width: 126%;
+    height: 118%;
+    overflow: visible;
+    pointer-events: none;
+    color: var(--color-ouro-texto);
+    opacity: 0;
+  }
+  .caneta path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  [data-marcada='true'] .caneta {
+    opacity: 1;
+  }
+  [data-marcada='true'] .caneta path {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .sem-barra {
     scrollbar-width: none;
   }
-
   .sem-barra::-webkit-scrollbar {
     display: none;
   }
 }
 
-/* Movimento suave (desligado para quem prefere menos movimento) */
-@media (prefers-reduced-motion: no-preference) {
-  .js .revelar {
-    opacity: 0;
-    transform: translateY(18px);
-    transition:
-      opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
-      transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-
-  .js .revelar.visivel {
-    opacity: 1;
-    transform: none;
-  }
-
-  /* Hero: foto aproxima devagar, textos sobem em sequência (--d = atraso) */
-  .hero-foto {
-    animation: hero-zoom 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
-
-  .hero-sobe {
-    animation: hero-sobe 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    animation-delay: var(--d, 0ms);
-  }
-
-  @keyframes hero-zoom {
-    from {
-      transform: scale(1.08);
-    }
-  }
-
-  @keyframes hero-sobe {
-    from {
-      opacity: 0;
-      transform: translateY(22px);
-    }
+@media (prefers-reduced-motion: reduce) {
+  [data-marcada='true'] .caneta path {
+    transition: none;
   }
 }

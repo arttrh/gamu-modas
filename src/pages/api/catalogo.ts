@@ -1,17 +1,18 @@
 import type { APIRoute } from 'astro';
-import { produtosPublicos } from '../../server/catalogo';
+import { catalogoPublico } from '../../server/catalogo';
 import { disponivel, precoFinal } from '../../lib/formato';
 
 export const prerender = false;
 
 /** Dados enxutos para a sacola mostrar nome/preço/foto. O preço final do pedido é sempre refeito em /api/pedido. */
 export const GET: APIRoute = async () => {
-  const lista = await produtosPublicos();
+  const { produtos: lista, codigo } = await catalogoPublico();
   const corpo = Object.fromEntries(
     lista.map((p) => [
       p.id,
       {
         nome: p.nome,
+        codigo: codigo(p.id),
         slug: p.slug,
         preco: precoFinal(p),
         foto: p.imagens[0] ?? null,

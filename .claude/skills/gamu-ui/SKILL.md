@@ -24,36 +24,37 @@ Leia `PRODUCT.md` (verdade do produto) e `.impeccable/surfaces/src-pages-index-a
 Comandos: `npm run dev`, `npm run storybook` (porta 6006), `npm run build-storybook`, `npx astro check`,
 `.claude/skills/impeccable/scripts/impeccable detect --json <arquivos>`.
 
-## Tokens e estilos
+## Mundo da vitrine: "catálogo marcado"
 
-- Cores da marca (fixas, não mudar): `src/styles/global.css` → `linho, areia, creme, rose-po, rose, linha, ouro, ouro-claro, ouro-texto, tinta, cacau`.
-- Tokens do shadcn (`--primary`, `--border`…) apontam para a marca em `src/styles/ui-tokens.css`. Não aplicar as regras de base do shadcn (`body`, `*`) — mantêm a biblioteca isolada.
-- `dark:` só com a classe `.dark` (`@custom-variant` em `global.css`); o site é claro.
-- Fontes: Geist (interface), Bodoni Moda itálico só no slogan/palavra de ênfase (`<em>` em `.titulo-secao`), Jost light só no wordmark.
-- Botões da vitrine: `.botao` + `.botao-escuro` (ação principal) / `.botao-claro` (secundária) / `.botao-sm`. Sem círculo de seta, sem vidro.
-- Preços com `tabular-nums`; promoção em `#9c1426`.
+A vitrine é um catálogo impresso. Detalhes completos em `DESIGN.md`; o resumo:
+
+- Cada peça é um **selo** (`Selo.astro`) com código de catálogo `J-01` (letra da seção + número por ordem de cadastro, `src/lib/codigos.ts`; o servidor entrega via `catalogoPublico()` e `/api/catalogo`).
+- **Círculo de caneta = está na sacola** (`Caneta.astro tipo="circulo"`; o Header marca `data-marcada` em todo `[data-selo]`). **Risco à mão = esgotado** (`tipo="risco"`, código/nome riscados também).
+- Seções com letra em bloco rosé (`.chave`), faixas rosé, traço tinta 1,5px (`.quadro`), papel areia com fibra (no `body`).
+- Tipos: League Gothic caixa alta (`.gotico`, `.titulo-secao`, `.rotulo`), Geist Mono para códigos e preços (`.codigo`), Geist no texto, Bodoni Moda só no wordmark.
+- Botões retangulares: `.botao` (contorno), `.botao-escuro` (ação principal), `.botao-sm`; hover/pressionado = anel duplo.
+- Sacola = **folha de pedido** (`Sacola.astro`), envio pelo WhatsApp (o servidor recalcula preço/estoque).
+- Loja física = `Mapa.astro`: endereço/horário do painel `/admin/config`; o mapa do Google Maps (embed sem chave) e "Como chegar" só aparecem quando o endereço deixa de ser o de exemplo (`loja.enderecoDefinido`). CSP libera `frame-src` google.
+- Cores da marca (fixas): `linho, areia, creme, rose-po, rose, linha, ouro, ouro-claro, ouro-texto, tinta, cacau` em `src/styles/global.css`. Promoção em `#9c1426`.
+- Tokens do shadcn apontam para a marca em `src/styles/ui-tokens.css` (não aplicar as regras de base do shadcn).
 
 ## Receitas do transitions.dev em uso
 
-Instalar: `npx transitions-dev add <slug> --dir src/transitions` e copiar o bloco CSS para `src/styles/transitions.css` (sem mudar comportamento; só cores via variáveis no fim do arquivo). Sempre manter o bloco `prefers-reduced-motion`.
+Instalar: `npx transitions-dev add <slug> --dir src/transitions` e copiar o CSS para `src/styles/transitions.css` (sem mudar comportamento). Sempre manter o bloco `prefers-reduced-motion`.
 
-- `tabs-sliding` → abas "Em alta agora" (home).
-- `notification-badge` → contador da sacola (Header).
-- `panel-reveal` → conteúdo do menu do celular.
-- `error-state-shake` → tamanho não escolhido (Provador).
-- `success-check` → "Na sacola" (Provador).
-- Também instaladas para uso futuro: `toast`, `texts-reveal`, `skeleton-reveal`, `number-pop-in`, `menu-dropdown`, `accordion`.
+- `notification-badge` → contador da sacola (Header). `panel-reveal` → menu do celular.
+- `error-state-shake` → tamanho não escolhido. `success-check` → "Na sacola" (Provador).
+- Instaladas e ainda sem uso: `tabs-sliding`, `toast`, `texts-reveal`, `skeleton-reveal`, `number-pop-in`, `menu-dropdown`, `accordion`.
 
-Atenção: o CSS das receitas não fica em camada, então vence utilitários do Tailwind (`hidden`, `flex`). Envolva o elemento da receita em outro elemento quando precisar trocar `display`.
+Atenção: o CSS das receitas não fica em camada e vence utilitários do Tailwind (`hidden`, `flex`): envolva o elemento quando precisar trocar `display`. Classes próprias em `@layer components` não aceitam variantes (`lg:botao` não funciona).
 
 ## Vitrine (Persuade) — regras
 
-1. Uma peça de cada vez: hero com uma peça e compra direta (`Provador.astro`), abas com no máximo 4 peças, uma peça em evidência no campo escuro.
-2. Toda tela leva à próxima ação: tamanho → sacola → WhatsApp.
-3. Verdade: estoque real (tamanho esgotado riscado), sem urgência falsa, sem depoimentos/números inventados. Exemplo de mensagem usa `montarMensagem` do servidor.
-4. Proibido (Impeccable craft floor): eyebrow/kicker acima de título, texto em degradê, vidro decorativo, cards iguais de ícone+título como estrutura, barra lateral colorida em caixa, sombra dura deslocada, emoji como ícone.
-5. Movimento: um momento autoral (história GSAP) + entradas curtas; ease `cubic-bezier(0.22,1,0.36,1)`; sempre respeitar `prefers-reduced-motion`.
-6. Celular primeiro: alvos ≥ 44px, testar em 390px e 1440px.
+1. Tudo leva à próxima ação: tamanho → sacola (folha) → WhatsApp.
+2. Verdade: estoque real (tamanho esgotado riscado), sem urgência falsa, sem depoimentos/números inventados, sem endereço de exemplo publicado.
+3. Proibido (Impeccable craft floor): eyebrow/kicker acima de título, texto em degradê, vidro decorativo, cards iguais de ícone+título, barra lateral colorida em caixa, sombra dura deslocada, emoji como ícone, cantos arredondados grandes/pílulas.
+4. Movimento: GSAP só em "Como comprar" (traço da rota) e na entrada dos selos; ease `cubic-bezier(0.22,1,0.36,1)`; respeitar `prefers-reduced-motion`.
+5. Celular primeiro: barra inferior fixa (Catálogo, Loja física, Sacola, WhatsApp), alvos ≥ 44px, testar em 390px e 1440px.
 
 ## Admin (Operate)
 

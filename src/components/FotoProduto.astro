@@ -31,13 +31,12 @@ const { src, alt, class: classe, prioridade = false, decorativa = false } = Astr
       aria-label={decorativa || !alt ? undefined : `${alt} (foto em breve)`}
       aria-hidden={decorativa || !alt ? 'true' : undefined}
       class:list={[
-        'flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-areia to-rose-po text-ouro',
-        decorativa && 'pb-12',
+        'flex h-full w-full flex-col items-center justify-center gap-2 bg-rose-po/60 text-ouro-texto',
         classe,
       ]}
     >
-      <Icone nome="cabide" tamanho={decorativa ? 32 : 40} />
-      {!decorativa && <span class="text-xs text-cacau">Foto em breve</span>}
+      <Icone nome="cabide" tamanho={decorativa ? 26 : 40} />
+      <span class="font-mono text-[0.62rem] tracking-[0.06em] text-cacau uppercase">Foto em breve</span>
     </div>
   )
 }

@@ -5,59 +5,35 @@ import Icone from './Icone.astro';
 
 const loja = await getLoja();
 const config = { turnstile: env('PUBLIC_TURNSTILE_SITE_KEY') ?? null };
-const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border border-linha bg-white transition-colors hover:border-tinta disabled:opacity-40';
+const quadrado = 'codigo flex h-11 w-11 items-center justify-center rounded-[3px] border-[1.5px] border-tinta bg-linho transition-colors hover:bg-tinta hover:text-linho disabled:opacity-35 disabled:hover:bg-linho disabled:hover:text-tinta';
 ---
 
-<!-- Sacola (ref.: Clyra — miniaturas em pílula, quantidade em círculos, botão largo) -->
-<dialog id="sacola" class="sacola m-0 max-h-none max-w-none bg-linho p-0 text-tinta" aria-labelledby="sacola-titulo">
+<!-- Sacola = folha de pedido do catálogo: código, peça, tamanho, quantidade e total; envio pelo WhatsApp -->
+<dialog id="sacola" class="sacola m-0 max-h-none max-w-none bg-areia p-0 text-tinta" aria-labelledby="sacola-titulo">
   <div class="flex h-full flex-col">
-    <div class="flex justify-center pt-3 sm:hidden" aria-hidden="true">
-      <span class="h-1 w-10 rounded-full bg-linha"></span>
-    </div>
-
-    <div class="flex items-center justify-between px-5 pt-3 pb-4 sm:px-6 sm:pt-6">
-      <h2 id="sacola-titulo" class="flex items-baseline gap-2">
-        <span class="text-[1.75rem] leading-none font-medium tracking-[-0.035em]">Minha sacola</span>
-        <span class="text-cacau" data-sacola-contagem></span>
+    <div class="flex items-center justify-between gap-4 border-b-[1.5px] border-tinta px-5 py-4 sm:px-6">
+      <h2 id="sacola-titulo" class="flex items-baseline gap-3">
+        <span class="gotico text-[2.4rem] leading-none">Folha de pedido</span>
+        <span class="codigo text-sm text-cacau" data-sacola-contagem></span>
       </h2>
-      <button type="button" class={circulo} aria-label="Fechar sacola" data-fechar-sacola>
+      <button type="button" class={quadrado} aria-label="Fechar sacola" data-fechar-sacola>
         <Icone nome="fechar" tamanho={20} />
       </button>
     </div>
+    <div class="h-[3px] bg-rose" aria-hidden="true"></div>
 
     <div class="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6">
-      <ul class="flex flex-col divide-y divide-dashed divide-linha" data-sacola-lista></ul>
+      <ol class="flex flex-col" data-sacola-lista></ol>
 
-      <div class="hidden flex-col items-center gap-4 rounded-[24px] bg-white px-6 py-14 text-center" data-sacola-vazia>
-        <span class="flex h-16 w-16 items-center justify-center rounded-full bg-areia text-ouro">
-          <Icone nome="sacola" tamanho={28} />
-        </span>
-        <p class="text-2xl font-medium tracking-[-0.03em]">Sua sacola está vazia</p>
-        <p class="max-w-64 text-cacau">Que tal dar uma olhadinha nas peças da coleção de inauguração?</p>
-        <a href="/loja" class="botao botao-escuro mt-2">
-          Ver a loja
-        </a>
+      <div class="hidden flex-col items-start gap-4 py-12" data-sacola-vazia>
+        <p class="gotico text-[2.6rem] leading-[0.95]">Nenhuma peça marcada ainda</p>
+        <p class="max-w-72 text-cacau">Escolha o tamanho numa peça do catálogo e ela aparece aqui, com o código, pronta pra enviar.</p>
+        <a href="/loja" class="botao botao-escuro mt-2">Abrir o catálogo</a>
       </div>
 
-      <div class="flex flex-col gap-5 border-t border-dashed border-linha py-6" data-sacola-resumo>
-        <label class="flex flex-col gap-2">
-          <span class="text-sm text-cacau">Seu nome (opcional)</span>
-          <input
-            type="text"
-            name="nome"
-            autocomplete="given-name"
-            maxlength="60"
-            placeholder="Como podemos te chamar?"
-            class="h-12 rounded-full border border-linha bg-white px-5 text-base placeholder:text-cacau/70 focus:border-tinta focus:outline-none"
-            data-sacola-nome
-          />
-        </label>
-        <!-- Armadilha para robôs (humanos não veem nem preenchem) -->
-        <input type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] h-0 w-0 opacity-0" data-sacola-isca />
-        <div data-sacola-captcha></div>
-
-        <dl class="flex flex-col gap-2 rounded-[20px] bg-white p-5 text-[0.95rem]">
-          <div class="flex justify-between">
+      <div class="flex flex-col gap-5 border-t-[1.5px] border-tinta py-6" data-sacola-resumo>
+        <dl class="codigo flex flex-col gap-2 text-[0.95rem]">
+          <div class="flex justify-between gap-6">
             <dt class="text-cacau">Subtotal</dt>
             <dd data-sacola-subtotal>R$ 0,00</dd>
           </div>
@@ -65,64 +41,71 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
             <dt class="text-cacau">Frete</dt>
             <dd class="text-right">Combinado no WhatsApp</dd>
           </div>
-          <div class="mt-2 flex items-end justify-between border-t border-dashed border-linha pt-4">
-            <dt class="font-medium">Total</dt>
-            <dd class="text-[2rem] leading-none font-semibold tracking-[-0.035em]" data-sacola-total>R$ 0,00</dd>
+          <div class="mt-2 flex items-end justify-between border-t border-dashed border-tinta/40 pt-4">
+            <dt class="rotulo">Total</dt>
+            <dd class="text-[1.9rem] leading-none" data-sacola-total>R$ 0,00</dd>
           </div>
         </dl>
+        <label class="flex flex-col gap-2">
+          <span class="rotulo text-cacau">Seu nome (opcional)</span>
+          <input type="text" name="nome" autocomplete="given-name" maxlength="60" placeholder="Como podemos te chamar?" class="campo" data-sacola-nome />
+        </label>
+        <!-- Armadilha para robôs (humanos não veem nem preenchem) -->
+        <input type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] h-0 w-0 opacity-0" data-sacola-isca />
+        <div data-sacola-captcha></div>
         <p class="text-sm leading-relaxed text-cacau">{loja.avisoFretePagamento}</p>
-        <p class="hidden rounded-[16px] bg-[#fbe9e7] px-4 py-3 text-sm text-[#8a2a1f]" role="alert" data-sacola-erro></p>
+        <p class="hidden border-[1.5px] border-[#9c1426] px-4 py-3 text-sm font-semibold text-[#9c1426]" role="alert" data-sacola-erro></p>
       </div>
 
-      <div class="hidden flex-col items-center gap-4 rounded-[24px] bg-white px-6 py-12 text-center" data-sacola-sucesso>
-        <span class="flex h-16 w-16 items-center justify-center rounded-full bg-[#e3f3e6] text-[#1f7a3a]"><Icone nome="whatsapp" tamanho={28} /></span>
-        <p class="text-2xl font-medium tracking-[-0.03em]">Pedido registrado!</p>
-        <p class="rounded-full bg-areia px-4 py-1.5 font-mono text-sm tracking-wider" data-sucesso-codigo></p>
-        <p class="max-w-64 text-cacau">Abrimos o WhatsApp com tudo pronto. É só enviar a mensagem pra gente confirmar.</p>
+      <div class="hidden flex-col items-start gap-4 py-12" data-sacola-sucesso>
+        <p class="gotico text-[2.6rem] leading-[0.95]">Pedido anotado</p>
+        <p class="codigo border-[1.5px] border-tinta bg-linho px-3 py-1.5 text-base" data-sucesso-codigo></p>
+        <p class="max-w-72 text-cacau">Abrimos o WhatsApp com a folha pronta. É só enviar a mensagem pra gente confirmar.</p>
         <a href="#" target="_blank" rel="noreferrer" class="botao botao-escuro mt-2" data-sucesso-link>
-          <span>Abrir o WhatsApp</span>
+          <Icone nome="whatsapp" tamanho={19} /> <span>Abrir o WhatsApp</span>
         </a>
       </div>
     </div>
 
-    <div class="flex flex-col gap-1 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6" data-sacola-acoes>
+    <div class="flex flex-col gap-1 border-t-[1.5px] border-tinta bg-linho px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6" data-sacola-acoes>
       <button type="button" class="botao botao-escuro w-full disabled:opacity-60" data-sacola-finalizar>
-        <span class="flex items-center gap-3"><Icone nome="whatsapp" tamanho={20} /> <span data-finalizar-texto>Finalizar pelo WhatsApp</span></span>
+        <Icone nome="whatsapp" tamanho={20} /> <span data-finalizar-texto>Enviar pelo WhatsApp</span>
       </button>
       <button type="button" class="min-h-11 text-sm text-cacau underline underline-offset-4" data-fechar-sacola>
-        Continuar comprando
+        Continuar escolhendo
       </button>
     </div>
   </div>
 </dialog>
 
 <template id="tpl-item-sacola">
-  <li class="flex gap-4 py-5">
-    <a class="h-[112px] w-[84px] shrink-0 overflow-hidden rounded-full bg-areia" data-item-link>
-      <img class="h-full w-full object-cover" alt="" width="84" height="112" data-item-foto />
+  <li class="flex gap-4 border-b border-dashed border-tinta/40 py-5">
+    <a class="selo-foto h-[100px] w-[80px] shrink-0 p-[3px]" data-item-link>
+      <img class="h-full w-full object-cover" alt="" width="80" height="100" data-item-foto />
     </a>
     <div class="flex min-w-0 flex-1 flex-col">
-      <a class="leading-snug font-medium" data-item-link data-item-nome></a>
-      <p class="mt-0.5 text-sm text-cacau" data-item-detalhes></p>
-      <p class="mt-1 text-sm font-medium text-[#8a2a1f]" data-item-aviso hidden></p>
-      <p class="mt-1.5 flex flex-wrap items-baseline gap-x-2">
-        <span class="text-[1.3rem] font-semibold tracking-[-0.025em]" data-item-preco></span>
-        <span class="text-sm text-cacau" data-item-unitario></span>
-      </p>
-      <div class="mt-auto flex items-center justify-between pt-2">
+      <p class="codigo text-sm" data-item-codigo></p>
+      <a class="gotico text-[1.45rem] leading-[1.02] uppercase" data-item-link data-item-nome></a>
+      <p class="codigo mt-1 text-[0.82rem] text-cacau" data-item-detalhes></p>
+      <p class="mt-1 text-sm font-semibold text-[#9c1426]" data-item-aviso hidden></p>
+      <div class="mt-auto flex flex-wrap items-end justify-between gap-2 pt-3">
         <div class="flex items-center gap-1" role="group" data-item-stepper>
-          <button type="button" class={circulo} data-item-menos>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 12h14"></path></svg>
+          <button type="button" class={quadrado} data-item-menos>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14"></path></svg>
           </button>
-          <span class="w-7 text-center font-medium tabular-nums" aria-live="polite" data-item-qtd></span>
-          <button type="button" class={circulo} data-item-mais>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          <span class="codigo w-8 text-center" aria-live="polite" data-item-qtd></span>
+          <button type="button" class={quadrado} data-item-mais>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
           </button>
         </div>
-        <button type="button" class="min-h-11 px-1 text-sm text-cacau underline underline-offset-4" data-item-remover>
-          Remover
-        </button>
+        <p class="codigo flex flex-col items-end text-right">
+          <span class="text-[1.15rem]" data-item-preco></span>
+          <span class="text-[0.78rem] text-cacau" data-item-unitario></span>
+        </p>
       </div>
+      <button type="button" class="mt-1 min-h-11 self-start text-sm text-cacau underline underline-offset-4" data-item-remover>
+        Tirar da folha
+      </button>
     </div>
   </li>
 </template>
@@ -130,22 +113,26 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
 <script is:inline type="application/json" id="sacola-config" set:html={JSON.stringify(config)} />
 
 <style>
-  /* Celular: gaveta que sobe de baixo. Computador: painel flutuante à direita. */
+  /* Celular: folha que sobe de baixo. Computador: folha presa à direita. */
   .sacola {
     inset: auto 0 0 0;
     width: 100%;
-    height: calc(100dvh - 48px);
-    border-radius: 28px 28px 0 0;
+    height: calc(100dvh - 40px);
+    border-top: 1.5px solid var(--color-tinta);
+  }
+  .sacola::backdrop {
+    background: rgb(34 26 24 / 0.5);
   }
   .sacola[open] {
-    animation: sobe 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+    animation: sobe 0.38s cubic-bezier(0.22, 1, 0.36, 1);
   }
   @media (min-width: 640px) {
     .sacola {
-      inset: 12px 12px 12px auto;
-      width: min(440px, calc(100vw - 24px));
-      height: calc(100dvh - 24px);
-      border-radius: 28px;
+      inset: 0 0 0 auto;
+      width: min(460px, 100vw);
+      height: 100dvh;
+      border-top: 0;
+      border-left: 1.5px solid var(--color-tinta);
     }
     .sacola[open] {
       animation-name: entra-direita;
@@ -158,7 +145,7 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
   }
   @keyframes entra-direita {
     from {
-      transform: translateX(110%);
+      transform: translateX(100%);
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -183,6 +170,7 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
 
   interface ProdutoCatalogo {
     nome: string;
+    codigo?: string;
     preco: number;
     slug: string;
     foto: string | null;
@@ -241,7 +229,7 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
     resumo.classList.toggle('hidden', !temItens);
     acoes.classList.toggle('hidden', !temItens);
     lista.classList.toggle('hidden', !temItens);
-    $('[data-sacola-contagem]').textContent = temItens ? `(${pecas} ${pecas === 1 ? 'peça' : 'peças'})` : '';
+    $('[data-sacola-contagem]').textContent = temItens ? `${pecas} ${pecas === 1 ? 'peça' : 'peças'}` : '';
 
     let problema = false;
     lista.replaceChildren(
@@ -260,8 +248,9 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
         if (produto.foto) foto.src = produto.foto;
         else foto.remove();
 
+        q('[data-item-codigo]').textContent = produto.codigo ?? '';
         q('[data-item-nome]').textContent = produto.nome;
-        q('[data-item-detalhes]').textContent = [item.cor && `Cor: ${item.cor}`, `Tam: ${item.tamanho}`].filter(Boolean).join(' · ');
+        q('[data-item-detalhes]').textContent = [item.cor && `Cor ${item.cor}`, `Tam. ${item.tamanho}`].filter(Boolean).join(' · ');
         q('[data-item-preco]').textContent = formatarPreco(produto.preco * item.quantidade);
         q('[data-item-unitario]').textContent = item.quantidade > 1 ? `${item.quantidade} × ${formatarPreco(produto.preco)}` : '';
         q('[data-item-qtd]').textContent = String(item.quantidade);
@@ -288,7 +277,7 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
     $('[data-sacola-subtotal]').textContent = total;
     $('[data-sacola-total]').textContent = total;
     finalizar.disabled = problema;
-    if (problema) mostrarErro('Ajuste os itens marcados em vermelho para continuar.');
+    if (problema) mostrarErro('Ajuste as peças marcadas em vermelho para continuar.');
     else if (erro.dataset.tipo !== 'servidor') mostrarErro('');
   }
 
@@ -313,7 +302,7 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
     mostrarErro('');
     const textoBotao = $('[data-finalizar-texto]');
     finalizar.disabled = true;
-    textoBotao.textContent = 'Registrando pedido…';
+    textoBotao.textContent = 'Anotando o pedido…';
     try {
       const r = await fetch('/api/pedido', {
         method: 'POST',
@@ -348,7 +337,7 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
       erro.dataset.tipo = 'servidor';
       mostrarErro('Sem conexão. Verifique a internet e tente de novo.');
     } finally {
-      textoBotao.textContent = 'Finalizar pelo WhatsApp';
+      textoBotao.textContent = 'Enviar pelo WhatsApp';
       if ((window as any).turnstile) (window as any).turnstile.reset();
       tokenCaptcha = '';
       finalizar.disabled = false;

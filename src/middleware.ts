@@ -12,7 +12,8 @@ const CSP = [
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
   "connect-src 'self'",
-  turnstile ? 'frame-src https://challenges.cloudflare.com' : "frame-src 'none'",
+  // Google Maps (mapa da loja física) e, se ligado, o captcha.
+  `frame-src https://www.google.com https://maps.google.com${turnstile ? ' https://challenges.cloudflare.com' : ''}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

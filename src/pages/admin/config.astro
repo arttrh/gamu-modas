@@ -26,7 +26,8 @@ const c = await getConfig();
     </label>
     <label>
       <span class="rotulo-campo">Endereço</span>
-      <input class="campo" name="endereco" value={c.endereco} maxlength="120" />
+      <input class="campo" name="endereco" value={c.endereco} maxlength="120" placeholder="Rua, número · Bairro · Cidade" />
+      <span class="mt-1 block text-sm text-cacau">Escreva como no Google Maps. O mapa e o botão "Como chegar" do site usam este endereço.</span>
     </label>
     <label>
       <span class="rotulo-campo">Horário de atendimento</span>
