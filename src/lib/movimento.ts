@@ -28,7 +28,7 @@ const mouse = window.matchMedia('(hover: hover) and (pointer: fine)');
 
 /* ---------- Pressão: afunda ao tocar ---------- */
 const PRESSAO =
-  '.botao, .botao-menu, .botao-seta, .item-barra, [data-abrir-busca], .filtro, [data-mov-press], .miniatura';
+  '.botao, .botao-menu, .botao-seta, .item-barra, [data-abrir-busca], .filtro, [data-mov-press], .miniatura, .btn, .admin-link';
 
 function iniciarPressao() {
   let alvo: HTMLElement | null = null;
@@ -52,12 +52,12 @@ function iniciarPressao() {
 }
 
 /* ---------- Preenchimento a partir do cursor ---------- */
-const PREENCHE = '.botao, .botao-menu, [data-abrir-busca]';
+const PREENCHE = '.botao, .botao-menu, [data-abrir-busca], .btn';
 
 function prepararPreenchimento(el: HTMLElement) {
   if (el.dataset.movPronto) return;
   el.dataset.movPronto = '1';
-  const escuro = el.classList.contains('botao-escuro');
+  const escuro = el.classList.contains('botao-escuro') || el.classList.contains('btn-escuro');
   el.dataset.mov = escuro ? 'escuro' : 'claro';
   const cx = getComputedStyle(el);
   if (cx.position === 'static') el.style.position = 'relative';
@@ -200,6 +200,22 @@ function iniciarWhatsapp() {
     window.addEventListener('scroll', alternar, { passive: true });
     topo.addEventListener('click', voltarAoInicio);
   }
+}
+
+/** Painel: botões com o mesmo preenchimento/pressão da loja + entrada suave da página. */
+export function iniciarAdmin() {
+  document.querySelectorAll<HTMLElement>(PREENCHE).forEach(prepararPreenchimento);
+  iniciarPressao();
+  if (calmo()) return;
+  const blocos = [...document.querySelectorAll<HTMLElement>('main > *')].slice(0, 12);
+  if (blocos.length)
+    gsap.fromTo(
+      blocos,
+      { opacity: 0, y: 18 },
+      { opacity: 1, y: 0, duration: 0.65, ease: mov.saida, stagger: 0.07, clearProps: 'opacity,transform' },
+    );
+  const topo = document.querySelector<HTMLElement>('body > header');
+  if (topo) gsap.fromTo(topo.querySelectorAll('nav a'), { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.5, ease: mov.saida, stagger: 0.04, clearProps: 'opacity,transform' });
 }
 
 export function iniciarMovimento() {

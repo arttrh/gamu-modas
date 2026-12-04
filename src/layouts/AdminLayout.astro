@@ -84,6 +84,10 @@ const nav = [
     </main>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script>
+      import { iniciarAdmin } from '../lib/movimento';
+      iniciarAdmin();
+    </script>
 
     <style is:global>
       /* Painel: mesma linguagem da loja (régua de tinta, quina viva, gótico nos títulos) */
@@ -113,6 +117,12 @@ const nav = [
       }
       .admin-link:hover {
         border-color: var(--color-tinta);
+      }
+      tbody tr {
+        transition: background-color 0.2s;
+      }
+      tbody tr:hover {
+        background: rgb(217 174 159 / 0.14);
       }
       .admin-link[aria-current='page'] {
         background: var(--color-tinta);
@@ -184,9 +194,6 @@ const nav = [
         box-shadow:
           0 0 0 2.5px var(--color-areia),
           0 0 0 4px var(--color-tinta);
-      }
-      .btn:active:not(:disabled) {
-        transform: translateY(1px);
       }
       .btn:disabled {
         opacity: 0.5;
