@@ -87,9 +87,9 @@ function BarListInner<T>(
                 "flex items-center rounded-sm transition-all",
                 rowHeight,
                 // background color
-                "bg-blue-200 dark:bg-blue-900",
+                "bg-[#ecd9d1] dark:bg-[#4a3a36]",
                 onValueChange
-                  ? "group-hover:bg-blue-300 dark:group-hover:bg-blue-800"
+                  ? "group-hover:bg-[#d9ae9f] dark:group-hover:bg-[#5a4642]"
                   : "",
                 // margin and duration
                 {

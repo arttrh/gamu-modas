@@ -1,4 +1,5 @@
 ---
+import BotaoSeta from '../../components/BotaoSeta.astro';
 import FotoProduto from '../../components/FotoProduto.astro';
 import Icone from '../../components/Icone.astro';
 import Provador from '../../components/Provador.astro';
@@ -50,11 +51,18 @@ const detalhes = [
     <article class="grid gap-8 border-t-[1.5px] border-tinta pt-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-12">
       <!-- FOTOS: selo grande + selos menores -->
       <div class="lg:sticky lg:top-24 lg:self-start">
-        <div class="selo-foto relative aspect-auto p-[6px]" data-marcada="false" data-selo data-id={produto.id}>
-          <div class="sem-barra flex snap-x snap-mandatory overflow-x-auto" data-galeria aria-label="Fotos da peça">
+        <div class="selo-foto relative aspect-[4/5] p-[6px]" data-marcada="false" data-selo data-id={produto.id}>
+          <div
+            class="galeria absolute inset-[6px] overflow-hidden rounded-[1px] bg-linho"
+            data-galeria
+            role="region"
+            aria-roledescription="carrossel"
+            aria-label="Fotos da peça"
+            tabindex={fotos.length > 1 ? 0 : undefined}
+          >
             {
               fotos.map((foto, i) => (
-                <div class="aspect-[4/5] w-full shrink-0 snap-center">
+                <div class="foto-slide" data-slide={i} data-ativo={i === 0 ? 'true' : 'false'} aria-hidden={i === 0 ? undefined : 'true'}>
                   <FotoProduto
                     src={foto}
                     alt={`${produto.nome}${fotos.length > 1 ? `, foto ${i + 1} de ${fotos.length}` : ''}`}
@@ -65,8 +73,23 @@ const detalhes = [
               ))
             }
           </div>
-          <span class="codigo absolute top-4 left-4 bg-tinta px-2 py-1 text-[0.9rem] text-linho">{cod}</span>
-          {promo && ok && <span class="codigo absolute top-4 right-4 bg-tinta px-2 py-1 text-[0.9rem] text-linho">-{percentualDesconto(produto)}%</span>}
+          <span class="codigo absolute top-4 left-4 z-10 bg-tinta px-2 py-1 text-[0.9rem] text-linho">{cod}</span>
+          {promo && ok && <span class="codigo absolute top-4 right-4 z-10 bg-tinta px-2 py-1 text-[0.9rem] text-linho">-{percentualDesconto(produto)}%</span>}
+          {
+            fotos.length > 1 && (
+              <div class="absolute right-4 bottom-4 z-10 flex items-center gap-2">
+                <span class="codigo bg-linho/90 px-2 py-1 text-[0.85rem]" aria-live="polite" data-contador-foto>
+                  1/{fotos.length}
+                </span>
+                <button type="button" class="seta-galeria" aria-label="Foto anterior" data-anterior>
+                  <Icone nome="voltar" tamanho={18} />
+                </button>
+                <button type="button" class="seta-galeria" aria-label="Próxima foto" data-proxima>
+                  <Icone nome="seta" tamanho={18} />
+                </button>
+              </div>
+            )
+          }
         </div>
         {
           fotos.length > 1 && (
@@ -74,12 +97,14 @@ const detalhes = [
               {fotos.map((foto, i) => (
                 <button
                   type="button"
-                  class="selo-foto w-20 aria-pressed:shadow-[0_0_0_2.5px_var(--color-areia),0_0_0_4px_var(--color-tinta)]"
+                  class="miniatura selo-foto w-16 sm:w-20"
                   data-miniatura={i}
                   aria-pressed={i === 0 ? 'true' : 'false'}
                   aria-label={`Ver foto ${i + 1}`}
                 >
-                  <FotoProduto src={foto} alt="" />
+                  <span class="selo-janela">
+                    <FotoProduto src={foto} alt="" />
+                  </span>
                 </button>
               ))}
             </div>
@@ -100,14 +125,15 @@ const detalhes = [
             ) : (
               <div class="flex flex-col gap-4">
                 <p class="gotico text-[2.2rem] leading-none">Esgotada por enquanto</p>
-                <a
+                <BotaoSeta
                   href={loja.linkWhatsapp(`Oi! Quando volta a peça ${cod} ${produto.nome}?`)}
                   target="_blank"
                   rel="noreferrer"
-                  class="botao botao-escuro self-start"
+                  icone="whatsapp"
+                  class="self-start"
                 >
-                  <Icone nome="whatsapp" tamanho={19} /> Avise-me quando voltar
-                </a>
+                  Avise-me quando voltar
+                </BotaoSeta>
               </div>
             )
           }
@@ -152,7 +178,7 @@ const detalhes = [
               Catálogo completo
             </a>
           </div>
-          <div class="mt-6 grid grid-cols-2 gap-x-5 gap-y-9 lg:grid-cols-4">
+          <div class="grade-catalogo mt-6 [--cols:2] lg:[--cols:4]">
             {combina.map((p) => (
               <Selo produto={p} codigo={codigo(p.id)} tamanho="grande" />
             ))}
@@ -177,20 +203,126 @@ const detalhes = [
     } catch {}
   });
 
-  // Galeria: miniaturas acompanham a rolagem
+  // Galeria: troca de foto com cortina (clip-path) na direção do movimento; arrastar no celular, setas no teclado
   const galeria = document.querySelector<HTMLElement>('[data-galeria]');
+  const slides = [...document.querySelectorAll<HTMLElement>('[data-slide]')];
   const minis = [...document.querySelectorAll<HTMLButtonElement>('[data-miniatura]')];
-  if (galeria && minis.length) {
-    galeria.addEventListener(
-      'scroll',
-      () => {
-        const atual = Math.round(galeria.scrollLeft / galeria.clientWidth);
-        minis.forEach((b, i) => b.setAttribute('aria-pressed', String(i === atual)));
-      },
-      { passive: true },
-    );
-    minis.forEach((b) =>
-      b.addEventListener('click', () => galeria.scrollTo({ left: Number(b.dataset.miniatura) * galeria.clientWidth, behavior: 'smooth' })),
-    );
+  const contadorFoto = document.querySelector('[data-contador-foto]');
+  const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let atual = 0;
+  let ocupado = false;
+
+  function irPara(n: number, direcao?: 1 | -1) {
+    if (!slides.length || ocupado) return;
+    const prox = (n + slides.length) % slides.length;
+    if (prox === atual) return;
+    const dir = direcao ?? (prox > atual ? 1 : -1);
+    const saindo = slides[atual];
+    const entrando = slides[prox];
+    atual = prox;
+    minis.forEach((b, i) => b.setAttribute('aria-pressed', String(i === prox)));
+    if (contadorFoto) contadorFoto.textContent = `${prox + 1}/${slides.length}`;
+    slides.forEach((s, i) => (i === prox ? s.removeAttribute('aria-hidden') : s.setAttribute('aria-hidden', 'true')));
+
+    if (semMovimento) {
+      saindo.dataset.ativo = 'false';
+      entrando.dataset.ativo = 'true';
+      return;
+    }
+    ocupado = true;
+    entrando.style.setProperty('--de', dir === 1 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)');
+    entrando.dataset.ativo = 'entrando';
+    saindo.dataset.ativo = 'saindo';
+    saindo.style.setProperty('--para', dir === 1 ? '-8%' : '8%');
+    void entrando.offsetWidth;
+    entrando.dataset.ativo = 'true';
+    window.setTimeout(() => {
+      saindo.dataset.ativo = 'false';
+      ocupado = false;
+    }, 760);
+  }
+
+  if (galeria && slides.length > 1) {
+    document.querySelector('[data-proxima]')?.addEventListener('click', () => irPara(atual + 1, 1));
+    document.querySelector('[data-anterior]')?.addEventListener('click', () => irPara(atual - 1, -1));
+    minis.forEach((b) => b.addEventListener('click', () => irPara(Number(b.dataset.miniatura))));
+    galeria.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') irPara(atual + 1, 1);
+      if (e.key === 'ArrowLeft') irPara(atual - 1, -1);
+    });
+    let x0: number | null = null;
+    galeria.addEventListener('pointerdown', (e) => (x0 = e.clientX), { passive: true });
+    galeria.addEventListener('pointerup', (e) => {
+      if (x0 === null) return;
+      const dx = e.clientX - x0;
+      x0 = null;
+      if (Math.abs(dx) > 40) irPara(atual + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+    });
   }
 </script>
+
+<style>
+  .galeria {
+    touch-action: pan-y;
+    user-select: none;
+  }
+  .foto-slide {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+  }
+  .foto-slide[data-ativo='true'],
+  .foto-slide[data-ativo='entrando'],
+  .foto-slide[data-ativo='saindo'] {
+    visibility: visible;
+  }
+  .foto-slide[data-ativo='true'] {
+    z-index: 2;
+    clip-path: inset(0 0 0 0);
+    transform: scale(1);
+    transition:
+      clip-path 0.75s cubic-bezier(0.65, 0, 0.25, 1),
+      transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .foto-slide[data-ativo='entrando'] {
+    z-index: 2;
+    clip-path: var(--de);
+    transform: scale(1.12);
+  }
+  .foto-slide[data-ativo='saindo'] {
+    z-index: 1;
+    transform: translateX(var(--para)) scale(0.96);
+    filter: brightness(0.75);
+    transition:
+      transform 0.75s cubic-bezier(0.65, 0, 0.25, 1),
+      filter 0.75s;
+  }
+  .seta-galeria {
+    display: flex;
+    height: 2.5rem;
+    width: 2.5rem;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--color-tinta);
+    border-radius: 3px;
+    background: var(--color-linho);
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .seta-galeria:hover {
+    background: var(--color-tinta);
+    color: var(--color-linho);
+  }
+  .miniatura[aria-pressed='true'] {
+    box-shadow:
+      0 0 0 2.5px var(--color-areia),
+      0 0 0 4px var(--color-tinta);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .foto-slide[data-ativo='true'],
+    .foto-slide[data-ativo='saindo'] {
+      transition: none;
+    }
+  }
+</style>

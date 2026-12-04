@@ -3,6 +3,7 @@ import { disponivel, emPromocao, formatarPreco, precoFinal } from '../lib/format
 import type { Produto } from '../server/tipos';
 import Caneta from './Caneta.astro';
 import FotoProduto from './FotoProduto.astro';
+import Icone from './Icone.astro';
 
 /**
  * Selo do catálogo: foto pequena emoldurada, código de seção, nome e preço.
@@ -36,8 +37,11 @@ const promo = emPromocao(produto);
   data-codigo={codigo}
   data-disponivel={ok ? '1' : '0'}
 >
-  <div class="selo-foto transition-transform duration-200 group-hover:-translate-y-0.5">
-    <FotoProduto src={produto.imagens[0]} alt="" decorativa class={ok ? undefined : 'opacity-55 grayscale'} />
+  <div class="selo-foto">
+    <div class="selo-janela">
+      <FotoProduto src={produto.imagens[0]} alt="" decorativa class={ok ? 'selo-img' : 'selo-img opacity-55 grayscale'} />
+      {produto.imagens[1] && ok && <img src={produto.imagens[1]} alt="" loading="lazy" decoding="async" class="selo-img-2" />}
+    </div>
     {!ok && <Caneta tipo="risco" />}
     {promo && ok && <span class="codigo absolute top-1.5 right-1.5 bg-tinta px-1.5 py-0.5 text-[0.7rem] text-linho">-{Math.round((1 - precoFinal(produto) / produto.preco) * 100)}%</span>}
     <Caneta />
@@ -49,16 +53,26 @@ const promo = emPromocao(produto);
       <span class:list={['block uppercase', !ok && 'text-cacau line-through decoration-[1.5px]', tamanho === 'grande' ? 'text-[0.8rem] tracking-[0.04em]' : 'text-[0.7rem] tracking-[0.05em]']}>{produto.nome}</span>
     </a>
   </h3>
-  <p class:list={['codigo mt-1 flex flex-wrap items-baseline gap-x-1.5', tamanho === 'grande' ? 'text-[0.9rem]' : 'text-[0.78rem]']}>
-    {ok ? (
-      <>
-        <span>{formatarPreco(precoFinal(produto))}</span>
-        {promo && <s class="font-medium text-cacau">{formatarPreco(produto.preco)}</s>}
-      </>
-    ) : (
-      <span class="text-cacau">Esgotado</span>
-    )}
-  </p>
+  <div class="mt-1 flex items-end justify-between gap-2">
+    <p class:list={['codigo flex flex-wrap items-baseline gap-x-1.5', tamanho === 'grande' ? 'text-[0.9rem]' : 'text-[0.78rem]']}>
+      {ok ? (
+        <>
+          <span>{formatarPreco(precoFinal(produto))}</span>
+          {promo && <s class="font-medium text-cacau">{formatarPreco(produto.preco)}</s>}
+        </>
+      ) : (
+        <span class="text-cacau">Esgotado</span>
+      )}
+    </p>
+    {
+      tamanho === 'grande' && ok && (
+        <span class="selo-ir" aria-hidden="true">
+          <Icone nome="seta" tamanho={15} />
+          <Icone nome="seta" tamanho={15} />
+        </span>
+      )
+    }
+  </div>
   {
     tamanho === 'grande' && ok && (
       <p class="codigo mt-1 flex flex-wrap gap-x-2 text-[0.78rem] font-medium text-cacau" aria-label="Tamanhos">

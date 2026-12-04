@@ -1,44 +1,54 @@
 ---
 import { catalogoPublico } from '../server/catalogo';
 import { getLoja } from '../server/config';
+import BotaoSeta from './BotaoSeta.astro';
 import Icone from './Icone.astro';
 import Wordmark from './Wordmark.astro';
 
 const loja = await getLoja();
-const { secoes } = await catalogoPublico();
+const { secoes, produtos, codigo } = await catalogoPublico();
 const atual = Astro.url.pathname.replace(/\/$/, '') || '/';
 const categoriaAtual = Astro.url.searchParams.get('categoria');
+const faixaCodigos = (nome: string) => {
+  const cods = produtos
+    .filter((p) => p.categoria === nome)
+    .map((p) => codigo(p.id))
+    .sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+  return cods.length > 1 ? `${cods[0]} a ${cods[cods.length - 1]}` : (cods[0] ?? '');
+};
+const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] border-[1.5px] border-tinta transition-colors hover:bg-tinta hover:text-linho';
 ---
 
-<p class="codigo bg-tinta px-4 py-1.5 text-center text-[0.72rem] font-medium tracking-[0.04em] text-linho uppercase">{loja.faixa}</p>
+<p class="codigo truncate bg-tinta px-4 py-1.5 text-center text-[0.7rem] font-medium tracking-[0.04em] text-linho uppercase sm:text-[0.72rem]">{loja.faixa}</p>
 
 <header class="cabecalho sticky top-0 z-40 bg-areia/95 backdrop-blur-[2px]" data-cabecalho>
-  <div class="mx-auto flex h-16 max-w-[1400px] items-center gap-4 px-4 sm:px-6 lg:h-[72px] lg:px-10">
-    <a href="/" class="shrink-0 text-[1.45rem] lg:text-[1.65rem]" aria-label="GAMU Modas, página inicial">
+  <div class="mx-auto flex h-[60px] max-w-[1400px] items-center gap-3 px-4 sm:h-16 sm:px-6 lg:h-[72px] lg:px-10">
+    <a href="/" class="min-w-0 shrink text-[1.3rem] sm:text-[1.45rem] lg:text-[1.65rem]" aria-label="GAMU Modas, página inicial">
       <Wordmark />
     </a>
-        
 
-    <nav class="ml-auto hidden items-center gap-1 lg:flex" aria-label="Seções do catálogo">
+    <nav class="ml-auto hidden items-center gap-0.5 xl:flex" aria-label="Seções do catálogo">
       {
         secoes.map((s) => (
           <a
             href={`/loja?categoria=${encodeURIComponent(s.nome)}`}
             aria-current={atual === '/loja' && categoriaAtual === s.nome ? 'page' : undefined}
-            class="secao-link flex h-11 items-center gap-2 rounded-[3px] border-[1.5px] border-transparent px-2 transition-colors hover:border-tinta aria-[current=page]:border-tinta"
+            class="secao-link group flex h-11 items-center gap-2 rounded-[3px] px-2"
           >
-            <span class="chave h-7 min-w-7 text-[1.25rem]" aria-hidden="true">
+            <span class="chave h-7 min-w-7 text-[1.25rem] transition-colors group-hover:bg-tinta group-hover:text-linho group-aria-[current=page]:bg-tinta group-aria-[current=page]:text-linho" aria-hidden="true">
               {s.letra}
             </span>
-            <span class="gotico text-[1.3rem] tracking-[0.03em]">{s.nome}</span>
+            <span class="secao-nome gotico text-[1.3rem] tracking-[0.03em]">{s.nome}</span>
           </a>
         ))
       }
-      <a href="/#loja-fisica" class="gotico flex h-11 items-center px-2 text-[1.3rem] tracking-[0.03em] whitespace-nowrap underline-offset-4 hover:underline">Loja física</a>
+      <a href="/#loja-fisica" class="secao-link gotico flex h-11 items-center px-2 text-[1.3rem] tracking-[0.03em] whitespace-nowrap">
+        <span class="secao-nome">Loja física</span>
+      </a>
     </nav>
 
-    <div class="ml-auto flex items-center gap-2 lg:ml-3">
-      <a href="/loja#busca" class="flex h-11 w-11 items-center justify-center rounded-[3px] border-[1.5px] border-tinta transition-colors hover:bg-tinta hover:text-linho" aria-label="Buscar peças">
+    <div class="ml-auto flex shrink-0 items-center gap-2 xl:ml-4">
+      <a href="/loja#busca" class={quadrado} aria-label="Buscar peças">
         <Icone nome="busca" tamanho={19} />
       </a>
       <button type="button" class="botao botao-escuro botao-sm relative hidden lg:inline-flex" aria-haspopup="dialog" data-abrir-sacola>
@@ -50,8 +60,9 @@ const categoriaAtual = Astro.url.searchParams.get('categoria');
           </span>
         </span>
       </button>
-      <button type="button" class="flex h-11 w-11 items-center justify-center rounded-[3px] border-[1.5px] border-tinta lg:hidden" aria-label="Abrir menu" aria-haspopup="dialog" data-abrir-menu>
-        <Icone nome="menu" tamanho={22} />
+      <button type="button" class="botao-menu xl:hidden" aria-haspopup="dialog" aria-controls="menu" data-abrir-menu>
+        <span class="gotico text-[1.2rem] tracking-[0.05em] uppercase">Menu</span>
+        <span class="botao-menu-linhas" aria-hidden="true"><span></span><span></span></span>
       </button>
     </div>
   </div>
@@ -59,23 +70,23 @@ const categoriaAtual = Astro.url.searchParams.get('categoria');
 </header>
 
 <!-- Barra do celular: as quatro ações de sempre ao alcance do polegar -->
-<nav class="barra-inferior fixed inset-x-0 bottom-0 z-40 border-t-[1.5px] border-tinta bg-linho pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Atalhos">
-  <ul class="grid grid-cols-4">
+<nav class="barra-inferior fixed inset-x-0 bottom-0 z-40 lg:hidden" aria-label="Atalhos">
+  <ul class="mx-auto grid max-w-[560px] grid-cols-4 items-stretch">
     <li>
       <a href="/loja" aria-current={atual === '/loja' ? 'page' : undefined} class="item-barra">
-        <Icone nome="cabide" tamanho={21} /><span>Catálogo</span>
+        <Icone nome="cabide" tamanho={22} /><span>Catálogo</span>
       </a>
     </li>
     <li>
-      <a href="/#loja-fisica" class="item-barra"><Icone nome="conversa" tamanho={21} /><span>Loja física</span></a>
+      <a href="/#loja-fisica" class="item-barra"><Icone nome="conversa" tamanho={22} /><span>Loja</span></a>
     </li>
     <li>
-      <button type="button" class="item-barra relative w-full" aria-haspopup="dialog" data-abrir-sacola>
+      <button type="button" class="item-barra item-sacola w-full" aria-haspopup="dialog" data-abrir-sacola>
         <span class="relative">
-          <Icone nome="sacola" tamanho={21} />
+          <Icone nome="sacola" tamanho={22} />
           <span class="t-badge" data-open="false" data-contador-sacola aria-hidden="true">
             <span class="t-badge-dot">
-              <span class="codigo flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-ouro-claro px-1 text-[0.66rem] text-tinta ring-2 ring-linho" data-contador-numero>0</span>
+              <span class="codigo flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-ouro-claro px-1 text-[0.66rem] text-tinta ring-2 ring-tinta" data-contador-numero>0</span>
             </span>
           </span>
         </span>
@@ -84,78 +95,204 @@ const categoriaAtual = Astro.url.searchParams.get('categoria');
       </button>
     </li>
     <li>
-      <a href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" class="item-barra"><Icone nome="whatsapp" tamanho={21} /><span>WhatsApp</span></a>
+      <a href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" class="item-barra"><Icone nome="whatsapp" tamanho={22} /><span>WhatsApp</span></a>
     </li>
   </ul>
 </nav>
 
-<dialog id="menu" class="m-0 h-dvh max-h-none w-full max-w-none bg-areia p-0 text-tinta sm:w-[420px]" aria-label="Menu">
-  <div class="t-panel-slide flex h-full flex-col px-5 pb-8 [--panel-translate-y:24px]" data-painel-menu data-open="false">
-    <div class="flex h-16 items-center justify-between">
-      <Wordmark class="text-[1.45rem]" />
-      <button type="button" class="flex h-11 w-11 items-center justify-center rounded-[3px] border-[1.5px] border-tinta" aria-label="Fechar menu" data-fechar-menu>
-        <Icone nome="fechar" tamanho={22} />
-      </button>
-    </div>
-    <div class="-mx-5 h-[3px] bg-rose" aria-hidden="true"></div>
-
-    <h2 class="titulo-secao mt-6">Seções</h2>
-    <ul class="mt-4 flex flex-col border-t-[1.5px] border-tinta">
-      {
-        secoes.map((s) => (
-          <li class="border-b-[1.5px] border-tinta">
-            <a href={`/loja?categoria=${encodeURIComponent(s.nome)}`} class="flex min-h-16 items-center gap-4" data-fechar-menu>
-              <span class="chave" aria-hidden="true">
-                {s.letra}
-              </span>
-              <span class="gotico flex-1 text-[2rem] leading-none">{s.nome}</span>
-              <span class="codigo text-sm text-cacau">
-                {s.quantidade} {s.quantidade === 1 ? 'peça' : 'peças'}
-              </span>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-    <div class="mt-6 flex flex-col gap-1">
-      <a href="/loja" class="gotico flex min-h-12 items-center text-[1.6rem]" data-fechar-menu>Catálogo completo</a>
-      <a href="/#como-comprar" class="gotico flex min-h-12 items-center text-[1.6rem]" data-fechar-menu>Como comprar</a>
-      <a href="/#loja-fisica" class="gotico flex min-h-12 items-center text-[1.6rem]" data-fechar-menu>Loja física e mapa</a>
+<dialog id="menu" class="menu m-0 h-dvh max-h-none w-full max-w-none bg-areia p-0 text-tinta sm:w-[440px]" aria-label="Menu">
+  <div class="t-panel-slide flex h-full flex-col overflow-y-auto overscroll-contain [--panel-translate-y:24px]" data-painel-menu data-open="false">
+    <div class="sticky top-0 z-10 bg-areia px-5">
+      <div class="flex h-[60px] items-center justify-between sm:h-16">
+        <Wordmark class="text-[1.3rem]" />
+        <button type="button" class="botao-menu" aria-label="Fechar menu" data-fechar-menu>
+          <span class="gotico text-[1.2rem] tracking-[0.05em] uppercase" aria-hidden="true">Fechar</span>
+          <Icone nome="fechar" tamanho={18} />
+        </button>
+      </div>
+      <div class="-mx-5 h-[3px] bg-rose" aria-hidden="true"></div>
     </div>
 
-    <div class="mt-auto flex flex-col gap-3">
-      <a href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" class="botao botao-escuro w-full">
-        <Icone nome="whatsapp" tamanho={20} /> Falar com a gente
-      </a>
-      <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class="codigo flex min-h-11 items-center justify-center gap-2 text-sm">
-        <Icone nome="instagram" tamanho={18} /> @{loja.instagram}
-      </a>
+    <div class="flex flex-1 flex-col px-5 pt-5 pb-8">
+      <form action="/loja" method="get" role="search" class="relative">
+        <label for="menu-busca" class="sr-only">Buscar peças</label>
+        <Icone nome="busca" tamanho={18} class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-cacau" />
+        <input id="menu-busca" type="search" name="busca" placeholder="Nome ou código (J-01)" autocomplete="off" class="campo pl-10" />
+      </form>
+
+      <h2 class="rotulo mt-7 border-b-[1.5px] border-tinta pb-2">Seções</h2>
+      <ul class="flex flex-col">
+        <li class="border-b border-dashed border-tinta/30">
+          <a href="/loja" class="item-menu" data-fechar-menu>
+            <span class="chave bg-linho" aria-hidden="true">*</span>
+            <span class="gotico flex-1 text-[1.9rem] leading-none">Catálogo completo</span>
+            <span class="codigo text-[0.8rem] text-cacau">{produtos.length}</span>
+          </a>
+        </li>
+        {
+          secoes.map((s) => (
+            <li class="border-b border-dashed border-tinta/30">
+              <a href={`/loja?categoria=${encodeURIComponent(s.nome)}`} class="item-menu" data-fechar-menu>
+                <span class="chave" aria-hidden="true">
+                  {s.letra}
+                </span>
+                <span class="gotico flex-1 text-[1.9rem] leading-none">{s.nome}</span>
+                <span class="codigo text-right text-[0.8rem] text-cacau">{faixaCodigos(s.nome)}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      <div class="mt-6 grid grid-cols-2 gap-2">
+        <a href="/#como-comprar" class="quadro flex min-h-14 items-center justify-center bg-linho px-3 text-center gotico text-[1.3rem] leading-none" data-fechar-menu>Como comprar</a>
+        <a href="/#loja-fisica" class="quadro flex min-h-14 items-center justify-center bg-linho px-3 text-center gotico text-[1.3rem] leading-none" data-fechar-menu>Loja e mapa</a>
+      </div>
+
+      <div class="quadro mt-3 bg-linho p-4">
+        <p class="rotulo text-cacau">Loja física</p>
+        <p class="mt-1 leading-snug">{loja.enderecoDefinido ? loja.endereco : 'Endereço em breve'}</p>
+        <p class="text-sm text-cacau">{loja.horario}</p>
+      </div>
+
+      <div class="mt-auto flex flex-col gap-3 pt-8">
+        <BotaoSeta href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" cheio icone="whatsapp">Falar com a gente</BotaoSeta>
+        <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class="codigo flex min-h-11 items-center justify-center gap-2 text-sm">
+          <Icone nome="instagram" tamanho={18} /> @{loja.instagram}
+        </a>
+      </div>
     </div>
   </div>
 </dialog>
 
 <style>
-  .item-barra {
-    display: flex;
-    min-height: 3.6rem;
-    flex-direction: column;
+  /* Botão "Menu": rótulo + duas linhas que viram um traço ao passar o mouse */
+  .botao-menu {
+    display: inline-flex;
+    height: 2.75rem;
     align-items: center;
-    justify-content: center;
-    gap: 0.2rem;
-    font-family: var(--font-gotico);
-    font-size: 1.05rem;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    line-height: 1;
+    gap: 0.6rem;
+    border: 1.5px solid var(--color-tinta);
+    border-radius: 3px;
+    background: var(--color-linho);
+    padding: 0.15rem 0.85rem 0;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
   }
-  .item-barra[aria-current='page'] {
+  .botao-menu:hover {
     background: var(--color-tinta);
     color: var(--color-linho);
   }
+  .botao-menu-linhas {
+    display: flex;
+    width: 18px;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: -0.15rem;
+  }
+  .botao-menu-linhas span {
+    display: block;
+    height: 1.5px;
+    background: currentColor;
+    transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .botao-menu-linhas span:first-child {
+    width: 100%;
+  }
+  .botao-menu-linhas span:last-child {
+    width: 62%;
+  }
+  .botao-menu:hover .botao-menu-linhas span:last-child {
+    width: 100%;
+  }
+
+  /* Links de seção no desktop: sublinhado de tinta que cresce */
+  .secao-nome {
+    background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1.5px;
+    padding-bottom: 1px;
+    transition: background-size 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .secao-link:hover .secao-nome,
+  .secao-link[aria-current='page'] .secao-nome {
+    background-size: 100% 1.5px;
+  }
+
+  /* Barra inferior (celular) */
+  .barra-inferior {
+    border-top: 1.5px solid var(--color-tinta);
+    background: rgb(250 245 242 / 0.97);
+    backdrop-filter: blur(6px);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .item-barra {
+    position: relative;
+    display: flex;
+    height: 3.6rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    font-family: var(--font-gotico);
+    font-size: 1rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    line-height: 1;
+    color: var(--color-cacau);
+    transition: color 0.2s;
+  }
+  .item-barra::before {
+    content: '';
+    position: absolute;
+    top: -1.5px;
+    left: 22%;
+    right: 22%;
+    height: 3px;
+    background: var(--color-rose);
+    transform: scaleX(0);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .item-barra:hover,
+  .item-barra[aria-current='page'] {
+    color: var(--color-tinta);
+  }
+  .item-barra[aria-current='page']::before {
+    transform: scaleX(1);
+  }
+  .item-barra:active {
+    transform: scale(0.96);
+  }
+  /* Sacola em destaque: bloco de tinta, como o botão principal */
+  .item-sacola {
+    margin: 0.35rem 0.3rem;
+    height: calc(3.6rem - 0.7rem);
+    border-radius: 4px;
+    background: var(--color-tinta);
+    color: var(--color-linho);
+  }
+  .item-sacola:hover {
+    color: var(--color-linho);
+  }
+  .item-sacola::before {
+    display: none;
+  }
   .barra-inferior .t-badge {
     top: -7px;
-    right: -11px;
+    right: -12px;
   }
+
+  /* Itens do menu */
+  .item-menu {
+    display: flex;
+    min-height: 4rem;
+    align-items: center;
+    gap: 0.9rem;
+    transition: padding-left 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .item-menu:hover {
+    padding-left: 0.35rem;
+  }
+
   .cabecalho[data-escondido='true'] {
     transform: translateY(-100%);
   }
@@ -166,7 +303,11 @@ const categoriaAtual = Astro.url.searchParams.get('categoria');
     background: rgb(34 26 24 / 0.5);
   }
   @media (prefers-reduced-motion: reduce) {
-    .cabecalho {
+    .cabecalho,
+    .secao-nome,
+    .item-barra::before,
+    .item-menu,
+    .botao-menu-linhas span {
       transition: none;
     }
   }

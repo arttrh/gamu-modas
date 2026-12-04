@@ -7,13 +7,14 @@ import { senhaPadraoDev } from '../server/seguranca';
 
 interface Props {
   titulo: string;
-  ativo?: 'inicio' | 'produtos' | 'pedidos' | 'config';
+  ativo?: 'inicio' | 'planilha' | 'produtos' | 'pedidos' | 'config';
   semMenu?: boolean;
 }
 const { titulo, ativo, semMenu = false } = Astro.props;
 
 const nav = [
   { id: 'inicio', href: '/admin', texto: 'Resumo' },
+  { id: 'planilha', href: '/admin/planilha', texto: 'Planilhas' },
   { id: 'produtos', href: '/admin/produtos', texto: 'Produtos' },
   { id: 'pedidos', href: '/admin/pedidos', texto: 'Pedidos' },
   { id: 'config', href: '/admin/config', texto: 'Loja' },
@@ -37,9 +38,9 @@ const nav = [
     {
       !semMenu && (
         <header class="sticky top-0 z-40 border-b border-linha bg-linho/90 backdrop-blur-md">
-          <div class="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
+          <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 pt-3 pb-2 sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0">
             <a href="/admin" class="text-xl" aria-label="Painel GAMU"><Wordmark /></a>
-            <nav class="sem-barra -mx-1 flex flex-1 gap-1 overflow-x-auto px-1" aria-label="Painel">
+            <nav class="sem-barra order-last -mx-4 flex w-[calc(100%+2rem)] gap-1 overflow-x-auto px-4 sm:order-none sm:mx-0 sm:w-auto sm:min-w-0 sm:flex-1 sm:px-1" aria-label="Painel">
               {nav.map((n) => (
                 <a
                   href={n.href}
@@ -53,7 +54,7 @@ const nav = [
             <a href="/" target="_blank" class="hidden h-10 items-center gap-2 rounded-full border border-linha px-4 text-sm hover:border-tinta sm:flex">
               Ver a loja <Icone nome="seta-diagonal" tamanho={14} />
             </a>
-            <button type="button" class="h-10 shrink-0 rounded-full border border-linha px-4 text-sm hover:border-tinta" data-sair>Sair</button>
+            <button type="button" class="ml-auto h-10 shrink-0 rounded-full sm:ml-0 border border-linha px-4 text-sm hover:border-tinta" data-sair>Sair</button>
           </div>
         </header>
       )

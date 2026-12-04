@@ -1,4 +1,5 @@
 ---
+import Icone from './Icone.astro';
 import { emPromocao, formatarPreco, precoFinal } from '../lib/formato';
 import type { Produto } from '../server/tipos';
 
@@ -91,11 +92,14 @@ const cores = produto.cores;
   </fieldset>
 
   <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
-    <button type="submit" class:list={['botao min-w-[13rem]', escuro ? 'border-linho bg-linho text-tinta' : 'botao-escuro']} data-botao-provador>
-      <span class="hidden" data-check aria-hidden="true"><span class="t-success-check" data-check-anim>
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3.5 9.5l3.5 3.5 7.5-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-      </span></span>
-      <span data-rotulo>Pôr na sacola</span>
+    <button type="submit" class:list={['botao-seta min-w-[14rem]', escuro && 'botao-seta-claro']} data-botao-provador>
+      <span class="botao-seta-rotulo">
+        <span class="hidden" data-check aria-hidden="true"><span class="t-success-check" data-check-anim>
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3.5 9.5l3.5 3.5 7.5-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </span></span>
+        <span data-rotulo>Pôr na sacola</span>
+      </span>
+      <span class="botao-seta-bloco" aria-hidden="true"><Icone nome="sacola" tamanho={19} /><Icone nome="sacola" tamanho={19} /></span>
     </button>
     {!ficha && <a href={`/produto/${produto.slug}`} class:list={['min-h-11 content-center text-sm underline', escuro ? 'decoration-linho/40' : 'decoration-tinta/30']}>
       Ver fotos e detalhes

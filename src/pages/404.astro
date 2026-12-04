@@ -1,4 +1,5 @@
 ---
+import BotaoSeta from '../components/BotaoSeta.astro';
 import Caneta from '../components/Caneta.astro';
 import Layout from '../layouts/Layout.astro';
 export const prerender = false;
@@ -14,8 +15,8 @@ Astro.response.status = 404;
     <h1 class="gotico text-[clamp(3rem,10vw,5rem)] leading-[0.9]">Essa página saiu do catálogo</h1>
     <p class="text-cacau">O endereço não existe ou a peça não está mais à venda. As outras continuam numeradas no catálogo.</p>
     <div class="mt-2 flex flex-wrap gap-3">
-      <a href="/loja" class="botao botao-escuro">Abrir o catálogo</a>
-      <a href="/" class="botao">Voltar ao início</a>
+      <BotaoSeta href="/loja">Abrir o catálogo</BotaoSeta>
+      <BotaoSeta href="/" variante="claro" icone="voltar">Voltar ao início</BotaoSeta>
     </div>
   </section>
 </Layout>
