@@ -21,7 +21,7 @@ const pesos = ['1.25', '1', '1.45', '0.95'];
 const rota = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(loja.endereco)}`;
 const link = 'flex min-h-10 items-center gap-2.5';
 // no celular os links viram botões com moldura (mais fácil de tocar, menos rolagem)
-const chip = 'max-sm:rounded-[3px] max-sm:border-[1.5px] max-sm:border-tinta max-sm:px-3 max-sm:text-[0.95rem]';
+const chip = 'chip-rod max-sm:rounded-[3px] max-sm:border-[1.5px] max-sm:border-tinta max-sm:px-3 max-sm:text-[0.95rem]';
 ---
 
 <!-- Contracapa do catálogo -->
@@ -45,6 +45,7 @@ const chip = 'max-sm:rounded-[3px] max-sm:border-[1.5px] max-sm:border-tinta max
               <span class="colagem-foto">
                 {p.imagens[0] ? <img src={p.imagens[0]} alt="" loading="lazy" decoding="async" /> : <span class="colagem-vazio"><Icone nome="cabide" tamanho={34} /></span>}
               </span>
+              <span class="colagem-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={15} /></span>
               <span class="colagem-legenda codigo" data-colagem-legenda>
                 {p.nome}
               </span>

@@ -28,7 +28,7 @@ const mouse = window.matchMedia('(hover: hover) and (pointer: fine)');
 
 /* ---------- Pressão: afunda ao tocar ---------- */
 const PRESSAO =
-  '.botao, .botao-menu, .botao-seta, .item-barra, [data-abrir-busca], .filtro, [data-mov-press], .miniatura, .btn, .admin-link';
+  '.botao, .botao-menu, .botao-seta, .item-barra, [data-abrir-busca], .filtro, [data-mov-press], .miniatura, .btn, .admin-link, .colagem-item, .chip-rod';
 
 function iniciarPressao() {
   let alvo: HTMLElement | null = null;
@@ -52,7 +52,7 @@ function iniciarPressao() {
 }
 
 /* ---------- Preenchimento a partir do cursor ---------- */
-const PREENCHE = '.botao, .botao-menu, [data-abrir-busca], .btn';
+const PREENCHE = '.botao, .botao-menu, [data-abrir-busca], .btn, .chip-rod';
 
 function prepararPreenchimento(el: HTMLElement) {
   if (el.dataset.movPronto) return;
@@ -80,6 +80,20 @@ function prepararPreenchimento(el: HTMLElement) {
     el.classList.add('mov-ligado');
     gsap.fromTo(disco, { scale: 0 }, { scale: 1, duration: 0.6, ease: mov.saida, overwrite: true });
   });
+  // Toque (celular): o fundo enche a partir do dedo enquanto está pressionado
+  el.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || calmo() || (el as HTMLButtonElement).disabled) return;
+    mover(e);
+    el.classList.add('mov-ligado');
+    gsap.fromTo(disco, { scale: 0 }, { scale: 1, duration: 0.5, ease: mov.saida, overwrite: true });
+  });
+  const soltarToque = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse' || calmo()) return;
+    el.classList.remove('mov-ligado');
+    gsap.to(disco, { scale: 0, duration: 0.45, delay: 0.2, ease: mov.saida, overwrite: true });
+  };
+  el.addEventListener('pointerup', soltarToque);
+  el.addEventListener('pointercancel', soltarToque);
   el.addEventListener('pointerleave', (e) => {
     if (!mouse.matches || calmo()) return;
     mover(e);
@@ -502,7 +516,11 @@ export function iniciarAdmin() {
 export function iniciarMovimento() {
   chegadaTransicao();
   iniciarColagem();
-  document.querySelectorAll<HTMLElement>(PREENCHE).forEach(prepararPreenchimento);
+  document.querySelectorAll<HTMLElement>(PREENCHE).forEach((el) => {
+    // os links do rodapé só viram botões (com preenchimento) no celular
+    if (el.classList.contains('chip-rod') && window.innerWidth >= 640) return;
+    prepararPreenchimento(el);
+  });
   document.querySelectorAll<HTMLElement>('[data-abrir-busca], .botao-menu').forEach((b) => magnetico(b, 0.25));
   if (mouse.matches) document.querySelectorAll<HTMLElement>('[data-roll]').forEach(dividirLink);
   iniciarPressao();
