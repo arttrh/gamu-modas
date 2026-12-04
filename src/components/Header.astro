@@ -85,7 +85,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
 
 <!-- Barra do celular: as quatro ações de sempre ao alcance do polegar -->
 <nav class="barra-inferior fixed inset-x-0 bottom-0 z-40 lg:hidden" aria-label="Atalhos">
-  <ul class="relative mx-auto grid max-w-[560px] grid-cols-4 items-stretch" data-barra>
+  <ul class="relative mx-auto grid max-w-[560px] grid-cols-3 items-stretch" data-barra>
     <li class="pointer-events-none absolute top-[-1.5px] left-0 h-[3px] w-0 bg-rose will-change-transform" aria-hidden="true" data-barra-marca></li>
     <li>
       <a href="/loja" aria-current={atual === '/loja' ? 'page' : undefined} class="item-barra" data-item-barra="0" data-astro-prefetch="viewport">
@@ -108,9 +108,6 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
         <span>Sacola</span>
         <span class="sr-only"><span data-contador-sacola-texto>0 peças</span></span>
       </button>
-    </li>
-    <li>
-      <a href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" class="item-barra" aria-label="Falar com a GAMU no WhatsApp"><Icone nome="whatsapp" tamanho={26} /></a>
     </li>
   </ul>
 </nav>
