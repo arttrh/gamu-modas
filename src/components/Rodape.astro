@@ -13,7 +13,9 @@ const { secoes, produtos } = await catalogoPublico();
 const colagem = [...produtos]
   .filter((p) => disponivel(p))
   .sort((a, b) => Number(!!b.imagens[0]) - Number(!!a.imagens[0]) || Number(b.destaque) - Number(a.destaque) || Number(b.novo) - Number(a.novo))
-  .slice(0, 4);
+  .slice(0, 12);
+// 4 colunas; as demais peças entram em rodízio (cada coluna troca de foto a cada 20 s)
+const colunas = Array.from({ length: Math.min(4, colagem.length) }, (_, i) => colagem.filter((_, j) => j % 4 === i));
 const alturas = ['100%', '84%', '96%', '72%'];
 const pesos = ['1.25', '1', '1.45', '0.95'];
 const rota = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(loja.endereco)}`;
@@ -27,7 +29,7 @@ const link = 'flex min-h-10 items-center gap-2.5';
     colagem.length >= 3 && (
       <div class="colagem mx-auto max-w-[1400px] px-4 pt-8 sm:px-6 lg:px-10 lg:pt-12" data-colagem-caixa>
         <div class="colagem-linha">
-          {colagem.map((p, i) => (
+          {colunas.map((fila, i) => { const p = fila[0]; return (
             <a
               href={`/produto/${p.slug}`}
               class="colagem-item"
@@ -36,6 +38,7 @@ const link = 'flex min-h-10 items-center gap-2.5';
               data-nome={p.nome}
               data-preco={formatarPreco(precoFinal(p))}
               data-foto={p.imagens[0] ?? ''}
+              data-fila={JSON.stringify(fila.map((q) => ({ slug: q.slug, nome: q.nome, preco: formatarPreco(precoFinal(q)), foto: q.imagens[0] ?? '' })))}
             >
               <span class="colagem-foto">
                 {p.imagens[0] ? <img src={p.imagens[0]} alt="" loading="lazy" decoding="async" /> : <span class="colagem-vazio"><Icone nome="cabide" tamanho={34} /></span>}
@@ -45,8 +48,9 @@ const link = 'flex min-h-10 items-center gap-2.5';
               </span>
               <span class="sr-only">Ver peça</span>
             </a>
-          ))}
+          ); })}
         </div>
+        <template data-colagem-vazio><span class="colagem-vazio"><Icone nome="cabide" tamanho={34} /></span></template>
       </div>
     )
   }

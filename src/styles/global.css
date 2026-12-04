@@ -720,7 +720,7 @@
 /* ---------- Colagem do rodapé + transição cortina rosé ---------- */
 .colagem-linha {
   display: flex;
-  height: clamp(190px, 34vw, 400px);
+  height: clamp(108px, 17vw, 210px);
   align-items: flex-end;
   gap: 0.5rem;
 }
@@ -889,4 +889,21 @@
 }
 .transicao-foto img[src=''] {
   display: none;
+}
+
+.colagem-foto {
+  position: relative;
+}
+.colagem-slide {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-rose-po);
+  will-change: transform;
+}
+.colagem-slide img {
+  display: block;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
 }

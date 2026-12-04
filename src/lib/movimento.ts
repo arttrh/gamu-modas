@@ -332,6 +332,82 @@ function chegadaTransicao() {
   window.addEventListener('pageshow', (e) => e.persisted && limpar());
 }
 
+interface PecaFila {
+  slug: string;
+  nome: string;
+  preco: string;
+  foto: string;
+}
+
+/** A cada 20 s cada coluna troca de peça: a foto nova sobe e cobre a anterior (colunas defasadas). */
+function rodizioColagem(itens: HTMLAnchorElement[]) {
+  if (calmo()) return;
+  const modeloVazio = document.querySelector<HTMLTemplateElement>('[data-colagem-vazio]');
+  const estados = itens.map((a) => {
+    let fila: PecaFila[] = [];
+    try {
+      fila = JSON.parse(a.dataset.fila ?? '[]');
+    } catch {}
+    return { a, fila, i: 0, ocupado: false };
+  });
+  const sobre = new Set<HTMLElement>();
+  itens.forEach((a) => {
+    a.addEventListener('pointerenter', () => sobre.add(a));
+    a.addEventListener('pointerleave', () => sobre.delete(a));
+  });
+  let visivel = false;
+  new IntersectionObserver((e) => (visivel = e[0].isIntersecting), { threshold: 0.1 }).observe(itens[0].closest('[data-colagem-caixa]')!);
+
+  function trocar(est: (typeof estados)[number]) {
+    const { a, fila } = est;
+    if (fila.length < 2 || est.ocupado || sobre.has(a)) return;
+    const prox = fila[(est.i + 1) % fila.length];
+    const caixa = a.querySelector<HTMLElement>('.colagem-foto')!;
+    const slide = document.createElement('span');
+    slide.className = 'colagem-slide';
+    if (prox.foto) {
+      const img = new Image();
+      img.alt = '';
+      img.decoding = 'async';
+      img.src = prox.foto;
+      slide.append(img);
+    } else if (modeloVazio) slide.append(modeloVazio.content.cloneNode(true));
+    est.ocupado = true;
+    const antigos = [...caixa.children] as HTMLElement[];
+    caixa.append(slide);
+    gsap.fromTo(
+      slide,
+      { yPercent: 100 },
+      {
+        yPercent: 0,
+        duration: 0.95,
+        ease: 'power4.inOut',
+        onComplete: () => {
+          antigos.forEach((n) => n.remove());
+          slide.style.transform = '';
+          est.ocupado = false;
+        },
+      },
+    );
+    est.i = (est.i + 1) % fila.length;
+    // a peça do link acompanha a foto
+    a.href = `/produto/${prox.slug}`;
+    a.dataset.nome = prox.nome;
+    a.dataset.preco = prox.preco;
+    a.dataset.foto = prox.foto;
+    const legenda = a.querySelector<HTMLElement>('[data-colagem-legenda]');
+    if (legenda) embaralharTexto(legenda, prox.nome, 0.7);
+  }
+
+  estados.forEach((est, n) => {
+    if (est.fila.length < 2) return;
+    // a primeira foto já vem no HTML; as novas só carregam na hora de entrar
+    window.setInterval(() => {
+      if (visivel && !document.hidden) trocar(est);
+    }, 20000 + n * 1800);
+  });
+}
+
 function iniciarColagem() {
   const itens = [...document.querySelectorAll<HTMLAnchorElement>('[data-colagem]')];
   if (!itens.length) return;
@@ -342,6 +418,7 @@ function iniciarColagem() {
       sairParaPeca(a);
     }),
   );
+  rodizioColagem(itens);
   if (!mouse.matches) return;
   const tag = document.querySelector<HTMLElement>('[data-colagem-tag]');
   const tx = tag ? gsap.quickTo(tag, 'x', { duration: 0.35, ease: 'power3.out' }) : null;
