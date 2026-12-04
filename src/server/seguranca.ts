@@ -9,7 +9,8 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { emProducao, env } from './env';
 import { kv } from './kv';
 
-export const COOKIE_ADMIN = 'gamu_admin';
+/** Em produção usa o prefixo __Host-: o navegador só aceita o cookie com Secure, Path=/ e sem Domain (não dá para plantá-lo por subdomínio). */
+export const COOKIE_ADMIN = emProducao ? '__Host-gamu_admin' : 'gamu_admin';
 const DURACAO_SESSAO_S = 60 * 60 * 8;
 
 // ───────── senha / sessão ─────────
@@ -34,7 +35,9 @@ export function senhaCorreta(tentativa: string): boolean {
   return timingSafeEqual(sha(tentativa), sha(real));
 }
 
-const assinar = (dados: string) => createHmac('sha256', segredoSessao()!).update(dados).digest('base64url');
+/** A chave de assinatura inclui a senha: trocar ADMIN_PASSWORD derruba todas as sessões já emitidas. */
+const assinar = (dados: string) =>
+  createHmac('sha256', `${segredoSessao()}|${sha(senhaAdmin() ?? '').toString('hex')}`).update(dados).digest('base64url');
 
 export function criarSessao(): { valor: string; maxAge: number } {
   const exp = Math.floor(Date.now() / 1000) + DURACAO_SESSAO_S;
@@ -60,6 +63,30 @@ export const opcoesCookie = (maxAge: number) => ({
   path: '/',
   maxAge,
 });
+
+/**
+ * Caminho já normalizado para decidir se a rota é do painel.
+ * `new URL().pathname` NÃO decodifica (`/%61dmin` continua assim), mas o roteador decodifica:
+ * sem isto, `/%61dmin/pedidos` passaria pela checagem de prefixo do middleware.
+ */
+export function caminhoNormalizado(pathname: string): string {
+  let p = pathname;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const d = decodeURIComponent(p);
+      if (d === p) break;
+      p = d;
+    } catch {
+      break; // percent-encoding inválido: segue com o que temos (e o painel trata como suspeito abaixo)
+    }
+  }
+  return ('/' + p.replace(/\\/g, '/').split('/').filter((s) => s && s !== '.').join('/')).toLowerCase();
+}
+
+export const rotaDoPainel = (pathname: string) => {
+  const p = caminhoNormalizado(pathname);
+  return p === '/admin' || p.startsWith('/admin/') || p === '/api/admin' || p.startsWith('/api/admin/');
+};
 
 // ───────── limite por IP ─────────
 export function ipDe(request: Request, clientAddress?: string): string {

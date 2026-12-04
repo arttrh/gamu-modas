@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { jsonParaScript } from '../../../server/http';
 import { CATEGORIAS_SUGERIDAS, categoriasDe, todosProdutos } from '../../../server/catalogo';
 
 export const prerender = false;
@@ -32,7 +33,7 @@ const categorias = [...new Set([...CATEGORIAS_SUGERIDAS, ...categoriasDe(todos)]
   <h1 class="mt-2 text-3xl font-medium tracking-[-0.035em] sm:text-4xl">{novo ? 'Novo produto' : 'Editar produto'}</h1>
 
   <form class="mt-6 grid gap-4 pb-28 lg:grid-cols-[1.4fr_1fr]" data-form novalidate>
-    <script is:inline type="application/json" id="dados-produto" set:html={JSON.stringify(inicial)} />
+    <script is:inline type="application/json" id="dados-produto" set:html={jsonParaScript(inicial)} />
 
     <div class="flex flex-col gap-4">
       <section class="cartao flex flex-col gap-4">

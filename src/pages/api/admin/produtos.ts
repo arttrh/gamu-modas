@@ -1,12 +1,14 @@
 import type { APIRoute } from 'astro';
 import { ajustarEstoque, removerProduto, salvarProduto, todosProdutos } from '../../../server/catalogo';
-import { json, lerJson, tratarErro } from '../../../server/http';
+import { json, negarSeNaoAdmin, lerJson, tratarErro } from '../../../server/http';
 import { apagarFoto } from '../../../server/upload';
 
 export const prerender = false;
 
 /** Cria ou atualiza (se vier `id`). */
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, locals }) => {
+  const negado = negarSeNaoAdmin(locals);
+  if (negado) return negado;
   try {
     const corpo = await lerJson(request, 40_000);
     const antes = corpo?.id ? (await todosProdutos()).find((p) => p.id === corpo.id) : undefined;
@@ -20,7 +22,9 @@ export const POST: APIRoute = async ({ request }) => {
 };
 
 /** Ajuste rápido de estoque: { id, tamanho, estoque } */
-export const PATCH: APIRoute = async ({ request }) => {
+export const PATCH: APIRoute = async ({ request, locals }) => {
+  const negado = negarSeNaoAdmin(locals);
+  if (negado) return negado;
   try {
     const { id, tamanho, estoque } = await lerJson(request, 1000);
     const p = await ajustarEstoque(String(id), String(tamanho), Number(estoque));
@@ -30,7 +34,9 @@ export const PATCH: APIRoute = async ({ request }) => {
   }
 };
 
-export const DELETE: APIRoute = async ({ request }) => {
+export const DELETE: APIRoute = async ({ request, locals }) => {
+  const negado = negarSeNaoAdmin(locals);
+  if (negado) return negado;
   try {
     const { id } = await lerJson(request, 500);
     const removido = await removerProduto(String(id));
