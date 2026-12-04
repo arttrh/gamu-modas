@@ -907,3 +907,36 @@
   width: 100%;
   object-fit: cover;
 }
+
+/* Colagem no celular: uma foto grande à esquerda e duas empilhadas à direita; nome sobre a foto */
+@media (max-width: 639px) {
+  .colagem-linha {
+    display: grid;
+    height: clamp(260px, 74vw, 340px);
+    grid-template-columns: 1.3fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .colagem-item {
+    height: auto;
+    min-height: 0;
+  }
+  .colagem-item:nth-child(1) {
+    grid-row: 1 / span 2;
+  }
+  .colagem-item:nth-child(n + 4) {
+    display: none;
+  }
+  .colagem-legenda {
+    position: absolute;
+    right: 0.4rem;
+    bottom: 0.4rem;
+    left: 0.4rem;
+    z-index: 2;
+    background: rgb(251 246 242 / 0.94);
+    border-radius: 2px;
+    padding: 0.28rem 0.4rem;
+    font-size: 0.6rem;
+  }
+}

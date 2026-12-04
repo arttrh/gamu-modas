@@ -360,7 +360,7 @@ function rodizioColagem(itens: HTMLAnchorElement[]) {
 
   function trocar(est: (typeof estados)[number]) {
     const { a, fila } = est;
-    if (fila.length < 2 || est.ocupado || sobre.has(a)) return;
+    if (fila.length < 2 || est.ocupado || sobre.has(a) || a.offsetParent === null) return;
     const prox = fila[(est.i + 1) % fila.length];
     const caixa = a.querySelector<HTMLElement>('.colagem-foto')!;
     const slide = document.createElement('span');
