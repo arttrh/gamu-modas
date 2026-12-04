@@ -21,8 +21,17 @@ export async function todosProdutos(): Promise<Produto[]> {
 }
 
 /** Só o que o cliente pode ver. */
+// Uma página da loja pede o catálogo várias vezes (cabeçalho, rodapé, conteúdo): em vez de ir ao
+// banco a cada uma, reaproveita a mesma leitura por alguns segundos. Pedidos e o painel NÃO usam
+// isto (leem direto do banco), então estoque e preço na hora de comprar continuam exatos.
+let memoPublico: { ate: number; p: Promise<Produto[]> } | null = null;
 export async function produtosPublicos() {
-  return (await todosProdutos()).filter((p) => p.ativo);
+  if (!memoPublico || memoPublico.ate < Date.now()) {
+    const p = todosProdutos().then((l) => l.filter((x) => x.ativo));
+    memoPublico = { ate: Date.now() + 3000, p };
+    p.catch(() => (memoPublico = null));
+  }
+  return memoPublico.p;
 }
 
 export const produtoPorSlug = async (slug: string) => (await produtosPublicos()).find((p) => p.slug === slug);
@@ -30,6 +39,7 @@ export const produtoPorSlug = async (slug: string) => (await produtosPublicos())
 async function gravar(lista: Produto[]) {
   if (!bancoGravavel()) throw new Error('Banco de dados não configurado.');
   await kv.set(CHAVE, JSON.stringify(lista));
+  memoPublico = null;
 }
 
 export async function gravarTodos(lista: Produto[]) {

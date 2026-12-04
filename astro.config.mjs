@@ -13,6 +13,8 @@ export default defineConfig({
   adapter: vercel(),
   // React só onde há interação (ilhas) ou no painel; o resto continua HTML puro.
   integrations: [react()],
+  // Páginas carregadas antes do clique (ao tocar/passar o mouse ou quando o link aparece na tela)
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   security: { checkOrigin: true },
   vite: {
     plugins: [tailwindcss()]

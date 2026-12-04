@@ -85,17 +85,18 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
 
 <!-- Barra do celular: as quatro ações de sempre ao alcance do polegar -->
 <nav class="barra-inferior fixed inset-x-0 bottom-0 z-40 lg:hidden" aria-label="Atalhos">
-  <ul class="mx-auto grid max-w-[560px] grid-cols-4 items-stretch">
+  <ul class="relative mx-auto grid max-w-[560px] grid-cols-4 items-stretch" data-barra>
+    <li class="pointer-events-none absolute top-[-1.5px] left-0 h-[3px] w-0 bg-rose will-change-transform" aria-hidden="true" data-barra-marca></li>
     <li>
-      <a href="/loja" aria-current={atual === '/loja' ? 'page' : undefined} class="item-barra">
+      <a href="/loja" aria-current={atual === '/loja' ? 'page' : undefined} class="item-barra" data-item-barra="0" data-astro-prefetch="viewport">
         <Icone nome="cabide" tamanho={22} /><span>Catálogo</span>
       </a>
     </li>
     <li>
-      <a href="/#loja-fisica" class="item-barra"><Icone nome="conversa" tamanho={22} /><span>Loja</span></a>
+      <a href="/#loja-fisica" class="item-barra" data-item-barra="1" data-astro-prefetch="viewport"><Icone nome="conversa" tamanho={22} /><span>Loja</span></a>
     </li>
     <li>
-      <button type="button" class="item-barra item-sacola w-full" aria-haspopup="dialog" data-abrir-sacola>
+      <button type="button" class="item-barra item-sacola w-full" aria-haspopup="dialog" data-abrir-sacola data-item-barra="2">
         <span class="relative">
           <Icone nome="sacola" tamanho={22} />
           <span class="t-badge" data-open="false" data-contador-sacola aria-hidden="true">
@@ -109,7 +110,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
       </button>
     </li>
     <li>
-      <a href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" class="item-barra"><Icone nome="whatsapp" tamanho={22} /><span>WhatsApp</span></a>
+      <a href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" class="item-barra" aria-label="Falar com a GAMU no WhatsApp"><Icone nome="whatsapp" tamanho={26} /></a>
     </li>
   </ul>
 </nav>
@@ -247,23 +248,9 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     color: var(--color-cacau);
     transition: color 0.2s;
   }
-  .item-barra::before {
-    content: '';
-    position: absolute;
-    top: -1.5px;
-    left: 22%;
-    right: 22%;
-    height: 3px;
-    background: var(--color-rose);
-    transform: scaleX(0);
-    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-  }
   .item-barra:hover,
   .item-barra[aria-current='page'] {
     color: var(--color-tinta);
-  }
-  .item-barra[aria-current='page']::before {
-    transform: scaleX(1);
   }
   .item-barra:active {
     transform: scale(0.96);
@@ -278,9 +265,6 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   }
   .item-sacola:hover {
     color: var(--color-linho);
-  }
-  .item-sacola::before {
-    display: none;
   }
   .barra-inferior .t-badge {
     top: -7px;
@@ -379,7 +363,6 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   @media (prefers-reduced-motion: reduce) {
     .cabecalho,
     .secao-nome,
-    .item-barra::before,
     .item-menu,
     .botao-menu-linhas span {
       transition: none;
@@ -486,6 +469,49 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
       }
     }
   });
+
+  // Listra rosa da barra de baixo: desliza da seção anterior (lembrada entre páginas) para a atual
+  const barra = document.querySelector<HTMLElement>('[data-barra]');
+  const marca = barra?.querySelector<HTMLElement>('[data-barra-marca]');
+  const itensBarra = barra ? [...barra.querySelectorAll<HTMLElement>('[data-item-barra]')] : [];
+  const posBarra = (i: number) => {
+    const el = itensBarra[i]?.parentElement;
+    return el ? { x: el.offsetLeft + el.offsetWidth * 0.22, w: el.offsetWidth * 0.56 } : null;
+  };
+  function irParaItem(i: number | null, animar = true) {
+    if (!marca) return;
+    if (i === null) {
+      gsap.to(marca, { opacity: 0, duration: 0.2 });
+      return;
+    }
+    const alvo = posBarra(i);
+    if (!alvo) return;
+    gsap.to(marca, { x: alvo.x, width: alvo.w, opacity: 1, duration: animar && !calmoMenu.matches ? 0.45 : 0, ease: 'power3.out', overwrite: true });
+  }
+  const itemDaPagina = (): number | null =>
+    location.pathname === '/loja' ? 0 : location.hash === '#loja-fisica' ? 1 : null;
+  if (marca) {
+    const guardado = sessionStorage.getItem('gamu-barra');
+    const de = guardado === null || guardado === '' ? null : Number(guardado);
+    const para = itemDaPagina();
+    // começa onde estava na página anterior e desliza até o item atual
+    if (de !== null && de !== para) {
+      const o = posBarra(de);
+      if (o) gsap.set(marca, { x: o.x, width: o.w, opacity: 1 });
+    } else gsap.set(marca, { opacity: 0 });
+    irParaItem(para);
+    sessionStorage.setItem('gamu-barra', para === null ? '' : String(para));
+    itensBarra.forEach((el) =>
+      el.addEventListener('click', () => {
+        const i = Number(el.dataset.itemBarra);
+        irParaItem(i);
+        if (i !== 2) sessionStorage.setItem('gamu-barra', String(i));
+      }),
+    );
+    document.getElementById('sacola')?.addEventListener('close', () => irParaItem(itemDaPagina()));
+    window.addEventListener('hashchange', () => irParaItem(itemDaPagina()));
+    window.addEventListener('resize', () => irParaItem(itemDaPagina(), false));
+  }
 
   // Busca no cabeçalho: abre a partir da lupa, Esc ou "Fechar" recolhe
   const cab0 = document.querySelector<HTMLElement>('[data-cabecalho]')!;
