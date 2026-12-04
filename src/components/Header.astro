@@ -119,7 +119,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     <div class="sticky top-0 z-10 bg-areia px-5">
       <div class="flex h-[60px] items-center justify-between sm:h-16">
         <Wordmark class="text-[1.3rem]" />
-        <button type="button" class="botao-menu" aria-label="Fechar menu" data-fechar-menu>
+        <button type="button" class="botao-menu" aria-label="Fechar menu" data-fechar-menu autofocus>
           <span class="gotico text-[1.2rem]" aria-hidden="true">Fechar</span>
           <Icone nome="fechar" tamanho={18} />
         </button>
@@ -402,10 +402,15 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
       return;
     }
     // Painel entra pela direita; os itens sobem em cascata (mesma curva do sistema de movimento)
-    linhaMenu = gsap
-      .timeline({ onComplete: () => { if (menu.dataset.estado === 'abrindo') menu.dataset.estado = 'aberto'; gsap.set(itens, { clearProps: 'opacity,visibility,transform' }); } })
-      .fromTo(painel, { xPercent: 100 }, { xPercent: 0, duration: 0.65, ease: 'expo.out' })
-      .fromTo(itens, { autoAlpha: 0, y: 26 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'expo.out', stagger: 0.05 }, 0.12);
+    gsap.set(painel, { xPercent: 100, force3D: true });
+    gsap.set(itens, { autoAlpha: 0, y: 20 });
+    // começa no quadro seguinte: o showModal já pagou seu custo de estilo/layout
+    requestAnimationFrame(() => {
+      linhaMenu = gsap
+        .timeline({ onComplete: () => { if (menu.dataset.estado === 'abrindo') menu.dataset.estado = 'aberto'; gsap.set(itens, { clearProps: 'opacity,visibility,transform' }); } })
+        .to(painel, { xPercent: 0, duration: 0.5, ease: 'power4.out' })
+        .to(itens, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'power3.out', stagger: 0.035 }, 0.18);
+    });
   }
   function fecharMenu() {
     if (!menu.open || menu.dataset.estado === 'fechando') return;

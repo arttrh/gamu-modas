@@ -205,7 +205,7 @@ function iniciarWhatsapp() {
 export function iniciarMovimento() {
   document.querySelectorAll<HTMLElement>(PREENCHE).forEach(prepararPreenchimento);
   document.querySelectorAll<HTMLElement>('[data-abrir-busca], .botao-menu').forEach((b) => magnetico(b, 0.25));
-  document.querySelectorAll<HTMLElement>('[data-roll]').forEach(dividirLink);
+  if (mouse.matches) document.querySelectorAll<HTMLElement>('[data-roll]').forEach(dividirLink);
   iniciarPressao();
   iniciarRodape();
   iniciarWhatsapp();
