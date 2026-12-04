@@ -54,6 +54,21 @@ const nav = [
                 </a>
               ))}
             </nav>
+            <script is:inline>
+              // Mantém a barra de navegação onde estava ao trocar de página (antes de pintar)
+              (function () {
+                var nav = document.currentScript.previousElementSibling;
+                if (!nav) return;
+                var salvo = sessionStorage.getItem('gamu-admin-nav');
+                if (salvo !== null) nav.scrollLeft = Number(salvo);
+                else {
+                  var at = nav.querySelector('[aria-current=page]');
+                  if (at) nav.scrollLeft = Math.max(0, at.offsetLeft - 16);
+                }
+                nav.addEventListener('scroll', function () { sessionStorage.setItem('gamu-admin-nav', String(nav.scrollLeft)); }, { passive: true });
+                nav.addEventListener('click', function () { sessionStorage.setItem('gamu-admin-nav', String(nav.scrollLeft)); });
+              })();
+            </script>
             <a href="/" target="_blank" rel="noreferrer" class="botao botao-claro botao-sm hidden shrink-0 gap-2 sm:inline-flex">
               Ver a loja <Icone nome="seta-diagonal" tamanho={14} />
             </a>

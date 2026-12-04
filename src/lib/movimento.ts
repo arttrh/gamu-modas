@@ -214,8 +214,11 @@ export function iniciarAdmin() {
       { opacity: 0, y: 18 },
       { opacity: 1, y: 0, duration: 0.65, ease: mov.saida, stagger: 0.07, clearProps: 'opacity,transform' },
     );
+  // a barra do painel só anima na primeira visita da sessão: ao trocar de aba ela fica parada
   const topo = document.querySelector<HTMLElement>('body > header');
-  if (topo) gsap.fromTo(topo.querySelectorAll('nav a'), { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.5, ease: mov.saida, stagger: 0.04, clearProps: 'opacity,transform' });
+  const jaVista = sessionStorage.getItem('gamu-admin-nav-anim');
+  sessionStorage.setItem('gamu-admin-nav-anim', '1');
+  if (topo && !jaVista) gsap.fromTo(topo.querySelectorAll('nav a'), { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.5, ease: mov.saida, stagger: 0.04, clearProps: 'opacity,transform' });
 }
 
 export function iniciarMovimento() {
