@@ -875,3 +875,18 @@
   font-size: 0.72rem;
   letter-spacing: 0.1em;
 }
+.colagem-vazio {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-tinta);
+  opacity: 0.55;
+}
+.transicao-foto {
+  background: var(--color-rose-po);
+}
+.transicao-foto img[src=''] {
+  display: none;
+}
