@@ -1,6 +1,6 @@
 import { defineMiddleware } from 'astro:middleware';
 import { env } from './server/env';
-import { COOKIE_ADMIN, mesmaOrigem, sessaoValida } from './server/seguranca';
+import { COOKIE_ADMIN, caminhoNormalizado, mesmaOrigem, rotaDoPainel, sessaoValida } from './server/seguranca';
 
 const turnstile = !!env('PUBLIC_TURNSTILE_SITE_KEY');
 
@@ -23,35 +23,45 @@ const CSP = [
 const json = (corpo: unknown, status: number) =>
   new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } });
 
+/** Cabeçalhos de segurança em TODA resposta (inclusive 401/403 e redirecionamentos). */
+function protegerResposta(resposta: Response, ehAdmin: boolean) {
+  const h = resposta.headers;
+  h.set('Content-Security-Policy', CSP);
+  h.set('X-Content-Type-Options', 'nosniff');
+  h.set('X-Frame-Options', 'DENY');
+  h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
+  h.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
+  h.set('Cross-Origin-Opener-Policy', 'same-origin');
+  h.set('Cross-Origin-Resource-Policy', 'same-site');
+  h.set('X-Permitted-Cross-Domain-Policies', 'none');
+  if (ehAdmin) {
+    h.set('Cache-Control', 'no-store');
+    h.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+  return resposta;
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
-  const ehAdmin = pathname.startsWith('/admin') || pathname.startsWith('/api/admin');
-  const ehApi = pathname.startsWith('/api/');
-  const ehLogin = pathname === '/admin/login' || pathname === '/api/admin/login';
+  // Decide pelo caminho DECODIFICADO e normalizado (ver caminhoNormalizado): `/%61dmin` também é o painel.
+  const ehAdmin = rotaDoPainel(pathname);
+  const ehApi = caminhoNormalizado(pathname).startsWith('/api/');
+  const ehLogin = ['/admin/login', '/api/admin/login'].includes(caminhoNormalizado(pathname));
 
   // Escritas (POST/PUT/PATCH/DELETE) só do próprio site, em qualquer rota.
   if (!['GET', 'HEAD', 'OPTIONS'].includes(context.request.method) && !mesmaOrigem(context.request)) {
-    return json({ erro: 'Origem não permitida.' }, 403);
+    return protegerResposta(json({ erro: 'Origem não permitida.' }, 403), ehAdmin);
   }
 
   context.locals.admin = sessaoValida(context.cookies.get(COOKIE_ADMIN)?.value);
 
   if (ehAdmin && !ehLogin && !context.locals.admin) {
-    return ehApi ? json({ erro: 'Sessão expirada. Entre de novo.' }, 401) : context.redirect('/admin/login');
+    return protegerResposta(
+      ehApi ? json({ erro: 'Sessão expirada. Entre de novo.' }, 401) : context.redirect('/admin/login'),
+      true,
+    );
   }
 
-  const resposta = await next();
-
-  // Cabeçalhos de segurança
-  resposta.headers.set('Content-Security-Policy', CSP);
-  resposta.headers.set('X-Content-Type-Options', 'nosniff');
-  resposta.headers.set('X-Frame-Options', 'DENY');
-  resposta.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  resposta.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
-  resposta.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
-  if (ehAdmin) {
-    resposta.headers.set('Cache-Control', 'no-store');
-    resposta.headers.set('X-Robots-Tag', 'noindex, nofollow');
-  }
-  return resposta;
+  return protegerResposta(await next(), ehAdmin);
 });

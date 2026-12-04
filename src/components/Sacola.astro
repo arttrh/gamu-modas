@@ -1,6 +1,7 @@
 ---
 import { getLoja } from '../server/config';
 import { env } from '../server/env';
+import { jsonParaScript } from '../server/http';
 import Icone from './Icone.astro';
 
 const loja = await getLoja();
@@ -110,7 +111,7 @@ const quadrado = 'codigo flex h-11 w-11 items-center justify-center rounded-[3px
   </li>
 </template>
 
-<script is:inline type="application/json" id="sacola-config" set:html={JSON.stringify(config)} />
+<script is:inline type="application/json" id="sacola-config" set:html={jsonParaScript(config)} />
 
 <style>
   /* Celular: folha que sobe de baixo. Computador: folha presa à direita. */

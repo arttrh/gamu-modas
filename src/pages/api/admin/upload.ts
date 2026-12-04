@@ -1,14 +1,17 @@
 import type { APIRoute } from 'astro';
-import { json, tratarErro } from '../../../server/http';
+import { json, limitarCorpo, negarSeNaoAdmin, tratarErro } from '../../../server/http';
 import { ErroValidacao } from '../../../server/catalogo';
 import { dentroDoLimite, ipDe } from '../../../server/seguranca';
-import { guardarFoto } from '../../../server/upload';
+import { guardarFoto, MAX_BYTES } from '../../../server/upload';
 
 export const prerender = false;
 
-export const POST: APIRoute = async ({ request, clientAddress }) => {
+export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
+  const negado = negarSeNaoAdmin(locals);
+  if (negado) return negado;
   try {
     if (!(await dentroDoLimite('upload', ipDe(request, clientAddress), 60, 600))) return json({ erro: 'Muitos envios seguidos.' }, 429);
+    limitarCorpo(request, MAX_BYTES + 100_000); // não lê corpo gigante na memória
     const form = await request.formData();
     const arquivo = form.get('foto');
     if (!(arquivo instanceof File)) throw new ErroValidacao('Nenhuma foto enviada.');
