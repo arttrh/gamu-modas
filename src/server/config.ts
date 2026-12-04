@@ -1,4 +1,4 @@
-import { configPadrao, lojaFixa } from '../data/store';
+import { configPadrao, ENDERECO_EXEMPLO, lojaFixa } from '../data/store';
 import { env } from './env';
 import { kv } from './kv';
 import type { ConfigLoja } from './tipos';
@@ -44,7 +44,7 @@ export async function getLoja() {
     ...lojaFixa,
     ...c,
     /** false enquanto o endereço ainda é o de exemplo: aí o site não mostra mapa nem rota */
-    enderecoDefinido: !!c.endereco && c.endereco !== configPadrao.endereco,
+    enderecoDefinido: !!c.endereco && c.endereco !== ENDERECO_EXEMPLO,
     linkInstagram: `https://instagram.com/${c.instagram}`,
     linkWhatsapp: (mensagem?: string) =>
       `https://wa.me/${c.whatsapp}${mensagem ? `?text=${encodeURIComponent(mensagem)}` : ''}`,
