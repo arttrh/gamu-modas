@@ -7,7 +7,7 @@ import Icone from './Icone.astro';
 import Wordmark from './Wordmark.astro';
 
 const loja = await getLoja();
-const { secoes, produtos } = await catalogoPublico();
+const { secoes } = await catalogoPublico();
 const rota = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(loja.endereco)}`;
 const link = 'flex min-h-10 items-center gap-2.5 underline-offset-4 hover:underline';
 ---
@@ -22,8 +22,6 @@ const link = 'flex min-h-10 items-center gap-2.5 underline-offset-4 hover:underl
           <Image src={logo} alt="" width={56} height={56} class="h-14 w-14 rounded-full border-[1.5px] border-tinta" />
           <Wordmark class="text-2xl" />
         </div>
-        <p class="gotico text-[2.3rem] leading-[0.95]">{loja.slogan}.</p>
-        <p class="codigo text-[0.82rem] text-cacau">Catálogo · {produtos.length} peças · {secoes.length} seções</p>
       </div>
 
       <nav class="flex flex-col" aria-label="Seções do catálogo">
@@ -63,12 +61,11 @@ const link = 'flex min-h-10 items-center gap-2.5 underline-offset-4 hover:underl
         <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class={link}>
           <Icone nome="instagram" tamanho={18} /> @{loja.instagram}
         </a>
-        <a href="/#como-comprar" class={link}>Como comprar</a>
       </div>
     </div>
 
     <div class="codigo mt-12 flex flex-col gap-2 border-t-[1.5px] border-tinta pt-5 text-[0.78rem] text-cacau sm:flex-row sm:justify-between">
-      <p>© {new Date().getFullYear()} GAMU Modas · Jeans e moda feminina</p>
+      <p>© {new Date().getFullYear()} GAMU Modas</p>
       <p>Pedidos enviados pelo WhatsApp · <a href="/admin" class="underline-offset-4 hover:underline" rel="nofollow">Área da loja</a></p>
     </div>
   </div>

@@ -41,11 +41,6 @@ const pecasSecao = secaoVitrine
       .sort((a, b) => codigo(a.id).localeCompare(codigo(b.id), 'pt-BR', { numeric: true }))
   : [];
 const tiposJeans = ['Skinny', 'Reto', 'Mom', 'Wide leg', 'Pantalona', 'Flare', 'Bootcut', 'Cargo', 'Balloon'];
-const passos = [
-  { titulo: 'Circule', texto: 'Escolha a peça e o tamanho. Ela fica circulada no catálogo e entra na sua folha de pedido.' },
-  { titulo: 'Confira', texto: 'Ajuste quantidades e veja o total. Sem cadastro, sem cartão no site.' },
-  { titulo: 'Envie', texto: 'O pedido vai pronto pro WhatsApp com código e valores conferidos. Frete, retirada e pagamento a gente combina por lá.' },
-];
 const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
 ---
 
@@ -56,10 +51,10 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
       <!-- 1. Título + seções -->
       <div class="flex flex-col lg:pr-8">
         <h1 id="capa-titulo" class="gotico capa-titulo text-[clamp(4.2rem,20vw,8.6rem)] lg:text-[clamp(5rem,7.2vw,8.4rem)]">
-          Jeans é sempre uma boa ideia.
+          Catálogo
         </h1>
         <p class="mt-5 max-w-[30rem] text-[1.05rem] leading-relaxed text-cacau">
-          O catálogo da GAMU Modas: jeans e moda feminina com estoque real. Circule as peças, monte a folha de pedido e feche com a gente no WhatsApp.
+          Escolha as peças, monte o pedido e finalize pelo WhatsApp.
         </p>
         <div class="mt-7 flex flex-wrap gap-3">
           <BotaoSeta href="/loja">Ver o catálogo</BotaoSeta>
@@ -80,9 +75,6 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
                       {s.letra}
                     </span>
                     <span class="gotico flex-1 text-[1.6rem] leading-none">{s.nome}</span>
-                    <span class="codigo text-[0.8rem] text-cacau">
-                      {s.letra}-01{s.quantidade > 1 && ` a ${s.letra}-${String(s.quantidade).padStart(2, '0')}`}
-                    </span>
                   </a>
                 </li>
               ))
@@ -131,9 +123,6 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
       <section class="lg:order-2 lg:border-l-[1.5px] lg:border-tinta lg:px-8" aria-labelledby="grade-titulo">
         <h2 id="grade-titulo" class="rotulo flex items-center justify-between border-b-[1.5px] border-tinta pb-2">
           Catálogo
-          <span class="codigo text-[0.85rem] tracking-normal normal-case">
-            {produtos.length} {produtos.length === 1 ? 'peça' : 'peças'}
-          </span>
         </h2>
         <ul class="grade-selos grade-catalogo grade-miuda mt-5 [--cols:3] sm:[--cols:4]">
           {
@@ -147,42 +136,11 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
         {
           produtos.length > grade.length && (
             <BotaoSeta href="/loja" variante="claro" cheio class="mt-8">
-              Ver as {produtos.length} peças do catálogo
+              Ver o catálogo completo
             </BotaoSeta>
           )
         }
       </section>
-    </div>
-  </section>
-
-  <!-- COMO COMPRAR: três passos ligados por um traço de caneta (GSAP) -->
-  <section id="como-comprar" class:list={[sec, 'scroll-mt-24 pt-20 lg:pt-28']} aria-labelledby="t-como">
-    <div class="border-y-[1.5px] border-tinta py-8 lg:py-10">
-      <h2 id="t-como" class="titulo-secao">Como comprar</h2>
-      <div class="relative mt-8">
-        <svg
-          class="pointer-events-none absolute top-[1.1rem] left-0 hidden h-6 w-full text-ouro-texto md:block"
-          viewBox="0 0 1000 24"
-          preserveAspectRatio="none"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path d="M30 12C180 4 300 20 480 11S800 3 975 13" pathLength="1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" vector-effect="non-scaling-stroke" data-rota />
-        </svg>
-        <ol class="grid gap-8 md:grid-cols-3 md:gap-10">
-          {
-            passos.map((p, i) => (
-              <li class="relative">
-                <span class="chave relative z-10 h-11 min-w-11 text-[1.9rem]" aria-hidden="true">
-                  {i + 1}
-                </span>
-                <h3 class="gotico mt-4 text-[2.4rem] leading-none">{p.titulo}</h3>
-                <p class="mt-2 max-w-[24rem] leading-relaxed text-cacau">{p.texto}</p>
-              </li>
-            ))
-          }
-        </ol>
-      </div>
     </div>
   </section>
 
@@ -197,9 +155,6 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
           <h2 id="t-secao" class="titulo-secao">
             Seção {secaoVitrine.nome}
           </h2>
-          <p class="codigo ml-auto text-sm">
-            {codigo(pecasSecao[0].id)} a {codigo(pecasSecao[pecasSecao.length - 1].id)}
-          </p>
         </div>
         <div class="grade-catalogo mt-6 [--cols:2] sm:[--cols:3] lg:[--cols:5]">
           {pecasSecao.slice(0, 10).map((p) => (
@@ -331,7 +286,7 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
   desenharFolha();
   window.addEventListener(EVENTO_MUDOU, desenharFolha);
 
-  // Movimento: os selos "imprimem" em blocos; o traço de caneta liga os três passos conforme a rolagem
+  // Movimento: os selos "imprimem" em blocos
   const calmo = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!calmo) {
     gsap.registerPlugin(ScrollTrigger);
@@ -342,14 +297,5 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
       once: true,
       onEnter: (lote) => gsap.to(lote, { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out', stagger: 0.035 }),
     });
-    const rota = document.querySelector<SVGPathElement>('[data-rota]');
-    if (rota) {
-      gsap.set(rota, { strokeDasharray: 1, strokeDashoffset: 1 });
-      gsap.to(rota, {
-        strokeDashoffset: 0,
-        ease: 'none',
-        scrollTrigger: { trigger: '#como-comprar', start: 'top 75%', end: 'center 45%', scrub: 0.6 },
-      });
-    }
   }
 </script>

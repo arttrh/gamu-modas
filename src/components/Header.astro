@@ -6,16 +6,9 @@ import Icone from './Icone.astro';
 import Wordmark from './Wordmark.astro';
 
 const loja = await getLoja();
-const { secoes, produtos, codigo } = await catalogoPublico();
+const { secoes } = await catalogoPublico();
 const atual = Astro.url.pathname.replace(/\/$/, '') || '/';
 const categoriaAtual = Astro.url.searchParams.get('categoria');
-const faixaCodigos = (nome: string) => {
-  const cods = produtos
-    .filter((p) => p.categoria === nome)
-    .map((p) => codigo(p.id))
-    .sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
-  return cods.length > 1 ? `${cods[0]} a ${cods[cods.length - 1]}` : (cods[0] ?? '');
-};
 const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] border-[1.5px] border-tinta transition-colors hover:bg-tinta hover:text-linho';
 ---
 
@@ -48,9 +41,9 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     </nav>
 
     <div class="ml-auto flex shrink-0 items-center gap-2 xl:ml-4">
-      <a href="/loja#busca" class={quadrado} aria-label="Buscar peças">
+      <button type="button" class={quadrado} aria-label="Buscar peças" aria-expanded="false" aria-controls="busca-cabecalho" data-abrir-busca>
         <Icone nome="busca" tamanho={19} />
-      </a>
+      </button>
       <button type="button" class="botao botao-escuro botao-sm relative hidden lg:inline-flex" aria-haspopup="dialog" data-abrir-sacola>
         <span class="sr-only">Abrir minha sacola, <span data-contador-sacola-texto>0 peças</span></span>
         <span aria-hidden="true">Sacola</span>
@@ -66,6 +59,27 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
       </button>
     </div>
   </div>
+  <form action="/loja" method="get" role="search" id="busca-cabecalho" class="busca-cab absolute inset-x-0 top-0 h-[60px] bg-areia sm:h-16 lg:h-[72px]" data-busca-cab>
+    <div class="mx-auto flex h-full max-w-[1400px] items-center gap-3 px-4 sm:px-6 lg:px-10">
+      <label for="cab-busca" class="sr-only">Buscar peças</label>
+      <span class="busca-item shrink-0 text-cacau" style="--d:140ms"><Icone nome="busca" tamanho={20} /></span>
+      <input
+        id="cab-busca"
+        type="search"
+        name="busca"
+        placeholder="Buscar por nome ou código (J-01)"
+        autocomplete="off"
+        enterkeyhint="search"
+        class="busca-item busca-campo min-w-0 flex-1 bg-transparent text-[1.05rem] outline-none placeholder:text-cacau/70 sm:text-[1.2rem]"
+        style="--d:190ms"
+        data-busca-campo
+      />
+      <button type="button" class="busca-item botao-menu shrink-0" style="--d:240ms" data-fechar-busca>
+        <span class="gotico text-[1.2rem] tracking-[0.05em] uppercase">Fechar</span>
+        <Icone nome="fechar" tamanho={16} />
+      </button>
+    </div>
+  </form>
   <div class="h-[3px] bg-rose" aria-hidden="true"></div>
 </header>
 
@@ -100,8 +114,8 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   </ul>
 </nav>
 
-<dialog id="menu" class="menu m-0 h-dvh max-h-none w-full max-w-none bg-areia p-0 text-tinta sm:w-[440px]" aria-label="Menu">
-  <div class="t-panel-slide flex h-full flex-col overflow-y-auto overscroll-contain [--panel-translate-y:24px]" data-painel-menu data-open="false">
+<dialog id="menu" class="menu h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-tinta sm:w-[440px]" aria-label="Menu" data-open="false">
+  <div class="painel-menu flex h-full flex-col overflow-y-auto overscroll-contain bg-areia" data-painel-menu>
     <div class="sticky top-0 z-10 bg-areia px-5">
       <div class="flex h-[60px] items-center justify-between sm:h-16">
         <Wordmark class="text-[1.3rem]" />
@@ -114,48 +128,45 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     </div>
 
     <div class="flex flex-1 flex-col px-5 pt-5 pb-8">
-      <form action="/loja" method="get" role="search" class="relative">
+      <form action="/loja" method="get" role="search" class="rev relative" style="--i:0">
         <label for="menu-busca" class="sr-only">Buscar peças</label>
         <Icone nome="busca" tamanho={18} class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-cacau" />
         <input id="menu-busca" type="search" name="busca" placeholder="Nome ou código (J-01)" autocomplete="off" class="campo pl-10" />
       </form>
 
-      <h2 class="rotulo mt-7 border-b-[1.5px] border-tinta pb-2">Seções</h2>
+      <h2 class="rotulo rev mt-7 border-b-[1.5px] border-tinta pb-2" style="--i:1">Seções</h2>
       <ul class="flex flex-col">
-        <li class="border-b border-dashed border-tinta/30">
+        <li class="rev border-b border-dashed border-tinta/30" style="--i:2">
           <a href="/loja" class="item-menu" data-fechar-menu>
             <span class="chave bg-linho" aria-hidden="true">*</span>
             <span class="gotico flex-1 text-[1.9rem] leading-none">Catálogo completo</span>
-            <span class="codigo text-[0.8rem] text-cacau">{produtos.length}</span>
           </a>
         </li>
         {
-          secoes.map((s) => (
-            <li class="border-b border-dashed border-tinta/30">
+          secoes.map((s, i) => (
+            <li class="rev border-b border-dashed border-tinta/30" style={`--i:${i + 3}`}>
               <a href={`/loja?categoria=${encodeURIComponent(s.nome)}`} class="item-menu" data-fechar-menu>
                 <span class="chave" aria-hidden="true">
                   {s.letra}
                 </span>
                 <span class="gotico flex-1 text-[1.9rem] leading-none">{s.nome}</span>
-                <span class="codigo text-right text-[0.8rem] text-cacau">{faixaCodigos(s.nome)}</span>
               </a>
             </li>
           ))
         }
       </ul>
 
-      <div class="mt-6 grid grid-cols-2 gap-2">
-        <a href="/#como-comprar" class="quadro flex min-h-14 items-center justify-center bg-linho px-3 text-center gotico text-[1.3rem] leading-none" data-fechar-menu>Como comprar</a>
+      <div class="rev mt-6" style={`--i:${secoes.length + 3}`}>
         <a href="/#loja-fisica" class="quadro flex min-h-14 items-center justify-center bg-linho px-3 text-center gotico text-[1.3rem] leading-none" data-fechar-menu>Loja e mapa</a>
       </div>
 
-      <div class="quadro mt-3 bg-linho p-4">
+      <div class="quadro rev mt-3 bg-linho p-4" style={`--i:${secoes.length + 4}`}>
         <p class="rotulo text-cacau">Loja física</p>
         <p class="mt-1 leading-snug">{loja.enderecoDefinido ? loja.endereco : 'Endereço em breve'}</p>
         <p class="text-sm text-cacau">{loja.horario}</p>
       </div>
 
-      <div class="mt-auto flex flex-col gap-3 pt-8">
+      <div class="rev mt-auto flex flex-col gap-3 pt-8" style={`--i:${secoes.length + 5}`}>
         <BotaoSeta href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" cheio icone="whatsapp">Falar com a gente</BotaoSeta>
         <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class="codigo flex min-h-11 items-center justify-center gap-2 text-sm">
           <Icone nome="instagram" tamanho={18} /> @{loja.instagram}
@@ -299,16 +310,92 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   .cabecalho {
     transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   }
+  /* Menu: painel entra pela direita, o fundo escurece e os itens sobem em sequência */
+  #menu {
+    margin: 0 0 0 auto;
+  }
   #menu::backdrop {
+    background: rgb(34 26 24 / 0);
+    backdrop-filter: blur(0);
+    transition:
+      background-color 0.45s ease,
+      backdrop-filter 0.45s ease;
+  }
+  #menu[data-open='true']::backdrop {
     background: rgb(34 26 24 / 0.5);
+    backdrop-filter: blur(3px);
+  }
+  .painel-menu {
+    transform: translateX(100%);
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: -1.5px 0 0 var(--color-tinta);
+  }
+  #menu[data-open='true'] .painel-menu {
+    transform: translateX(0);
+  }
+  #menu[data-open='false'] .painel-menu {
+    transition-duration: 0.32s;
+    transition-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
+  }
+  .rev {
+    opacity: 0;
+    transform: translateY(16px);
+    transition:
+      opacity 0.3s ease,
+      transform 0.3s ease;
+  }
+  #menu[data-open='true'] .rev {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.5s ease calc(180ms + var(--i) * 45ms),
+      transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(180ms + var(--i) * 45ms);
+  }
+
+  /* Busca: a barra do cabeçalho é coberta por um campo que abre a partir da lupa */
+  .busca-cab {
+    clip-path: inset(0 0 0 100%);
+    visibility: hidden;
+    transition:
+      clip-path 0.4s cubic-bezier(0.5, 0, 0.75, 0),
+      visibility 0s linear 0.4s;
+  }
+  .cabecalho[data-busca='aberta'] .busca-cab {
+    clip-path: inset(0 0 0 0);
+    visibility: visible;
+    transition:
+      clip-path 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s;
+  }
+  .busca-item {
+    opacity: 0;
+    transform: translateX(18px);
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+  .cabecalho[data-busca='aberta'] .busca-item {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.4s ease var(--d),
+      transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) var(--d);
+  }
+  .busca-campo::-webkit-search-cancel-button {
+    display: none;
   }
   @media (prefers-reduced-motion: reduce) {
     .cabecalho,
     .secao-nome,
     .item-barra::before,
     .item-menu,
-    .botao-menu-linhas span {
-      transition: none;
+    .botao-menu-linhas span,
+    .busca-cab,
+    .busca-item,
+    .painel-menu,
+    .rev,
+    #menu::backdrop {
+      transition: none !important;
     }
   }
 </style>
@@ -316,19 +403,72 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
 <script>
   import { EVENTO_MUDOU, lerSacola } from '../lib/sacola';
 
-  // Menu (celular): diálogo com "panel reveal" do transitions.dev
+  // Menu: painel que entra pela direita; fecha animando antes de soltar o diálogo
   const menu = document.getElementById('menu') as HTMLDialogElement;
   const painel = menu.querySelector<HTMLElement>('[data-painel-menu]')!;
-  document.querySelectorAll('[data-abrir-menu]').forEach((b) =>
-    b.addEventListener('click', () => {
-      menu.showModal();
-      requestAnimationFrame(() => (painel.dataset.open = 'true'));
-    }),
-  );
-  menu.addEventListener('close', () => (painel.dataset.open = 'false'));
-  menu.querySelectorAll('[data-fechar-menu]').forEach((b) => b.addEventListener('click', () => menu.close()));
+  const calmoMenu = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let fechando = false;
+  function abrirMenu() {
+    fechando = false;
+    menu.dataset.open = 'false';
+    menu.showModal();
+    void painel.offsetWidth;
+    requestAnimationFrame(() => (menu.dataset.open = 'true'));
+  }
+  function fecharMenu() {
+    if (!menu.open || fechando) return;
+    fechando = true;
+    menu.dataset.open = 'false';
+    if (calmoMenu.matches) return menu.close();
+    let feito = false;
+    const fim = () => {
+      if (feito) return;
+      feito = true;
+      menu.close();
+    };
+    painel.addEventListener('transitionend', (e) => e.target === painel && fim(), { once: true });
+    setTimeout(fim, 450);
+  }
+  document.querySelectorAll('[data-abrir-menu]').forEach((b) => b.addEventListener('click', abrirMenu));
+  menu.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    fecharMenu();
+  });
+  menu.addEventListener('close', () => {
+    fechando = false;
+    menu.dataset.open = 'false';
+  });
+  menu.querySelectorAll('[data-fechar-menu]').forEach((b) => b.addEventListener('click', fecharMenu));
   menu.addEventListener('click', (e) => {
-    if (e.target === menu) menu.close();
+    if (e.target === menu) fecharMenu();
+  });
+
+  // Busca no cabeçalho: abre a partir da lupa, Esc ou "Fechar" recolhe
+  const cab0 = document.querySelector<HTMLElement>('[data-cabecalho]')!;
+  const formBusca = cab0.querySelector<HTMLFormElement>('[data-busca-cab]')!;
+  const campoBusca = cab0.querySelector<HTMLInputElement>('[data-busca-campo]')!;
+  const lupa = cab0.querySelector<HTMLElement>('[data-abrir-busca]')!;
+  function abrirBusca() {
+    cab0.dataset.escondido = 'false';
+    cab0.dataset.busca = 'aberta';
+    lupa.setAttribute('aria-expanded', 'true');
+    void formBusca.offsetWidth;
+    campoBusca.focus({ preventScroll: true });
+  }
+  function fecharBusca() {
+    if (cab0.dataset.busca !== 'aberta') return;
+    cab0.dataset.busca = 'fechada';
+    lupa.setAttribute('aria-expanded', 'false');
+    campoBusca.blur();
+    lupa.focus({ preventScroll: true });
+  }
+  lupa.addEventListener('click', () => (cab0.dataset.busca === 'aberta' ? fecharBusca() : abrirBusca()));
+  cab0.querySelector('[data-fechar-busca]')!.addEventListener('click', fecharBusca);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !document.querySelector('dialog[open]')) fecharBusca();
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (cab0.dataset.busca === 'aberta' && !cab0.contains(e.target as Node)) fecharBusca();
   });
 
   // Cabeçalho some ao descer, volta ao subir
@@ -338,7 +478,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     'scroll',
     () => {
       const y = window.scrollY;
-      if (Math.abs(y - ultimoY) > 6) cab.dataset.escondido = String(y > ultimoY && y > 240 && !document.querySelector('dialog[open]'));
+      if (Math.abs(y - ultimoY) > 6) cab.dataset.escondido = String(y > ultimoY && y > 240 && !document.querySelector('dialog[open]') && cab.dataset.busca !== 'aberta');
       ultimoY = y;
     },
     { passive: true },
