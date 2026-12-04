@@ -9,7 +9,7 @@ const loja = await getLoja();
 const { secoes } = await catalogoPublico();
 const atual = Astro.url.pathname.replace(/\/$/, '') || '/';
 const categoriaAtual = Astro.url.searchParams.get('categoria');
-const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] border-[1.5px] border-tinta transition-colors hover:bg-tinta hover:text-linho';
+const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] border-[1.5px] border-tinta bg-linho';
 ---
 
 <p class="codigo truncate bg-tinta px-4 py-1.5 text-center text-[0.7rem] font-medium tracking-[0.04em] text-linho uppercase sm:text-[0.72rem]">{loja.faixa}</p>
@@ -31,12 +31,12 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
             <span class="chave h-7 min-w-7 text-[1.25rem] transition-colors group-hover:bg-tinta group-hover:text-linho group-aria-[current=page]:bg-tinta group-aria-[current=page]:text-linho" aria-hidden="true">
               {s.letra}
             </span>
-            <span class="secao-nome gotico text-[1.3rem] tracking-[0.03em]">{s.nome}</span>
+            <span class="gotico text-[1.3rem] tracking-[0.03em]" data-roll>{s.nome}</span>
           </a>
         ))
       }
       <a href="/#loja-fisica" class="secao-link gotico flex h-11 items-center px-2 text-[1.3rem] tracking-[0.03em] whitespace-nowrap">
-        <span class="secao-nome">Loja física</span>
+        <span data-roll>Loja física</span>
       </a>
     </nav>
 
@@ -139,7 +139,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
         <li class="rev border-b border-dashed border-tinta/30" style="--i:2">
           <a href="/loja" class="item-menu" data-fechar-menu>
             <span class="chave bg-linho" aria-hidden="true">*</span>
-            <span class="gotico flex-1 text-[1.9rem] leading-none">Catálogo completo</span>
+            <span class="gotico flex-1 text-[1.9rem] leading-none" data-roll>Catálogo completo</span>
           </a>
         </li>
         {
@@ -149,7 +149,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
                 <span class="chave" aria-hidden="true">
                   {s.letra}
                 </span>
-                <span class="gotico flex-1 text-[1.9rem] leading-none">{s.nome}</span>
+                <span class="gotico flex-1 text-[1.9rem] leading-none" data-roll>{s.nome}</span>
               </a>
             </li>
           ))
@@ -162,13 +162,13 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
 
       <div class="quadro rev mt-3 bg-linho p-4" style={`--i:${secoes.length + 4}`}>
         <p class="rotulo text-cacau">Loja física</p>
-        <p class="mt-1 leading-snug">{loja.enderecoDefinido ? loja.endereco : 'Endereço em breve'}</p>
+        <p class="mt-1 leading-snug">{loja.enderecoDefinido ? <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(loja.endereco)}`} target="_blank" rel="noreferrer" class="link-fio">{loja.endereco}</a> : 'Endereço em breve'}</p>
         <p class="text-sm text-cacau">{loja.horario}</p>
       </div>
 
       <div class="rev mt-auto flex flex-col gap-3 pt-8" style={`--i:${secoes.length + 5}`}>
         <BotaoSeta href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" cheio icone="whatsapp">Falar com a gente</BotaoSeta>
-        <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class="codigo flex min-h-11 items-center justify-center gap-2 text-sm">
+        <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class="codigo flex min-h-11 items-center justify-center gap-2 text-sm" data-roll>
           <Icone nome="instagram" tamanho={18} /> @{loja.instagram}
         </a>
       </div>
@@ -187,13 +187,6 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     border-radius: 3px;
     background: var(--color-linho);
     padding: 0 0.85rem;
-    transition:
-      background-color 0.2s,
-      color 0.2s;
-  }
-  .botao-menu:hover {
-    background: var(--color-tinta);
-    color: var(--color-linho);
   }
   .botao-menu-linhas {
     display: flex;
@@ -302,6 +295,14 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   .item-menu:hover {
     padding-left: 0.35rem;
   }
+  @media (hover: hover) {
+    #menu ul:hover > li:not(:hover) {
+      opacity: 0.4;
+    }
+    #menu ul > li {
+      transition: opacity 0.3s;
+    }
+  }
 
   .cabecalho[data-escondido='true'] {
     transform: translateY(-100%);
@@ -318,42 +319,10 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     background: rgb(34 26 24 / 0.5);
   }
   #menu[data-estado='abrindo']::backdrop {
-    animation: fundo-entra 0.35s ease-out both;
+    animation: fundo-entra 0.4s ease-out both;
   }
   #menu[data-estado='fechando']::backdrop {
-    animation: fundo-sai 0.28s ease-in both;
-  }
-  .painel-menu {
-    box-shadow: -1.5px 0 0 var(--color-tinta);
-    will-change: transform;
-  }
-  #menu[data-estado='abrindo'] .painel-menu {
-    animation: painel-entra 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  #menu[data-estado='fechando'] .painel-menu {
-    animation: painel-sai 0.28s cubic-bezier(0.5, 0, 0.75, 0) both;
-  }
-  .rev {
-    opacity: 0;
-  }
-  #menu[data-estado='abrindo'] .rev,
-  #menu[data-estado='aberto'] .rev {
-    opacity: 1;
-  }
-  #menu[data-estado='abrindo'] .rev {
-    animation: item-sobe 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(140ms + var(--i) * 35ms);
-  }
-  #menu[data-estado='fechando'] .rev {
-    opacity: 1;
-  }
-  @keyframes painel-entra {
-    from { transform: translate3d(100%, 0, 0); }
-    to { transform: translate3d(0, 0, 0); }
-  }
-  @keyframes painel-sai {
-    from { transform: translate3d(0, 0, 0); }
-    to { transform: translate3d(100%, 0, 0); }
+    animation: fundo-sai 0.3s ease-in both;
   }
   @keyframes fundo-entra {
     from { opacity: 0; }
@@ -363,9 +332,9 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     from { opacity: 1; }
     to { opacity: 0; }
   }
-  @keyframes item-sobe {
-    from { opacity: 0; transform: translate3d(0, 14px, 0); }
-    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  .painel-menu {
+    box-shadow: -1.5px 0 0 var(--color-tinta);
+    will-change: transform;
   }
 
   /* Busca: a camada cobre a barra do cabeçalho e entra deslizando da lupa */
@@ -413,27 +382,40 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
 </style>
 
 <script>
+  import { gsap } from 'gsap';
   import { EVENTO_MUDOU, lerSacola } from '../lib/sacola';
 
   // Menu: painel que entra pela direita; ao fechar anima a saída antes de soltar o diálogo
   const menu = document.getElementById('menu') as HTMLDialogElement;
   const painel = menu.querySelector<HTMLElement>('[data-painel-menu]')!;
   const calmoMenu = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const itens = [...painel.querySelectorAll<HTMLElement>('.rev')];
   let tempoMenu = 0;
+  let linhaMenu: gsap.core.Timeline | null = null;
   function abrirMenu() {
     clearTimeout(tempoMenu);
+    linhaMenu?.kill();
     menu.dataset.estado = 'abrindo';
     menu.showModal();
-    tempoMenu = window.setTimeout(() => {
-      if (menu.dataset.estado === 'abrindo') menu.dataset.estado = 'aberto';
-    }, 900);
+    if (calmoMenu.matches) {
+      menu.dataset.estado = 'aberto';
+      return;
+    }
+    // Painel entra pela direita; os itens sobem em cascata (mesma curva do sistema de movimento)
+    linhaMenu = gsap
+      .timeline({ onComplete: () => { if (menu.dataset.estado === 'abrindo') menu.dataset.estado = 'aberto'; gsap.set(itens, { clearProps: 'opacity,visibility,transform' }); } })
+      .fromTo(painel, { xPercent: 100 }, { xPercent: 0, duration: 0.65, ease: 'expo.out' })
+      .fromTo(itens, { autoAlpha: 0, y: 26 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'expo.out', stagger: 0.05 }, 0.12);
   }
   function fecharMenu() {
     if (!menu.open || menu.dataset.estado === 'fechando') return;
     clearTimeout(tempoMenu);
     if (calmoMenu.matches) return menu.close();
     menu.dataset.estado = 'fechando';
-    tempoMenu = window.setTimeout(() => menu.close(), 280);
+    linhaMenu?.kill();
+    linhaMenu = gsap
+      .timeline({ onComplete: () => menu.close() })
+      .to(painel, { xPercent: 100, duration: 0.4, ease: 'power3.in' });
   }
   document.querySelectorAll('[data-abrir-menu]').forEach((b) => b.addEventListener('click', abrirMenu));
   menu.addEventListener('cancel', (e) => {
@@ -444,6 +426,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     clearTimeout(tempoMenu);
     menu.dataset.estado = 'fechado';
     painel.scrollTop = 0;
+    gsap.set([painel, ...itens], { clearProps: 'all' });
   });
   menu.querySelectorAll('[data-fechar-menu]').forEach((b) => b.addEventListener('click', fecharMenu));
   menu.addEventListener('click', (e) => {

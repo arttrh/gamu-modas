@@ -1,6 +1,7 @@
 ---
 import { getImage } from 'astro:assets';
 import logo from '../assets/logo.jpg';
+import Flutuantes from '../components/Flutuantes.astro';
 import Header from '../components/Header.astro';
 import Rodape from '../components/Rodape.astro';
 import Sacola from '../components/Sacola.astro';
@@ -64,5 +65,10 @@ const canonica = new URL(Astro.url.pathname, base).href;
     </main>
     <Rodape />
     <Sacola />
+    <Flutuantes />
+    <script>
+      import { iniciarMovimento } from '../lib/movimento';
+      iniciarMovimento();
+    </script>
   </body>
 </html>

@@ -162,9 +162,6 @@
       0 0 0 2.5px var(--color-areia),
       0 0 0 4px var(--color-tinta);
   }
-  .botao:active:not(:disabled) {
-    transform: translateY(1px);
-  }
   .botao:disabled {
     cursor: not-allowed;
     opacity: 0.5;
@@ -505,6 +502,217 @@
   .selo-img-2,
   .selo-ir,
   .selo-ir > svg {
+    transition: none;
+  }
+}
+
+
+/* ---------- Sistema de movimento (ver src/lib/movimento.ts) ---------- */
+.mov-caixa {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+[data-mov-pronto] {
+  isolation: isolate;
+}
+.mov-disco {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 9999px;
+  transform: scale(0);
+  will-change: transform;
+}
+[data-mov='claro'] .mov-disco {
+  background: var(--color-tinta);
+}
+[data-mov='escuro'] .mov-disco {
+  background: var(--color-linho);
+}
+[data-mov='claro'].mov-ligado {
+  color: var(--color-linho);
+}
+[data-mov='escuro'].mov-ligado {
+  color: var(--color-tinta);
+}
+[data-mov-pronto] {
+  transition: color 0.25s;
+}
+
+/* link-roll: o texto sobe e uma cópia entra por baixo, letra a letra */
+.roll {
+  display: inline-flex;
+  height: 1.25em;
+  overflow: hidden;
+  line-height: 1.25;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+.roll-c {
+  display: inline-block;
+  text-shadow: 0 1.25em currentColor;
+  transition: transform 0.5s cubic-bezier(0.625, 0.05, 0, 1) var(--d, 0s);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-roll]:hover .roll-c,
+  [data-roll]:focus-visible .roll-c {
+    transform: translateY(-1.25em);
+  }
+}
+
+/* link com fio: sublinhado que cresce + seta que entra */
+.link-fio {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1.5px;
+  padding-bottom: 2px;
+  transition: background-size 0.45s cubic-bezier(0.625, 0.05, 0, 1);
+}
+.link-fio:hover,
+.link-fio:focus-visible {
+  background-size: 100% 1.5px;
+}
+
+/* cortina de "voltar ao início" */
+.cortina {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-tinta);
+  color: var(--color-linho);
+  will-change: transform;
+}
+.cortina-marca {
+  font-size: clamp(2.4rem, 9vw, 5rem);
+  line-height: 1;
+  white-space: nowrap;
+}
+.cortina-marca b {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.cortina-marca i {
+  font-family: var(--font-jost);
+  font-style: normal;
+  font-weight: 300;
+  letter-spacing: 0.18em;
+}
+
+/* botões flutuantes */
+.flutuante {
+  position: fixed;
+  z-index: 45;
+  display: flex;
+  height: 3.4rem;
+  width: 3.4rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+}
+.flutuante-wa {
+  right: 1rem;
+  bottom: calc(3.6rem + env(safe-area-inset-bottom) + 0.9rem);
+  background: #25d366;
+  color: #fff;
+  border: 1.5px solid var(--color-tinta);
+  box-shadow: 0 6px 18px rgb(34 26 24 / 0.22);
+  opacity: 0;
+}
+.flutuante-wa::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  border: 1.5px solid #25d366;
+  animation: wa-pulso 2.6s ease-out infinite;
+  pointer-events: none;
+}
+.flutuante-topo {
+  left: 1rem;
+  bottom: calc(3.6rem + env(safe-area-inset-bottom) + 0.9rem);
+  height: 3rem;
+  width: 3rem;
+  border-radius: 3px;
+  border: 1.5px solid var(--color-tinta);
+  background: var(--color-linho);
+  color: var(--color-tinta);
+}
+@keyframes wa-pulso {
+  0% { transform: scale(1); opacity: 0.7; }
+  70%, 100% { transform: scale(1.55); opacity: 0; }
+}
+@media (min-width: 1024px) {
+  .flutuante-wa {
+    right: 1.75rem;
+    bottom: 1.75rem;
+    height: 3.75rem;
+    width: 3.75rem;
+  }
+  .flutuante-topo {
+    left: 1.75rem;
+    bottom: 1.75rem;
+  }
+}
+.flutuante-wa svg {
+  height: 1.7rem;
+  width: 1.7rem;
+}
+
+/* wordmark gigante do rodapé */
+.fw {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  padding-top: 0.12em;
+  font-size: clamp(2.2rem, 12.4vw, 13rem);
+  line-height: 0.95;
+  white-space: nowrap;
+  border-bottom: 1.5px solid var(--color-tinta);
+}
+.fw-grupo {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.18em;
+}
+.fw-palavra {
+  display: inline-flex;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+.fw-letra {
+  display: inline-block;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.3s;
+}
+.fw-gamu {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.fw-modas {
+  font-family: var(--font-jost);
+  font-weight: 300;
+  letter-spacing: 0.1em;
+}
+@media (hover: hover) and (pointer: fine) {
+  .fw-letra:hover {
+    color: var(--color-rose);
+    transform: translateY(-5%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flutuante-wa::before {
+    animation: none;
+  }
+  .roll-c,
+  .link-fio,
+  .fw-letra {
     transition: none;
   }
 }

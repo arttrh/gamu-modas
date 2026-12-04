@@ -9,11 +9,11 @@ import Wordmark from './Wordmark.astro';
 const loja = await getLoja();
 const { secoes } = await catalogoPublico();
 const rota = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(loja.endereco)}`;
-const link = 'flex min-h-10 items-center gap-2.5 underline-offset-4 hover:underline';
+const link = 'flex min-h-10 items-center gap-2.5';
 ---
 
 <!-- Contracapa do catálogo -->
-<footer class="mt-8 border-t-[1.5px] border-tinta bg-linho pb-6">
+<footer class="mt-8 border-t-[1.5px] border-tinta bg-linho pb-20 lg:pb-24">
   <div class="h-[3px] bg-rose" aria-hidden="true"></div>
   <div class="mx-auto max-w-[1400px] px-4 pt-12 sm:px-6 lg:px-10 lg:pt-16">
     <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr] lg:gap-8">
@@ -26,10 +26,10 @@ const link = 'flex min-h-10 items-center gap-2.5 underline-offset-4 hover:underl
 
       <nav class="flex flex-col" aria-label="Seções do catálogo">
         <p class="rotulo mb-2">Seções</p>
-        <a href="/loja" class={link}>Catálogo completo</a>
+        <a href="/loja" class={link} data-roll>Catálogo completo</a>
         {
           secoes.map((s) => (
-            <a href={`/loja?categoria=${encodeURIComponent(s.nome)}`} class={link}>
+            <a href={`/loja?categoria=${encodeURIComponent(s.nome)}`} class={link} data-roll>
               <span class="chave h-6 min-w-6 text-[1.05rem]" aria-hidden="true">
                 {s.letra}
               </span>
@@ -41,32 +41,39 @@ const link = 'flex min-h-10 items-center gap-2.5 underline-offset-4 hover:underl
 
       <div class="flex flex-col">
         <p class="rotulo mb-2">Loja física</p>
-        {loja.enderecoDefinido ? <address class="leading-relaxed not-italic">{loja.endereco}</address> : <p class="leading-relaxed">Endereço em breve</p>}
+        {loja.enderecoDefinido ? <address class="leading-relaxed not-italic"><a href={rota} target="_blank" rel="noreferrer" class="link-fio">{loja.endereco}</a></address> : <p class="leading-relaxed">Endereço em breve</p>}
         <p class="mt-1 text-cacau">{loja.horario}</p>
         {
           loja.enderecoDefinido && (
-            <a href={rota} target="_blank" rel="noreferrer" class:list={[link, 'mt-2']}>
+            <a href={rota} target="_blank" rel="noreferrer" class:list={[link, 'mt-2']} data-roll>
               <Icone nome="seta" tamanho={16} /> Como chegar
             </a>
           )
         }
-        <a href="/#loja-fisica" class={link}>Ver no mapa</a>
+        <a href="/#loja-fisica" class={link} data-roll>Ver no mapa</a>
       </div>
 
       <div class="flex flex-col">
         <p class="rotulo mb-2">Fale com a gente</p>
-        <a href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" class={link}>
+        <a href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" class={link} data-roll>
           <Icone nome="whatsapp" tamanho={18} /> WhatsApp
         </a>
-        <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class={link}>
+        <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class={link} data-roll>
           <Icone nome="instagram" tamanho={18} /> @{loja.instagram}
         </a>
       </div>
     </div>
 
-    <div class="codigo mt-12 flex flex-col gap-2 border-t-[1.5px] border-tinta pt-5 text-[0.78rem] text-cacau sm:flex-row sm:justify-between">
+    <div class="fw mt-12" data-marca-rodape aria-label="GAMU Modas" role="img">
+      <span class="fw-grupo" aria-hidden="true">
+        <span class="fw-palavra fw-gamu">{[...'GAMU'].map((c) => <span class="fw-letra">{c}</span>)}</span>
+        <span class="fw-palavra fw-modas">{[...'MODAS'].map((c) => <span class="fw-letra">{c}</span>)}</span>
+      </span>
+    </div>
+
+    <div class="codigo mt-5 flex flex-col gap-2 pt-5 text-[0.78rem] text-cacau sm:flex-row sm:justify-between">
       <p>© {new Date().getFullYear()} GAMU Modas</p>
-      <p>Pedidos enviados pelo WhatsApp · <a href="/admin" class="underline-offset-4 hover:underline" rel="nofollow">Área da loja</a></p>
+      <p>Pedidos enviados pelo WhatsApp · <a href="/admin" class="link-fio" rel="nofollow">Área da loja</a></p>
     </div>
   </div>
 </footer>
