@@ -1,0 +1,26 @@
+---
+/** Barra da senha de preços + caixa para digitar a senha. Mostrada nas telas que mexem em dinheiro. */
+---
+
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-[1.5px] border-tinta bg-linho px-4 py-3 data-[estado=liberado]:bg-ouro-claro/40" data-precos-barra data-estado="bloqueado">
+  <p class="codigo min-w-0 flex-1 text-sm" data-precos-texto>Verificando preços…</p>
+  <button type="button" class="botao botao-claro botao-sm shrink-0" data-precos-acao>Desbloquear preços</button>
+</div>
+
+<dialog id="dialogo-precos" class="m-auto w-[min(92vw,420px)] border-[1.5px] border-tinta bg-linho p-0 text-tinta backdrop:bg-tinta/40">
+  <form class="flex flex-col gap-5 p-6">
+    <div>
+      <h2 class="gotico text-[2.4rem] leading-none">Senha de preços</h2>
+      <p class="mt-2 text-sm text-cacau">Essa senha é separada da senha do painel. Ela libera mudanças de preço, promoção e cupom por 15 minutos.</p>
+    </div>
+    <label class="flex flex-col gap-2">
+      <span class="codigo text-xs tracking-[0.08em] uppercase text-cacau">Senha de preços</span>
+      <input class="campo" type="password" name="senha" autocomplete="off" required />
+    </label>
+    <p class="hidden text-sm font-semibold text-[#9c1426]" role="alert" data-precos-erro></p>
+    <div class="flex justify-end gap-2">
+      <button type="button" class="botao botao-claro botao-sm" data-precos-cancelar>Cancelar</button>
+      <button type="submit" class="botao botao-escuro botao-sm">Liberar</button>
+    </div>
+  </form>
+</dialog>

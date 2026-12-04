@@ -1,0 +1,205 @@
+---
+import BarraPrecos from '../../components/admin/BarraPrecos.astro';
+import Titulo from '../../components/admin/Titulo.astro';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { formatarPreco } from '../../lib/formato';
+import { listarCupons } from '../../server/cupons';
+
+export const prerender = false;
+
+const cupons = (await listarCupons()).sort((a, b) => b.criadoEm.localeCompare(a.criadoEm));
+const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+const situacao = (c: (typeof cupons)[number]) => {
+  if (!c.ativo) return { texto: 'Desligado', tom: 'neutro' };
+  if (c.validade && hoje > c.validade) return { texto: 'Vencido', tom: 'erro' };
+  if (c.limite !== null && c.usos >= c.limite) return { texto: 'Esgotado', tom: 'erro' };
+  return { texto: 'Valendo', tom: 'ok' };
+};
+const valorDoCupom = (c: (typeof cupons)[number]) => (c.tipo === 'percentual' ? `${c.valor}%` : formatarPreco(c.valor));
+---
+
+<AdminLayout titulo="Cupons" ativo="cupons">
+  <Titulo titulo="Cupons" sub="Desconto que a cliente digita na sacola. Criar ou mudar cupom exige a senha de preços." />
+
+  <BarraPrecos />
+
+  <div class="grid gap-4 lg:grid-cols-[1fr_1.1fr]">
+    <section class="cartao flex flex-col gap-4 self-start" data-form-bloco>
+      <div class="flex items-baseline justify-between gap-2">
+        <h2 class="rotulo" data-form-titulo>Novo cupom</h2>
+        <button type="button" class="codigo text-sm underline hidden" data-cancelar-edicao>cancelar edição</button>
+      </div>
+      <form class="flex flex-col gap-4" data-cupom-form novalidate>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label>
+            <span class="rotulo-campo">Código</span>
+            <input class="campo codigo uppercase" name="codigo" maxlength="20" placeholder="VERAO10" required disabled />
+          </label>
+          <label>
+            <span class="rotulo-campo">Tipo</span>
+            <select class="campo" name="tipo" disabled>
+              <option value="percentual">Porcentagem (%)</option>
+              <option value="valor">Valor fixo (R$)</option>
+            </select>
+          </label>
+          <label>
+            <span class="rotulo-campo">Desconto</span>
+            <input class="campo codigo" name="valor" inputmode="decimal" placeholder="10" required disabled />
+          </label>
+          <label>
+            <span class="rotulo-campo">Compra mínima (R$)</span>
+            <input class="campo codigo" name="minimo" inputmode="decimal" placeholder="Sem mínimo" disabled />
+          </label>
+          <label>
+            <span class="rotulo-campo">Válido até</span>
+            <input class="campo codigo" name="validade" type="date" disabled />
+          </label>
+          <label>
+            <span class="rotulo-campo">Limite de usos</span>
+            <input class="campo codigo" name="limite" inputmode="numeric" placeholder="Sem limite" disabled />
+          </label>
+        </div>
+        <label>
+          <span class="rotulo-campo">Observação (só para você)</span>
+          <input class="campo" name="descricao" maxlength="80" placeholder="Ex.: campanha do Dia das Mães" disabled />
+        </label>
+        <label class="flex min-h-11 items-center gap-3"><input type="checkbox" name="ativo" class="h-5 w-5 accent-[#221a18]" disabled checked /> Cupom valendo</label>
+        <p class="codigo min-h-5 text-sm text-[#9c1426]" data-cupom-erro role="alert"></p>
+        <button type="submit" class="botao botao-escuro self-start" data-salvar-cupom disabled>Salvar cupom</button>
+      </form>
+    </section>
+
+    <section class="cartao">
+      <h2 class="rotulo">Cupons cadastrados</h2>
+      {
+        cupons.length === 0 ? (
+          <p class="codigo mt-4 text-sm text-cacau">Nenhum cupom ainda. Crie o primeiro ao lado.</p>
+        ) : (
+          <ul class="mt-4" data-lista>
+            {cupons.map((c) => {
+              const s = situacao(c);
+              return (
+                <li class="linha-admin flex flex-wrap items-center justify-between gap-3 py-3" data-cupom={c.codigo}>
+                  <div class="min-w-0">
+                    <p class="codigo text-base font-semibold">{c.codigo}</p>
+                    <p class="codigo text-sm text-cacau">
+                      {valorDoCupom(c)} off
+                      {c.minimo > 0 && ` · a partir de ${formatarPreco(c.minimo)}`}
+                      {c.validade && ` · até ${c.validade.split('-').reverse().join('/')}`}
+                    </p>
+                    <p class="codigo text-xs text-cacau">
+                      usado {c.usos}x{c.limite !== null ? ` de ${c.limite}` : ''}
+                      {c.descricao && ` · ${c.descricao}`}
+                    </p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class:list={['codigo border px-2 py-0.5 text-[0.7rem]', s.tom === 'ok' && 'border-[#1f7a3a] text-[#1f7a3a]', s.tom === 'erro' && 'border-[#9c1426] text-[#9c1426]', s.tom === 'neutro' && 'border-cacau text-cacau']}>
+                      {s.texto}
+                    </span>
+                    <button type="button" class="botao botao-claro botao-sm !min-h-9 !px-3 !text-base" data-editar={c.codigo} data-json={JSON.stringify(c)}>Editar</button>
+                    <button type="button" class="botao botao-claro botao-sm !min-h-9 !px-3 !text-base text-[#9c1426]" data-apagar={c.codigo}>Apagar</button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )
+      }
+    </section>
+  </div>
+</AdminLayout>
+
+<script>
+  import { api, aviso, iniciarPrecos } from '../../lib/admin';
+
+  const precos = iniciarPrecos();
+  const form = document.querySelector<HTMLFormElement>('[data-cupom-form]')!;
+  const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement & HTMLSelectElement;
+  const erro = document.querySelector<HTMLElement>('[data-cupom-erro]')!;
+  const botaoSalvar = document.querySelector<HTMLButtonElement>('[data-salvar-cupom]')!;
+  const titulo = document.querySelector<HTMLElement>('[data-form-titulo]')!;
+  const cancelar = document.querySelector<HTMLButtonElement>('[data-cancelar-edicao]')!;
+  let editando: string | null = null;
+
+  const CAMPOS = ['codigo', 'tipo', 'valor', 'minimo', 'validade', 'limite', 'descricao', 'ativo'];
+  let liberado = false;
+  window.addEventListener('precos', (e) => {
+    liberado = (e as CustomEvent<{ liberado: boolean }>).detail.liberado;
+    CAMPOS.forEach((n) => (campo(n).disabled = !liberado));
+    botaoSalvar.disabled = !liberado;
+  });
+
+  function preencher(c?: any) {
+    form.reset();
+    editando = c?.codigo ?? null;
+    if (c) {
+      campo('codigo').value = c.codigo;
+      campo('tipo').value = c.tipo;
+      campo('valor').value = String(c.valor).replace('.', ',');
+      campo('minimo').value = c.minimo ? String(c.minimo).replace('.', ',') : '';
+      campo('validade').value = c.validade ?? '';
+      campo('limite').value = c.limite ?? '';
+      campo('descricao').value = c.descricao ?? '';
+      campo('ativo').checked = c.ativo;
+    }
+    titulo.textContent = c ? `Editando ${c.codigo}` : 'Novo cupom';
+    cancelar.classList.toggle('hidden', !c);
+    erro.textContent = '';
+    campo('codigo').focus();
+  }
+  cancelar.addEventListener('click', () => preencher());
+
+  document.querySelectorAll<HTMLButtonElement>('[data-editar]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      preencher(JSON.parse(b.dataset.json!));
+      if (!liberado) await precos.pedir();
+      document.querySelector('[data-form-bloco]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }),
+  );
+
+  async function salvar(tentar = true): Promise<void> {
+    const corpo = Object.fromEntries(new FormData(form));
+    const dados = {
+      codigo: String(corpo.codigo ?? ''),
+      tipo: String(corpo.tipo ?? 'percentual'),
+      valor: String(corpo.valor ?? '').replace(',', '.'),
+      minimo: String(corpo.minimo ?? '').replace(',', '.'),
+      validade: String(corpo.validade ?? ''),
+      limite: String(corpo.limite ?? ''),
+      descricao: String(corpo.descricao ?? ''),
+      ativo: campo('ativo').checked,
+      original: editando ?? undefined,
+    };
+    try {
+      await api('POST', '/api/admin/cupons', dados);
+      aviso('Cupom salvo!');
+      setTimeout(() => location.reload(), 500);
+    } catch (err) {
+      if ((err as Error & { codigo?: string }).codigo === 'precos-bloqueados' && tentar && (await precos.pedir())) return salvar(false);
+      erro.textContent = (err as Error).message;
+      aviso((err as Error).message, 'erro');
+    }
+  }
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    botaoSalvar.disabled = true;
+    salvar().finally(() => (botaoSalvar.disabled = !liberado));
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-apagar]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      const codigo = b.dataset.apagar!;
+      if (!confirm(`Apagar o cupom ${codigo}? Quem já usou não perde o desconto do pedido.`)) return;
+      const tentar = async (): Promise<void> => {
+        try {
+          await api('DELETE', '/api/admin/cupons', { codigo });
+          location.reload();
+        } catch (err) {
+          if ((err as Error & { codigo?: string }).codigo === 'precos-bloqueados' && (await precos.pedir())) return tentar();
+          aviso((err as Error).message, 'erro');
+        }
+      };
+      await tentar();
+    }),
+  );
+</script>

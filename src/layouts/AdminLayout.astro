@@ -3,11 +3,11 @@ import '../styles/global.css';
 import Icone from '../components/Icone.astro';
 import Wordmark from '../components/Wordmark.astro';
 import { bancoGravavel } from '../server/kv';
-import { senhaPadraoDev } from '../server/seguranca';
+import { senhaPadraoDev, senhaPadraoPrecosDev } from '../server/seguranca';
 
 interface Props {
   titulo: string;
-  ativo?: 'inicio' | 'planilha' | 'produtos' | 'pedidos' | 'config';
+  ativo?: 'inicio' | 'planilha' | 'produtos' | 'cupons' | 'pedidos' | 'historico' | 'config';
   semMenu?: boolean;
 }
 const { titulo, ativo, semMenu = false } = Astro.props;
@@ -16,7 +16,9 @@ const nav = [
   { id: 'inicio', href: '/admin', texto: 'Resumo' },
   { id: 'planilha', href: '/admin/planilha', texto: 'Planilhas' },
   { id: 'produtos', href: '/admin/produtos', texto: 'Produtos' },
+  { id: 'cupons', href: '/admin/cupons', texto: 'Cupons' },
   { id: 'pedidos', href: '/admin/pedidos', texto: 'Pedidos' },
+  { id: 'historico', href: '/admin/historico', texto: 'Histórico' },
   { id: 'config', href: '/admin/config', texto: 'Loja' },
 ];
 ---
@@ -27,35 +29,37 @@ const nav = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#f1e8e3" />
     <title>{titulo} · Painel GAMU</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@400..700&family=Geist:wght@400;500;600&family=Jost:wght@300&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@500;600&family=Jost:wght@300&family=League+Gothic&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="min-h-dvh bg-areia/60">
+  <body class="min-h-dvh bg-areia text-tinta antialiased">
     {
       !semMenu && (
-        <header class="sticky top-0 z-40 border-b border-linha bg-linho/90 backdrop-blur-md">
-          <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 pt-3 pb-2 sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0">
-            <a href="/admin" class="text-xl" aria-label="Painel GAMU"><Wordmark /></a>
+        <header class="sticky top-0 z-40 bg-areia/95 backdrop-blur-[2px]">
+          <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-3 pb-2 sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0">
+            <a href="/admin" class="shrink-0 text-[1.3rem] sm:text-[1.45rem]" aria-label="Painel GAMU">
+              <Wordmark />
+            </a>
             <nav class="sem-barra order-last -mx-4 flex w-[calc(100%+2rem)] gap-1 overflow-x-auto px-4 sm:order-none sm:mx-0 sm:w-auto sm:min-w-0 sm:flex-1 sm:px-1" aria-label="Painel">
               {nav.map((n) => (
-                <a
-                  href={n.href}
-                  aria-current={ativo === n.id ? 'page' : undefined}
-                  class="flex h-10 shrink-0 items-center rounded-full px-4 text-sm transition-colors hover:bg-areia aria-[current=page]:bg-tinta aria-[current=page]:text-linho"
-                >
+                <a href={n.href} class="admin-link" aria-current={ativo === n.id ? 'page' : undefined}>
                   {n.texto}
                 </a>
               ))}
             </nav>
-            <a href="/" target="_blank" class="hidden h-10 items-center gap-2 rounded-full border border-linha px-4 text-sm hover:border-tinta sm:flex">
+            <a href="/" target="_blank" rel="noreferrer" class="botao botao-claro botao-sm hidden shrink-0 gap-2 sm:inline-flex">
               Ver a loja <Icone nome="seta-diagonal" tamanho={14} />
             </a>
-            <button type="button" class="ml-auto h-10 shrink-0 rounded-full sm:ml-0 border border-linha px-4 text-sm hover:border-tinta" data-sair>Sair</button>
+            <button type="button" class="botao botao-claro botao-sm ml-auto shrink-0 sm:ml-0" data-sair>Sair</button>
           </div>
+          <div class="h-[3px] bg-rose" aria-hidden="true"></div>
         </header>
       )
     }
@@ -68,9 +72,9 @@ const nav = [
       )
     }
     {
-      !semMenu && senhaPadraoDev() && (
+      !semMenu && (senhaPadraoDev() || senhaPadraoPrecosDev()) && (
         <p class="bg-ouro-claro px-4 py-2 text-center text-xs text-tinta">
-          Modo desenvolvimento: senha padrão <b>gamu-dev</b>. Em produção defina ADMIN_PASSWORD.
+          Modo desenvolvimento: senha do painel <b>gamu-dev</b> · senha de preços <b>preco-dev</b>. Em produção defina ADMIN_PASSWORD e PRECO_PASSWORD.
         </p>
       )
     }
@@ -82,6 +86,39 @@ const nav = [
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <style is:global>
+      /* Painel: mesma linguagem da loja (régua de tinta, quina viva, gótico nos títulos) */
+      .titulo-pagina {
+        font-family: var(--font-gotico);
+        font-size: clamp(3.2rem, 9vw, 5.5rem);
+        line-height: 0.88;
+        letter-spacing: 0.01em;
+        text-transform: uppercase;
+        font-weight: 400;
+      }
+      .admin-link {
+        display: flex;
+        height: 2.75rem;
+        align-items: center;
+        flex-shrink: 0;
+        border: 1.5px solid transparent;
+        border-radius: 3px;
+        padding: 0.15rem 0.85rem 0;
+        font-family: var(--font-gotico);
+        font-size: 1.25rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        transition:
+          border-color 0.15s,
+          background-color 0.15s;
+      }
+      .admin-link:hover {
+        border-color: var(--color-tinta);
+      }
+      .admin-link[aria-current='page'] {
+        background: var(--color-tinta);
+        color: var(--color-linho);
+      }
       .toast {
         position: fixed;
         left: 50%;
@@ -91,12 +128,15 @@ const nav = [
         pointer-events: none;
         z-index: 100;
         max-width: min(92vw, 420px);
-        border-radius: 999px;
-        padding: 0.8rem 1.4rem;
-        font-size: 0.9rem;
-        color: #fbf6f2;
-        background: #221a18;
-        transition: opacity 0.25s, transform 0.25s;
+        border-radius: 3px;
+        padding: 0.7rem 1.2rem;
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+        color: var(--color-linho);
+        background: var(--color-tinta);
+        transition:
+          opacity 0.25s,
+          transform 0.25s;
       }
       .toast.erro {
         background: #8a2a1f;
@@ -105,53 +145,49 @@ const nav = [
         opacity: 1;
         transform: translate(-50%, 0);
       }
-      /* Campos do painel */
-      .campo {
-        height: 3rem;
-        width: 100%;
-        border-radius: 14px;
-        border: 1px solid var(--color-linha);
-        background: #fff;
-        padding: 0 1rem;
-        font-size: 1rem;
-      }
-      textarea.campo {
-        height: auto;
-        padding: 0.8rem 1rem;
-        line-height: 1.5;
-      }
-      .campo:focus {
-        border-color: var(--color-tinta);
-        outline: none;
-      }
+      /* Quadro do painel: moldura de tinta, fundo linho */
       .cartao {
-        border-radius: 24px;
-        background: #fff;
-        padding: 1.25rem;
-        border: 1px solid var(--color-linha);
+        border: 1.5px solid var(--color-tinta);
+        border-radius: 4px;
+        background: var(--color-linho);
+        padding: 1.1rem;
       }
       @media (min-width: 640px) {
         .cartao {
-          padding: 1.75rem;
+          padding: 1.5rem;
         }
       }
+      /* Botão do painel: os mesmos da loja, em tamanho de ferramenta */
       .btn {
         display: inline-flex;
-        height: 2.9rem;
+        min-height: 2.75rem;
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
-        border-radius: 999px;
-        padding: 0 1.4rem;
-        font-size: 0.92rem;
-        font-weight: 500;
-        border: 1px solid var(--color-linha);
-        background: #fff;
-        transition: border-color 0.2s, background 0.2s;
+        border: 1.5px solid var(--color-tinta);
+        border-radius: 3px;
+        background: transparent;
+        color: var(--color-tinta);
+        padding: 0.2rem 1.2rem 0;
+        font-family: var(--font-gotico);
+        font-size: 1.25rem;
+        letter-spacing: 0.04em;
+        line-height: 1;
+        text-transform: uppercase;
+        white-space: nowrap;
         cursor: pointer;
+        transition:
+          background-color 0.15s,
+          color 0.15s,
+          box-shadow 0.15s;
       }
-      .btn:hover {
-        border-color: var(--color-tinta);
+      .btn:hover:not(:disabled) {
+        box-shadow:
+          0 0 0 2.5px var(--color-areia),
+          0 0 0 4px var(--color-tinta);
+      }
+      .btn:active:not(:disabled) {
+        transform: translateY(1px);
       }
       .btn:disabled {
         opacity: 0.5;
@@ -160,22 +196,27 @@ const nav = [
       .btn-escuro {
         background: var(--color-tinta);
         color: var(--color-linho);
-        border-color: var(--color-tinta);
-      }
-      .btn-escuro:hover {
-        background: #3a2c29;
       }
       .btn-perigo {
-        color: #8a2a1f;
-      }
-      .btn-perigo:hover {
-        border-color: #8a2a1f;
+        color: #9c1426;
+        border-color: #9c1426;
       }
       .rotulo-campo {
         display: block;
         margin-bottom: 0.4rem;
-        font-size: 0.85rem;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
         color: var(--color-cacau);
+      }
+      /* Tabelas do painel: linhas de tinta tracejadas, como os catálogos impressos */
+      .linha-admin {
+        border-bottom: 1px dashed color-mix(in oklab, var(--color-tinta) 30%, transparent);
+      }
+      .linha-admin:last-child {
+        border-bottom: 0;
       }
     </style>
 

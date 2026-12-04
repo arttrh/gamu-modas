@@ -33,6 +33,22 @@ export async function guardarFoto(arquivo: File): Promise<string> {
   return `/uploads/${nome}`;
 }
 
+const MAX_VIDEO_BYTES = 150 * 1024 * 1024;
+
+/** Vídeo mp4/webm pela assinatura. Em produção o envio vai direto ao Blob (ver upload-token); aqui só dev. */
+export async function guardarVideoLocal(arquivo: File): Promise<string> {
+  if (emProducao) throw new ErroValidacao('Envie o vídeo pelo painel (envio direto).');
+  if (arquivo.size > MAX_VIDEO_BYTES) throw new ErroValidacao('Vídeo muito grande (máx. 150 MB).');
+  const bytes = Buffer.from(await arquivo.arrayBuffer());
+  const ext = bytes.subarray(4, 8).toString() === 'ftyp' ? 'mp4' : bytes.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3])) ? 'webm' : null;
+  if (!ext) throw new ErroValidacao('Use vídeos MP4 ou WebM.');
+  const nome = `${Date.now().toString(36)}-${randomBytes(6).toString('hex')}.${ext}`;
+  const pasta = path.join(process.cwd(), 'public', 'uploads');
+  await fs.mkdir(pasta, { recursive: true });
+  await fs.writeFile(path.join(pasta, nome), bytes);
+  return `/uploads/${nome}`;
+}
+
 /** Apaga a foto quando ela sai de todos os produtos (melhor esforço). */
 export async function apagarFoto(url: string) {
   try {

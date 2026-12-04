@@ -51,7 +51,7 @@ const dados: DadosPainel = {
 <AdminLayout titulo="Resumo" ativo="inicio">
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h1 class="text-3xl font-medium tracking-[-0.035em] sm:text-4xl">Resumo</h1>
+      <h1 class="titulo-pagina">Resumo</h1>
       <p class="mt-1 text-cacau">Últimos {dias} dias, comparado com os {dias} dias antes.</p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
@@ -61,7 +61,7 @@ const dados: DadosPainel = {
             <a
               href={`/admin?dias=${d}`}
               aria-current={d === dias ? 'page' : undefined}
-              class="rounded-full border border-linha px-3 py-1.5 text-sm tabular-nums hover:border-tinta aria-[current=page]:border-tinta aria-[current=page]:bg-tinta aria-[current=page]:text-linho"
+              class="codigo border-[1.5px] border-tinta px-3 py-1.5 text-sm tabular-nums hover:bg-areia aria-[current=page]:border-tinta aria-[current=page]:bg-tinta aria-[current=page]:text-linho"
             >
               {d === 365 ? '1 ano' : `${d} dias`}
             </a>
@@ -116,13 +116,13 @@ const dados: DadosPainel = {
             {esgotados.map((p) => (
               <li class="flex items-center justify-between gap-3 py-3">
                 <a href={`/admin/produtos/${p.id}`} class="font-medium hover:underline">{p.nome}</a>
-                <span class="rounded-full bg-[#fbe9e7] px-3 py-1 text-xs text-[#8a2a1f]">Esgotado</span>
+                <span class="rounded-[3px] bg-[#fbe9e7] px-3 py-1 text-xs text-[#8a2a1f]">Esgotado</span>
               </li>
             ))}
             {baixos.map((p) => (
               <li class="flex items-center justify-between gap-3 py-3">
                 <a href={`/admin/produtos/${p.id}`} class="font-medium hover:underline">{p.nome}</a>
-                <span class="rounded-full bg-creme px-3 py-1 text-xs text-ouro-texto">
+                <span class="rounded-[3px] bg-creme px-3 py-1 text-xs text-ouro-texto">
                   Acabando: {p.tamanhos.filter((t) => t.estoque > 0 && t.estoque <= 2).map((t) => `${t.nome} (${t.estoque})`).join(', ')}
                 </span>
               </li>
@@ -130,7 +130,7 @@ const dados: DadosPainel = {
             {rascunhos.map((p) => (
               <li class="flex items-center justify-between gap-3 py-3">
                 <a href={`/admin/produtos/${p.id}`} class="font-medium hover:underline">{p.nome}</a>
-                <span class="rounded-full bg-areia px-3 py-1 text-xs text-cacau">Oculto na loja</span>
+                <span class="rounded-[3px] bg-areia px-3 py-1 text-xs text-cacau">Oculto na loja</span>
               </li>
             ))}
           </ul>

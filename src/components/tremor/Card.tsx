@@ -17,11 +17,8 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
         ref={forwardedRef}
         className={cx(
           // base
-          "relative w-full rounded-lg border p-6 text-left shadow-xs",
-          // background color
-          "bg-white dark:bg-[#090E1A]",
-          // border color
-          "border-gray-200 dark:border-gray-900",
+          "relative w-full rounded-[4px] border-[1.5px] border-tinta p-5 text-left sm:p-6",
+          "bg-linho",
           className,
         )}
         tremor-id="tremor-raw"

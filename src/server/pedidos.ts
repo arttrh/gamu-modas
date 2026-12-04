@@ -6,6 +6,8 @@ import { randomInt } from 'node:crypto';
 import { getLoja } from './config';
 import { todosProdutos, gravarTodos, ErroValidacao } from './catalogo';
 import { centavos, formatarPreco, precoFinal } from '../lib/formato';
+import { registrar } from './auditoria';
+import { ajustarUsos, aplicarCupom, normalizarCodigo } from './cupons';
 import { kv } from './kv';
 import type { ItemPedido, Pedido, StatusPedido } from './tipos';
 
@@ -43,7 +45,7 @@ interface EntradaItem {
   quantidade?: unknown;
 }
 
-export async function criarPedido(entrada: { itens?: unknown; nome?: unknown }): Promise<Pedido> {
+export async function criarPedido(entrada: { itens?: unknown; nome?: unknown; cupom?: unknown }): Promise<Pedido> {
   const bruto = Array.isArray(entrada.itens) ? (entrada.itens as EntradaItem[]) : [];
   if (!bruto.length) throw new ErroValidacao('Sua sacola está vazia.');
   if (bruto.length > MAX_LINHAS) throw new ErroValidacao('Muitos itens diferentes na sacola.');
@@ -86,7 +88,17 @@ export async function criarPedido(entrada: { itens?: unknown; nome?: unknown }):
   const pecas = itens.reduce((s, i) => s + i.quantidade, 0);
   if (pecas > MAX_PECAS) throw new ErroValidacao(`Máximo de ${MAX_PECAS} peças por pedido. Para mais, fale com a gente.`);
 
-  const total = centavos(itens.reduce((s, i) => s + i.precoUnit * i.quantidade, 0));
+  const subtotal = centavos(itens.reduce((s, i) => s + i.precoUnit * i.quantidade, 0));
+
+  // Cupom: confere e calcula o desconto aqui, nunca confia no que o navegador mandou.
+  let cupom: Pedido['cupom'];
+  const codigoCupom = typeof entrada.cupom === 'string' ? normalizarCodigo(entrada.cupom) : '';
+  if (codigoCupom) {
+    const r = await aplicarCupom(codigoCupom, subtotal);
+    cupom = { codigo: r.cupom.codigo, desconto: r.desconto };
+  }
+  const total = centavos(subtotal - (cupom?.desconto ?? 0));
+
   const codigo = await novoCodigo();
   const nomeCliente = limparNome(entrada.nome);
   const loja = await getLoja();
@@ -99,14 +111,23 @@ export async function criarPedido(entrada: { itens?: unknown; nome?: unknown }):
     total,
     status: 'novo',
     estoqueBaixado: false,
-    mensagem: montarMensagem(codigo, itens, total, nomeCliente, loja.nome),
+    cupom,
+    mensagem: montarMensagem(codigo, itens, total, nomeCliente, loja.nome, cupom),
   };
   await kv.set(chavePedido(codigo), JSON.stringify(pedido));
   await kv.lpush(LISTA, codigo, 500);
+  if (cupom) await ajustarUsos(cupom.codigo, 1);
   return pedido;
 }
 
-export function montarMensagem(codigo: string, itens: ItemPedido[], total: number, nome: string | undefined, nomeLoja: string) {
+export function montarMensagem(
+  codigo: string,
+  itens: ItemPedido[],
+  total: number,
+  nome: string | undefined,
+  nomeLoja: string,
+  cupom?: Pedido['cupom'],
+) {
   const linhas = itens.map((i) => {
     const det = [`Tam ${i.tamanho}`, i.cor && `Cor ${i.cor}`].filter(Boolean).join(' · ');
     return `• ${i.quantidade}x ${i.nome} (${det}) — ${formatarPreco(i.precoUnit * i.quantidade)}`;
@@ -116,6 +137,7 @@ export function montarMensagem(codigo: string, itens: ItemPedido[], total: numbe
     '',
     ...linhas,
     '',
+    ...(cupom ? [`Cupom ${cupom.codigo}: −${formatarPreco(cupom.desconto)}`, ''] : []),
     `*Total: ${formatarPreco(total)}*`,
     '',
     'Pode me passar o frete e as formas de pagamento?',
@@ -164,7 +186,13 @@ export async function mudarStatus(codigo: string, status: StatusPedido): Promise
     pedido.estoqueBaixado = false;
   }
 
+  // Cupom: cancelar devolve o uso; reativar o pedido volta a contar.
+  if (pedido.cupom && (status === 'cancelado') !== (pedido.status === 'cancelado'))
+    await ajustarUsos(pedido.cupom.codigo, status === 'cancelado' ? -1 : 1);
+
+  const antes = pedido.status;
   pedido.status = status;
   await kv.set(chavePedido(codigo), JSON.stringify(pedido));
+  await registrar('pedido', `${codigo}: ${antes} → ${status}`);
   return pedido;
 }
