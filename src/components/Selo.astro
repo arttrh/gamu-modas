@@ -44,6 +44,7 @@ const promo = emPromocao(produto);
     </div>
     {!ok && <Caneta tipo="risco" />}
     {promo && ok && <span class="codigo absolute top-1.5 right-1.5 bg-tinta px-1.5 py-0.5 text-[0.7rem] text-linho">-{Math.round((1 - precoFinal(produto) / produto.preco) * 100)}%</span>}
+    {produto.videos?.length ? <span class="codigo absolute bottom-1.5 left-1.5 z-10 bg-linho/90 px-1.5 py-0.5 text-[0.66rem]">▶ Vídeo</span> : null}
     <Caneta />
   </div>
 

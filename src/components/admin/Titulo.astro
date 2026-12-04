@@ -1,0 +1,18 @@
+---
+/** Cabeçalho de página do painel: título gótico, subtítulo em mono e ações à direita. */
+interface Props {
+  titulo: string;
+  sub?: string;
+}
+const { titulo, sub } = Astro.props;
+---
+
+<header class="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b-[1.5px] border-tinta pb-3">
+  <div class="min-w-0">
+    <h1 class="titulo-pagina">{titulo}</h1>
+    {sub && <p class="codigo mt-2 text-sm text-cacau">{sub}</p>}
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <slot />
+  </div>
+</header>

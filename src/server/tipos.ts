@@ -8,6 +8,12 @@ export interface Cor {
   hex: string;
 }
 
+/** Foto ou vídeo do produto. `cor` liga a mídia a uma cor (ex.: vídeo da peça azul). */
+export interface Midia {
+  url: string;
+  cor?: string;
+}
+
 export interface Produto {
   id: string;
   /** Endereço da página: /produto/<slug> */
@@ -23,6 +29,8 @@ export interface Produto {
   cores: Cor[];
   /** Endereços das fotos (a primeira é a capa) */
   imagens: string[];
+  /** Vídeos curtos (mp4/webm), mostrados depois das fotos */
+  videos?: Midia[];
   composicao?: string;
   destaque: boolean;
   novo: boolean;
@@ -43,6 +51,32 @@ export interface ItemPedido {
   precoUnit: number;
 }
 
+export type TipoCupom = 'percentual' | 'valor';
+
+export interface Cupom {
+  /** Código em maiúsculas, sem espaços (é a chave) */
+  codigo: string;
+  tipo: TipoCupom;
+  /** Percentual (1–90) ou valor em reais */
+  valor: number;
+  /** Compra mínima em reais (0 = sem mínimo) */
+  minimo: number;
+  /** Último dia de validade (AAAA-MM-DD); vazio = sem prazo */
+  validade: string;
+  /** Quantas vezes pode ser usado; null = sem limite */
+  limite: number | null;
+  usos: number;
+  ativo: boolean;
+  descricao?: string;
+  criadoEm: string;
+}
+
+export interface EntradaAuditoria {
+  quando: string;
+  acao: string;
+  detalhe: string;
+}
+
 export interface Pedido {
   codigo: string;
   criadoEm: string;
@@ -52,6 +86,8 @@ export interface Pedido {
   status: StatusPedido;
   /** true quando o estoque já foi descontado (pedido confirmado) */
   estoqueBaixado: boolean;
+  /** Cupom aplicado e o desconto em reais (o total já vem descontado) */
+  cupom?: { codigo: string; desconto: number };
   mensagem: string;
 }
 

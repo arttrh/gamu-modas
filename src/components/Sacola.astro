@@ -33,10 +33,22 @@ const quadrado = 'codigo flex h-11 w-11 items-center justify-center rounded-[3px
       </div>
 
       <div class="flex flex-col gap-5 border-t-[1.5px] border-tinta py-6" data-sacola-resumo>
+        <form class="flex flex-col gap-2" data-cupom-form>
+          <label class="rotulo text-cacau" for="sacola-cupom">Cupom de desconto</label>
+          <div class="flex gap-2">
+            <input id="sacola-cupom" class="campo codigo uppercase" maxlength="20" autocomplete="off" placeholder="Tem um código?" data-cupom-campo />
+            <button type="submit" class="botao botao-claro botao-sm shrink-0" data-cupom-aplicar>Aplicar</button>
+          </div>
+          <p class="codigo min-h-5 text-sm" role="status" aria-live="polite" data-cupom-msg></p>
+        </form>
         <dl class="codigo flex flex-col gap-2 text-[0.95rem]">
           <div class="flex justify-between gap-6">
             <dt class="text-cacau">Subtotal</dt>
             <dd data-sacola-subtotal>R$ 0,00</dd>
+          </div>
+          <div class="flex justify-between gap-6" data-cupom-linha hidden>
+            <dt class="text-cacau">Cupom <span data-cupom-codigo></span></dt>
+            <dd data-cupom-desconto></dd>
           </div>
           <div class="flex justify-between gap-6">
             <dt class="text-cacau">Frete</dt>
@@ -195,6 +207,8 @@ const quadrado = 'codigo flex h-11 w-11 items-center justify-center rounded-[3px
   // O catálogo só serve para MOSTRAR nome/preço/foto. O valor final é sempre calculado pelo servidor.
   let catalogo: Record<string, ProdutoCatalogo> = {};
   let carregouCatalogo = false;
+  // Cupom aplicado: só vale enquanto o subtotal for o mesmo. O servidor confere de novo ao enviar.
+  let cupomAplicado: { codigo: string; desconto: number; subtotal: number } | null = null;
   async function carregarCatalogo() {
     try {
       const r = await fetch('/api/catalogo');
@@ -273,9 +287,19 @@ const quadrado = 'codigo flex h-11 w-11 items-center justify-center rounded-[3px
       }),
     );
 
-    const total = formatarPreco(itens.reduce((s, x) => s + x.produto.preco * x.item.quantidade, 0));
-    $('[data-sacola-subtotal]').textContent = total;
-    $('[data-sacola-total]').textContent = total;
+    const subtotal = Math.round(itens.reduce((s, x) => s + x.produto.preco * x.item.quantidade, 0) * 100) / 100;
+    if (cupomAplicado && cupomAplicado.subtotal !== subtotal) {
+      cupomAplicado = null;
+      mostrarCupom('Você mudou as peças: aplique o cupom de novo.', true);
+    }
+    const desconto = cupomAplicado?.desconto ?? 0;
+    $('[data-sacola-subtotal]').textContent = formatarPreco(subtotal);
+    $('[data-cupom-linha]').hidden = !cupomAplicado;
+    if (cupomAplicado) {
+      $('[data-cupom-codigo]').textContent = cupomAplicado.codigo;
+      $('[data-cupom-desconto]').textContent = `−${formatarPreco(desconto)}`;
+    }
+    $('[data-sacola-total]').textContent = formatarPreco(Math.max(0, Math.round((subtotal - desconto) * 100) / 100));
     finalizar.disabled = problema;
     if (problema) mostrarErro('Ajuste as peças marcadas em vermelho para continuar.');
     else if (erro.dataset.tipo !== 'servidor') mostrarErro('');
@@ -297,6 +321,45 @@ const quadrado = 'codigo flex h-11 w-11 items-center justify-center rounded-[3px
     document.head.appendChild(s);
   }
 
+  // Cupom: pergunta ao servidor se vale para as peças da sacola
+  function mostrarCupom(texto: string, ehErro: boolean) {
+    const msg = $('[data-cupom-msg]');
+    msg.textContent = texto;
+    msg.style.color = ehErro ? '#9c1426' : '';
+  }
+  $<HTMLFormElement>('[data-cupom-form]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const campo = $<HTMLInputElement>('[data-cupom-campo]');
+    const codigo = campo.value.trim();
+    const itens = lerSacola().map(({ id, quantidade }) => ({ id, quantidade }));
+    if (!codigo) return mostrarCupom('Digite o código do cupom.', true);
+    if (!itens.length) return mostrarCupom('Escolha uma peça antes de aplicar o cupom.', true);
+    const botao = $<HTMLButtonElement>('[data-cupom-aplicar]');
+    botao.disabled = true;
+    try {
+      const r = await fetch('/api/cupom', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ codigo, itens }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        cupomAplicado = null;
+        renderizar();
+        return mostrarCupom(d.erro ?? 'Não consegui conferir o cupom.', true);
+      }
+      const subtotal = Math.round((d.total + d.desconto) * 100) / 100;
+      cupomAplicado = { codigo: d.codigo, desconto: d.desconto, subtotal };
+      campo.value = '';
+      mostrarCupom(`Cupom ${d.codigo} aplicado: −${formatarPreco(d.desconto)}.`, false);
+      renderizar();
+    } catch {
+      mostrarCupom('Sem conexão. Tente de novo.', true);
+    } finally {
+      botao.disabled = false;
+    }
+  });
+
   async function concluirPedido() {
     erro.dataset.tipo = '';
     mostrarErro('');
@@ -311,6 +374,7 @@ const quadrado = 'codigo flex h-11 w-11 items-center justify-center rounded-[3px
           // Só o que a pessoa escolheu — preço e total o servidor refaz.
           itens: lerSacola().map(({ id, tamanho, cor, quantidade }) => ({ id, tamanho, cor, quantidade })),
           nome: campoNome.value,
+          cupom: cupomAplicado?.codigo ?? '',
           site: $<HTMLInputElement>('[data-sacola-isca]').value,
           captcha: tokenCaptcha,
         }),

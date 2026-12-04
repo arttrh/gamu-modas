@@ -11,14 +11,14 @@ const configurado = adminConfigurado();
 <AdminLayout titulo="Entrar" semMenu>
   <div class="mx-auto flex min-h-[70dvh] max-w-sm flex-col justify-center">
     <div class="mb-8 text-center text-3xl"><Wordmark /></div>
-    <form class="cartao flex flex-col gap-4" data-login>
+    <form class="cartao flex flex-col gap-5 p-6" data-login>
       <div>
-        <h1 class="text-2xl font-medium tracking-[-0.03em]">Painel da loja</h1>
-        <p class="mt-1 text-sm text-cacau">Entre para gerenciar produtos, estoque e pedidos.</p>
+        <h1 class="titulo-pagina">Painel da loja</h1>
+        <p class="codigo mt-2 text-sm text-cacau">Entre para mexer em produtos, fotos, estoque e pedidos.</p>
       </div>
       {
         !configurado && (
-          <p class="rounded-[14px] bg-[#fbe9e7] p-3 text-sm text-[#8a2a1f]">
+          <p class="border-[1.5px] border-[#9c1426] bg-[#fbe9e7] p-3 text-sm text-[#8a2a1f]">
             Painel ainda não configurado. Defina <b>ADMIN_PASSWORD</b> e <b>SESSION_SECRET</b> nas variáveis de ambiente.
           </p>
         )
@@ -27,9 +27,9 @@ const configurado = adminConfigurado();
         <span class="rotulo-campo">Senha</span>
         <input class="campo" type="password" name="senha" autocomplete="current-password" required autofocus disabled={!configurado} />
       </label>
-      <p class="hidden text-sm text-[#8a2a1f]" role="alert" data-erro></p>
-      <button class="btn btn-escuro w-full" type="submit" disabled={!configurado}>Entrar</button>
-      {senhaPadraoDev() && <p class="text-center text-xs text-cacau">Desenvolvimento: a senha é <b>gamu-dev</b></p>}
+      <p class="hidden text-sm font-semibold text-[#9c1426]" role="alert" data-erro></p>
+      <button class="botao botao-escuro w-full" type="submit" disabled={!configurado}>Entrar</button>
+      {senhaPadraoDev() && <p class="codigo text-center text-xs text-cacau">Desenvolvimento: a senha é <b>gamu-dev</b></p>}
     </form>
   </div>
 </AdminLayout>

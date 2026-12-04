@@ -4,6 +4,7 @@
  *  - comparação de senha em tempo constante
  *  - limite de requisições por IP (contador no mesmo banco)
  *  - conferência de origem (CSRF) para qualquer escrita
+ *  - senha separada para mexer em preços, promoções e cupons (liberação de 15 min)
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { emProducao, env } from './env';
@@ -60,6 +61,42 @@ export const opcoesCookie = (maxAge: number) => ({
   path: '/',
   maxAge,
 });
+
+// ───────── senha de preços (dupla checagem) ─────────
+// Preço, promoção e cupom mudam o dinheiro da loja: exigem uma senha separada,
+// digitada de novo, e a liberação dura só 15 minutos. Sem PRECO_PASSWORD em produção, ninguém altera preço.
+export const COOKIE_PRECOS = 'gamu_precos';
+const DURACAO_PRECOS_S = 60 * 15;
+const segredoPrecos = () => (segredoSessao() ? `${segredoSessao()}|precos` : null);
+
+function senhaPrecos(): string | null {
+  return env('PRECO_PASSWORD') ?? (emProducao ? null : 'preco-dev');
+}
+export const precosConfigurado = () => !!senhaPrecos() && !!segredoPrecos();
+export const senhaPadraoPrecosDev = () => !emProducao && !env('PRECO_PASSWORD');
+
+export function senhaPrecosCorreta(tentativa: string): boolean {
+  const real = senhaPrecos();
+  if (!real || typeof tentativa !== 'string' || tentativa.length > 200) return false;
+  return timingSafeEqual(sha(tentativa), sha(real));
+}
+
+export function criarDesbloqueioPrecos(): { valor: string; maxAge: number } {
+  const exp = Math.floor(Date.now() / 1000) + DURACAO_PRECOS_S;
+  const dados = `${exp}.${randomBytes(12).toString('base64url')}`;
+  const sig = createHmac('sha256', segredoPrecos()!).update(dados).digest('base64url');
+  return { valor: `${dados}.${sig}`, maxAge: DURACAO_PRECOS_S };
+}
+
+export function precosLiberados(valor: string | undefined): boolean {
+  if (!valor || !segredoPrecos()) return false;
+  const partes = valor.split('.');
+  if (partes.length !== 3) return false;
+  const esperado = Buffer.from(createHmac('sha256', segredoPrecos()!).update(`${partes[0]}.${partes[1]}`).digest('base64url'));
+  const recebido = Buffer.from(partes[2]);
+  if (esperado.length !== recebido.length || !timingSafeEqual(esperado, recebido)) return false;
+  return Number(partes[0]) > Date.now() / 1000;
+}
 
 // ───────── limite por IP ─────────
 export function ipDe(request: Request, clientAddress?: string): string {

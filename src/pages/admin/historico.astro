@@ -1,0 +1,45 @@
+---
+import Titulo from '../../components/admin/Titulo.astro';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { listarAuditoria } from '../../server/auditoria';
+
+export const prerender = false;
+
+const entradas = await listarAuditoria(300);
+const data = (iso: string) =>
+  new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
+const destaque = (acao: string) => /preço|cupom|preços/.test(acao);
+---
+
+<AdminLayout titulo="Histórico" ativo="historico">
+  <Titulo titulo="Histórico" sub="Tudo que foi mudado no painel: preço, produto, cupom, estoque e pedido. As 300 últimas." />
+
+  {
+    entradas.length === 0 ? (
+      <p class="codigo text-sm text-cacau">Ainda não há registros. Eles aparecem conforme você usa o painel.</p>
+    ) : (
+      <div class="cartao overflow-x-auto p-0">
+        <table class="w-full min-w-[640px] border-collapse text-left">
+          <thead>
+            <tr class="border-b-[1.5px] border-tinta">
+              <th class="codigo px-4 py-3 text-xs font-semibold tracking-[0.08em] uppercase text-cacau">Quando</th>
+              <th class="codigo px-4 py-3 text-xs font-semibold tracking-[0.08em] uppercase text-cacau">O que</th>
+              <th class="codigo px-4 py-3 text-xs font-semibold tracking-[0.08em] uppercase text-cacau">Detalhe</th>
+            </tr>
+          </thead>
+          <tbody>
+            {entradas.map((e) => (
+              <tr class="linha-admin">
+                <td class="codigo px-4 py-2.5 align-top text-sm whitespace-nowrap">{data(e.quando)}</td>
+                <td class="px-4 py-2.5 align-top">
+                  <span class:list={['codigo inline-block px-2 py-0.5 text-[0.72rem]', destaque(e.acao) ? 'bg-tinta text-linho' : 'border border-tinta']}>{e.acao}</span>
+                </td>
+                <td class="px-4 py-2.5 align-top text-sm">{e.detalhe}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+</AdminLayout>

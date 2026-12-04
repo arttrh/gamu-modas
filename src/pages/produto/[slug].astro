@@ -20,7 +20,14 @@ const ok = disponivel(produto);
 const promo = emPromocao(produto);
 const cod = codigo(produto.id);
 const secao = secoes.find((s) => s.nome === produto.categoria);
-const fotos = produto.imagens.length ? produto.imagens : [undefined];
+// Fotos primeiro, depois os vídeos (cada vídeo pode estar ligado a uma cor).
+type Midia = { tipo: 'foto'; url?: string } | { tipo: 'video'; url: string; cor?: string };
+const midias: Midia[] = [
+  ...produto.imagens.map((url) => ({ tipo: 'foto' as const, url })),
+  ...(produto.videos ?? []).map((v) => ({ tipo: 'video' as const, url: v.url, cor: v.cor })),
+];
+if (!midias.length) midias.push({ tipo: 'foto', url: undefined });
+const fotos = midias;
 
 // Primeiro peças de outras seções (pra montar o look), depois o resto.
 const combina = produtos
@@ -61,14 +68,33 @@ const detalhes = [
             tabindex={fotos.length > 1 ? 0 : undefined}
           >
             {
-              fotos.map((foto, i) => (
+              fotos.map((m, i) => (
                 <div class="foto-slide" data-slide={i} data-ativo={i === 0 ? 'true' : 'false'} aria-hidden={i === 0 ? undefined : 'true'}>
-                  <FotoProduto
-                    src={foto}
-                    alt={`${produto.nome}${fotos.length > 1 ? `, foto ${i + 1} de ${fotos.length}` : ''}`}
-                    prioridade={i === 0}
-                    class={ok ? undefined : 'opacity-60 grayscale'}
-                  />
+                  {m.tipo === 'video' ? (
+                    <>
+                      <video
+                        src={m.url}
+                        class="h-full w-full object-cover"
+                        muted
+                        loop
+                        playsinline
+                        controls
+                        preload="metadata"
+                        aria-label={`Vídeo da peça${m.cor ? ` na cor ${m.cor}` : ''}`}
+                        data-video
+                      />
+                      <span class="codigo absolute bottom-4 left-4 z-10 bg-linho/90 px-2 py-1 text-[0.8rem]">
+                        Vídeo{m.cor ? ` · ${m.cor}` : ''}
+                      </span>
+                    </>
+                  ) : (
+                    <FotoProduto
+                      src={m.url}
+                      alt={`${produto.nome}${fotos.length > 1 ? `, foto ${i + 1} de ${fotos.length}` : ''}`}
+                      prioridade={i === 0}
+                      class={ok ? undefined : 'opacity-60 grayscale'}
+                    />
+                  )}
                 </div>
               ))
             }
@@ -94,16 +120,25 @@ const detalhes = [
         {
           fotos.length > 1 && (
             <div class="mt-3 flex gap-3">
-              {fotos.map((foto, i) => (
+              {fotos.map((m, i) => (
                 <button
                   type="button"
                   class="miniatura selo-foto w-16 sm:w-20"
                   data-miniatura={i}
                   aria-pressed={i === 0 ? 'true' : 'false'}
-                  aria-label={`Ver foto ${i + 1}`}
+                  aria-label={m.tipo === 'video' ? `Ver vídeo${m.cor ? ` ${m.cor}` : ''}` : `Ver foto ${i + 1}`}
                 >
                   <span class="selo-janela">
-                    <FotoProduto src={foto} alt="" />
+                    {m.tipo === 'video' ? (
+                      <>
+                        <video src={`${m.url}#t=0.1`} class="h-full w-full object-cover" muted preload="metadata" aria-hidden="true" />
+                        <span class="absolute inset-0 flex items-center justify-center bg-tinta/25 text-linho" aria-hidden="true">
+                          <Icone nome="play" tamanho={18} />
+                        </span>
+                      </>
+                    ) : (
+                      <FotoProduto src={m.url} alt="" />
+                    )}
                   </span>
                 </button>
               ))}
@@ -225,10 +260,14 @@ const detalhes = [
     slides.forEach((s, i) => (i === prox ? s.removeAttribute('aria-hidden') : s.setAttribute('aria-hidden', 'true')));
 
     if (semMovimento) {
+      pausar(saindo);
+      tocar(entrando);
       saindo.dataset.ativo = 'false';
       entrando.dataset.ativo = 'true';
       return;
     }
+    pausar(saindo);
+    tocar(entrando);
     ocupado = true;
     entrando.style.setProperty('--de', dir === 1 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)');
     entrando.dataset.ativo = 'entrando';
@@ -241,6 +280,11 @@ const detalhes = [
       ocupado = false;
     }, 760);
   }
+
+  // Vídeo só toca quando está na tela (e fica pausado nos demais)
+  const tocar = (s: HTMLElement | undefined) => (s?.querySelector('video') as HTMLVideoElement | null)?.play().catch(() => {});
+  const pausar = (s: HTMLElement | undefined) => (s?.querySelector('video') as HTMLVideoElement | null)?.pause();
+  slides.forEach((s, i) => (i === 0 ? tocar(s) : pausar(s)));
 
   if (galeria && slides.length > 1) {
     document.querySelector('[data-proxima]')?.addEventListener('click', () => irPara(atual + 1, 1));

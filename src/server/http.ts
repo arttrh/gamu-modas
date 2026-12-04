@@ -1,4 +1,4 @@
-import { ErroValidacao } from './catalogo';
+import { ErroPermissao, ErroValidacao } from './catalogo';
 
 export const json = (corpo: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(corpo), {
@@ -19,6 +19,7 @@ export async function lerJson(request: Request, maxBytes = 20_000): Promise<any>
 
 export function tratarErro(e: unknown) {
   if (e instanceof ErroValidacao) return json({ erro: e.message }, 400);
+  if (e instanceof ErroPermissao) return json({ erro: e.message, codigo: e.codigo }, 403);
   console.error(e);
   return json({ erro: 'Algo deu errado. Tente de novo em instantes.' }, 500);
 }

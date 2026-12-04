@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { json, tratarErro } from '../../../server/http';
 import { ErroValidacao } from '../../../server/catalogo';
 import { dentroDoLimite, ipDe } from '../../../server/seguranca';
-import { guardarFoto } from '../../../server/upload';
+import { guardarFoto, guardarVideoLocal } from '../../../server/upload';
 
 export const prerender = false;
 
@@ -12,6 +12,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     const form = await request.formData();
     const arquivo = form.get('foto');
     if (!(arquivo instanceof File)) throw new ErroValidacao('Nenhuma foto enviada.');
+    if (arquivo.type.startsWith('video/')) return json({ ok: true, url: await guardarVideoLocal(arquivo) });
     return json({ ok: true, url: await guardarFoto(arquivo) });
   } catch (e) {
     return tratarErro(e);

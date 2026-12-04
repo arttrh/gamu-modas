@@ -11,7 +11,10 @@ const CSP = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
-  "connect-src 'self'",
+  "media-src 'self' blob: https://*.public.blob.vercel-storage.com",
+  // Envio direto de vídeo ao Blob (painel)
+  "connect-src 'self' https://blob.vercel-storage.com https://*.public.blob.vercel-storage.com",
+
   // Google Maps (mapa da loja física) e, se ligado, o captcha.
   `frame-src https://www.google.com https://maps.google.com${turnstile ? ' https://challenges.cloudflare.com' : ''}`,
   "object-src 'none'",
