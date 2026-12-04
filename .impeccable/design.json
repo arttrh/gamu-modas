@@ -1,0 +1,393 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T13:34:54.196191+00:00",
+  "title": "Design System: GAMU Modas",
+  "extensions": {
+    "colorMeta": {
+      "tinta": {
+        "role": "primary",
+        "displayName": "Tinta de Catálogo",
+        "canonical": "#221a18",
+        "tonalRamp": [
+          "#17100e",
+          "#2f2725",
+          "#4d4644",
+          "#6e6765",
+          "#908b89",
+          "#b4b0af",
+          "#d3d0cf",
+          "#f1eeed"
+        ]
+      },
+      "rose": {
+        "role": "secondary",
+        "displayName": "Rosé de Chave",
+        "canonical": "#d9ae9f",
+        "tonalRamp": [
+          "#190f0b",
+          "#342520",
+          "#57423b",
+          "#7d6258",
+          "#a68377",
+          "#d0a698",
+          "#efc7b9",
+          "#ffe5d8"
+        ]
+      },
+      "rose-po": {
+        "role": "secondary",
+        "displayName": "Rosé Pó",
+        "canonical": "#efd9d1",
+        "tonalRamp": [
+          "#14110f",
+          "#2d2826",
+          "#4e4643",
+          "#716662",
+          "#978983",
+          "#bfada6",
+          "#e1ccc4",
+          "#fee9e2"
+        ]
+      },
+      "ouro-texto": {
+        "role": "tertiary",
+        "displayName": "Ouro de Caneta",
+        "canonical": "#8a6a34",
+        "tonalRamp": [
+          "#1d0e00",
+          "#382500",
+          "#5c4316",
+          "#82632f",
+          "#a58758",
+          "#c7ad84",
+          "#e4cdaa",
+          "#ffeccd"
+        ]
+      },
+      "ouro": {
+        "role": "tertiary",
+        "displayName": "Ouro",
+        "canonical": "#b08a4e",
+        "tonalRamp": [
+          "#1c0e00",
+          "#372505",
+          "#5b431b",
+          "#826332",
+          "#aa854b",
+          "#ceab76",
+          "#ebcc9d",
+          "#ffeac1"
+        ]
+      },
+      "ouro-claro": {
+        "role": "tertiary",
+        "displayName": "Ouro Claro",
+        "canonical": "#e6c98a",
+        "tonalRamp": [
+          "#161106",
+          "#302815",
+          "#52462b",
+          "#776743",
+          "#9f8a5c",
+          "#c8ae76",
+          "#eace8f",
+          "#ffecb3"
+        ]
+      },
+      "areia": {
+        "role": "neutral",
+        "displayName": "Papel Areia",
+        "canonical": "#f1e8e3",
+        "tonalRamp": [
+          "#131110",
+          "#2a2827",
+          "#4a4745",
+          "#6c6866",
+          "#908b88",
+          "#b6afac",
+          "#d7cfcb",
+          "#f5ece7"
+        ]
+      },
+      "linho": {
+        "role": "neutral",
+        "displayName": "Linho",
+        "canonical": "#fbf6f2",
+        "tonalRamp": [
+          "#121111",
+          "#2a2928",
+          "#494746",
+          "#6b6867",
+          "#8e8b89",
+          "#b4b0ad",
+          "#d4d0cd",
+          "#f2edea"
+        ]
+      },
+      "cacau": {
+        "role": "neutral",
+        "displayName": "Cacau",
+        "canonical": "#6e5a55",
+        "tonalRamp": [
+          "#190f0c",
+          "#332522",
+          "#54433f",
+          "#77645f",
+          "#9a8883",
+          "#bdada9",
+          "#dbcdca",
+          "#f7ebe9"
+        ]
+      },
+      "vermelho-recado": {
+        "role": "semantic",
+        "displayName": "Vermelho de Recado",
+        "canonical": "#9c1426",
+        "tonalRamp": [
+          "#360000",
+          "#5b0004",
+          "#89031c",
+          "#b03a3f",
+          "#d06867",
+          "#ef9492",
+          "#ffbab6",
+          "#ffdbd8"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Só o slogan da capa, em gótico condensado gigante."
+      },
+      "headline": {
+        "displayName": "Título de seção",
+        "purpose": "Títulos de seção da página (.titulo-secao)."
+      },
+      "title": {
+        "displayName": "Título de quadro",
+        "purpose": "Folha de pedido, estados da sacola, nome da peça na ficha, menu."
+      },
+      "label": {
+        "displayName": "Rótulo",
+        "purpose": "Título do próprio quadro ou campo (.rotulo); botões usam a mesma família em 1.45rem."
+      },
+      "codigo": {
+        "displayName": "Código",
+        "purpose": "Códigos de peça, preços, tamanhos e contagens (.codigo)."
+      },
+      "body": {
+        "displayName": "Texto",
+        "purpose": "Texto corrido em Geist; secundário em cacau."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Só o logotipo GAMU (Bodoni Moda 700) + MODAS (Jost 300, tracking 0.18em)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "contorno-duplo",
+        "value": "0 0 0 2.5px var(--color-areia), 0 0 0 4px var(--color-tinta)",
+        "purpose": "Estado ativo: hover e pressionado de botão, foco de campo, miniatura ativa."
+      },
+      {
+        "name": "contorno-duplo-ouro",
+        "value": "0 0 0 2px var(--color-areia), 0 0 0 3.5px var(--color-ouro-texto)",
+        "purpose": "Amostra de cor escolhida."
+      },
+      {
+        "name": "veu-dialogo",
+        "value": "rgb(34 26 24 / 0.5)",
+        "purpose": "Fundo de diálogo (sacola, menu)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-catalogo",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Saída suave padrão: caneta, sacola, menu, cabeçalho, receitas transitions.dev."
+      },
+      {
+        "name": "caneta-desenho",
+        "value": "stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Círculo de caneta ao pôr a peça na sacola."
+      },
+      {
+        "name": "botao-estado",
+        "value": "150ms (cor, contorno); 100ms (afundar 1px)",
+        "purpose": "Hover e clique de botão."
+      },
+      {
+        "name": "sacola-entrada",
+        "value": "380ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Folha de pedido sobe de baixo (celular) ou entra pela direita (desktop)."
+      },
+      {
+        "name": "cabecalho",
+        "value": "transform 300ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Cabeçalho some ao descer e volta ao subir."
+      },
+      {
+        "name": "t-badge",
+        "value": "slide 260ms, pop 500ms cubic-bezier(0.34, 1.36, 0.64, 1)",
+        "purpose": "transitions.dev notification-badge: contador da sacola."
+      },
+      {
+        "name": "t-panel-slide",
+        "value": "open 400ms / close 350ms",
+        "purpose": "transitions.dev panel-reveal: menu do celular."
+      },
+      {
+        "name": "t-input / is-shaking / t-error-msg",
+        "value": "80ms + 60ms shake, revert 280ms após 3000ms",
+        "purpose": "transitions.dev error-state-shake: tamanho obrigatório."
+      },
+      {
+        "name": "t-success-check",
+        "value": "500ms, traço com 80ms de atraso",
+        "purpose": "transitions.dev success-check: confirmação de pôr na sacola."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão cheio",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação de compra principal: pôr na sacola, enviar pelo WhatsApp.",
+      "html": "<button class=\"ds-botao ds-botao-escuro\">Pôr na sacola</button>",
+      "css": ".ds-botao { display: inline-flex; min-height: 3.25rem; align-items: center; justify-content: center; gap: 0.6rem; border: 1.5px solid var(--color-tinta); border-radius: 3px; padding: 0.2rem 1.6rem 0; font-family: var(--font-gotico); text-transform: uppercase; font-weight: 400; font-size: 1.45rem; letter-spacing: 0.04em; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color .15s, color .15s, box-shadow .15s, transform .1s; } .ds-botao:hover, .ds-botao[aria-pressed='true'] { box-shadow: 0 0 0 2.5px var(--color-areia), 0 0 0 4px var(--color-tinta); } .ds-botao:active { transform: translateY(1px); } .ds-botao:focus-visible { outline: 2px solid var(--color-tinta); outline-offset: 3px; } .ds-botao-escuro { background: var(--color-tinta); color: var(--color-linho); }"
+    },
+    {
+      "name": "Botão contorno",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Ação secundária: como chegar, voltar ao início.",
+      "html": "<button class=\"ds-botao-claro\">Como chegar</button>",
+      "css": ".ds-botao-claro { display: inline-flex; min-height: 3.25rem; align-items: center; justify-content: center; border: 1.5px solid var(--color-tinta); border-radius: 3px; padding: 0.2rem 1.6rem 0; background: transparent; color: var(--color-tinta); font-family: var(--font-gotico); text-transform: uppercase; font-weight: 400; font-size: 1.45rem; letter-spacing: 0.04em; line-height: 1; cursor: pointer; transition: box-shadow .15s, transform .1s; } .ds-botao-claro:hover, .ds-botao-claro[aria-pressed='true'] { box-shadow: 0 0 0 2.5px var(--color-areia), 0 0 0 4px var(--color-tinta); } .ds-botao-claro:active { transform: translateY(1px); } .ds-botao-claro:focus-visible { outline: 2px solid var(--color-tinta); outline-offset: 3px; }"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "campo",
+      "description": "Campo de texto do catálogo (nome na folha de pedido, busca).",
+      "html": "<label class=\"ds-campo-wrap\"><span class=\"ds-campo-rotulo\">Seu nome (opcional)</span><input class=\"ds-campo\" placeholder=\"Como podemos te chamar?\"></label>",
+      "css": ".ds-campo-wrap { display: flex; flex-direction: column; gap: .5rem; } .ds-campo-rotulo { font-family: var(--font-gotico); text-transform: uppercase; font-weight: 400; font-size: 1.35rem; line-height: 1; letter-spacing: .03em; color: var(--color-cacau); } .ds-campo { height: 3rem; width: 100%; border: 1.5px solid var(--color-tinta); border-radius: 3px; background: var(--color-linho); padding: 0 1rem; font-family: var(--font-sans); font-size: 1rem; color: var(--color-tinta); caret-color: var(--color-ouro-texto); } .ds-campo::placeholder { color: var(--color-cacau); } .ds-campo:focus { outline: none; box-shadow: 0 0 0 2.5px var(--color-areia), 0 0 0 4px var(--color-tinta); }"
+    },
+    {
+      "name": "Tamanhos",
+      "kind": "chip",
+      "refersTo": "tamanho",
+      "description": "Escolha de tamanho com estoque real; esgotado riscado, escolhido em tinta cheia.",
+      "html": "<div class=\"ds-tamanhos\"><button class=\"ds-tam\">36</button><button class=\"ds-tam\" aria-pressed=\"true\">38</button><button class=\"ds-tam\" disabled>40</button><button class=\"ds-tam\">42</button></div>",
+      "css": ".ds-tamanhos { display: flex; gap: .5rem; flex-wrap: wrap; } .ds-tam { height: 3rem; min-width: 3rem; padding: 0 .75rem; border: 1.5px solid var(--color-tinta); border-radius: 3px; background: var(--color-linho); color: var(--color-tinta); font-family: var(--font-mono); font-weight: 600; font-size: .95rem; letter-spacing: .02em; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color .15s, color .15s; } .ds-tam[aria-pressed='true'] { background: var(--color-tinta); color: var(--color-linho); } .ds-tam:disabled { text-decoration: line-through; opacity: .4; cursor: not-allowed; } .ds-tam:focus-visible { outline: 2px solid var(--color-tinta); outline-offset: 2px; }"
+    },
+    {
+      "name": "Navegação de seções",
+      "kind": "nav",
+      "refersTo": "chave",
+      "description": "Seções do cabeçalho: chave rosé com letra + nome em gótico; atual emoldurada.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" class=\"ds-nav-item\" aria-current=\"page\"><span class=\"ds-chave\">J</span>Jeans</a><a href=\"#\" class=\"ds-nav-item\"><span class=\"ds-chave\">V</span>Vestidos</a><a href=\"#\" class=\"ds-nav-item\"><span class=\"ds-chave\">C</span>Conjuntos</a></nav>",
+      "css": ".ds-nav { display: flex; gap: .25rem; align-items: center; border-bottom: 3px solid var(--color-rose); padding-bottom: .5rem; } .ds-nav-item { display: flex; height: 2.75rem; align-items: center; gap: .5rem; padding: 0 .5rem; border: 1.5px solid transparent; border-radius: 3px; color: var(--color-tinta); text-decoration: none; font-family: var(--font-gotico); text-transform: uppercase; font-weight: 400; font-size: 1.3rem; letter-spacing: .03em; transition: border-color .15s; } .ds-nav-item:hover, .ds-nav-item[aria-current='page'] { border-color: var(--color-tinta); } .ds-nav-item:focus-visible { outline: 2px solid var(--color-tinta); outline-offset: 3px; } .ds-chave { display: inline-flex; height: 1.75rem; min-width: 1.75rem; align-items: center; justify-content: center; padding-top: .15rem; background: var(--color-rose); color: var(--color-tinta); font-family: var(--font-gotico); font-size: 1.25rem; line-height: 1; }"
+    },
+    {
+      "name": "Selo da peça",
+      "kind": "card",
+      "refersTo": "selo-foto",
+      "description": "Assinatura: moldura 4:5 com passe-partout, código, nome e preço; circulado à caneta quando está na sacola.",
+      "html": "<article class=\"ds-selo\" data-marcada=\"true\"><div class=\"ds-selo-foto\"><div class=\"ds-selo-img\"></div><svg class=\"ds-caneta\" viewBox=\"0 0 120 120\" fill=\"none\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M62 6C30 5 6 26 7 60c1 33 27 55 56 54 31-1 52-24 51-55C113 30 92 9 60 9 44 10 31 15 22 24\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" vector-effect=\"non-scaling-stroke\"/></svg></div><p class=\"ds-selo-cod\">J-01</p><p class=\"ds-selo-nome\">Calça mom clara</p><p class=\"ds-selo-preco\">R$ 159,90</p></article>",
+      "css": ".ds-selo { position: relative; width: 9rem; color: var(--color-tinta); } .ds-selo-foto { position: relative; aspect-ratio: 4 / 5; border: 1.5px solid var(--color-tinta); border-radius: 3px; background: var(--color-linho); padding: 4px; transition: transform .2s; } .ds-selo:hover .ds-selo-foto { transform: translateY(-2px); } .ds-selo-img { width: 100%; height: 100%; border-radius: 1px; background: var(--color-rose-po); } .ds-caneta { position: absolute; inset: -10% -14% -8% -12%; width: 126%; height: 118%; overflow: visible; pointer-events: none; color: var(--color-ouro-texto); opacity: 0; } .ds-selo[data-marcada='true'] .ds-caneta { opacity: 1; } .ds-selo-cod { margin: .5rem 0 0; font-family: var(--font-mono); font-weight: 600; font-size: .95rem; letter-spacing: .02em; } .ds-selo-nome { margin: 0; font-family: var(--font-sans); font-size: .7rem; letter-spacing: .05em; text-transform: uppercase; } .ds-selo-preco { margin: .25rem 0 0; font-family: var(--font-mono); font-weight: 600; font-size: .78rem; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Quadro",
+      "kind": "card",
+      "refersTo": "quadro",
+      "description": "Bloco emoldurado em tinta que abre com rótulo gótico sobre régua e código à direita.",
+      "html": "<section class=\"ds-quadro\"><h3 class=\"ds-quadro-rotulo\">Folha de pedido <span class=\"ds-quadro-cod\">3 peças</span></h3><p class=\"ds-quadro-texto\">Total</p><p class=\"ds-quadro-total\">R$ 389,70</p></section>",
+      "css": ".ds-quadro { border: 1.5px solid var(--color-tinta); border-radius: 4px; background: var(--color-linho); padding: 1.25rem; color: var(--color-tinta); max-width: 20rem; } .ds-quadro-rotulo { margin: 0; display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid var(--color-tinta); padding-bottom: .5rem; font-family: var(--font-gotico); text-transform: uppercase; font-weight: 400; font-size: 1.35rem; line-height: 1; letter-spacing: .03em; } .ds-quadro-cod { font-family: var(--font-mono); font-weight: 600; font-size: .85rem; text-transform: none; letter-spacing: 0; } .ds-quadro-texto { margin: .75rem 0 0; color: var(--color-cacau); font-size: .875rem; } .ds-quadro-total { margin: .25rem 0 0; font-family: var(--font-mono); font-weight: 600; font-size: 1.9rem; line-height: 1; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Etiqueta de código",
+      "kind": "chip",
+      "refersTo": "etiqueta-codigo",
+      "description": "Código mono sobre tinta, posto no canto da foto da peça.",
+      "html": "<span class=\"ds-etiqueta\">V-02</span>",
+      "css": ".ds-etiqueta { display: inline-block; background: var(--color-tinta); color: var(--color-linho); padding: .25rem .5rem; font-family: var(--font-mono); font-weight: 600; font-size: .9rem; letter-spacing: .02em; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "O Catálogo Marcado",
+    "overview": "A vitrine da GAMU é um catálogo impresso de loja de bairro que a cliente marca à caneta. Cada peça é um selo pequeno emoldurado com código de seção (J-01, V-02), as seções são letras em tinta sobre blocos rosé, e marcar uma peça é literalmente circulá-la: o círculo de caneta dourada aparece quando a peça está na sacola. A sacola não é carrinho, é a folha de pedido do catálogo, enviada pelo WhatsApp. A loja física entra como a página de mapa do catálogo, com as mesmas letras de seção como legenda das araras.\n\nO material é papel areia com fibra, tinta quase preta em traço de 1,5px e tipografia de impresso: gótico condensado em caixa alta para tudo que é título e rótulo, mono para tudo que é código ou preço, sans neutra para texto corrido. A densidade é de catálogo: muitas peças pequenas em grade, cada uma com presença dada pela moldura e pelo código, não pelo tamanho da foto. Prova visual é feita com marcas de mão, nunca com selos de marketing: esgotado é riscado à mão, promoção é preço riscado.\n\nEste sistema vale para a vitrine (home, loja, peça, sacola, mapa, 404). O painel `/admin` é ferramenta de operação, construído com Tremor, Recharts e shadcn sobre os tokens de `ui-tokens.css`, e não segue este mundo.",
+    "keyCharacteristics": [
+      "Papel areia com ruído de fibra fixo, sem degradê.",
+      "Traço de tinta de 1,5px em molduras, réguas, campos e botões.",
+      "Letras de seção em blocos rosé (a \"chave\" do catálogo) e códigos em mono em cada peça.",
+      "Marcas de caneta desenhadas à mão: círculo dourado = na sacola, risco em tinta = esgotado.",
+      "League Gothic em caixa alta para display e rótulos; Geist Mono para códigos e preços; Geist para texto; Bodoni Moda só no wordmark.",
+      "Botões retangulares de quina viva; o estado ativo é um contorno duplo."
+    ],
+    "rules": [
+      {
+        "name": "A Regra da Duas Cores e Papel",
+        "body": "Toda superfície da vitrine se resolve com tinta e rosé sobre areia/linho; o dourado só aparece como marca de caneta ou contador, e o vermelho só como recado (promoção, erro). Se um elemento novo precisar de outra cor para se destacar, ele precisa de traço, não de cor.",
+        "section": "colors"
+      },
+      {
+        "name": "A Regra da Chave Rosé",
+        "body": "Rosé cheio é reservado a letras de seção e réguas. Não vira fundo de botão, de card ou de seção inteira (a única faixa rosé larga é o cabeçalho da seção em destaque, que é ela mesma uma chave ampliada).",
+        "section": "colors"
+      },
+      {
+        "name": "A Regra do Rótulo É o Título",
+        "body": "O rótulo gótico é o título do bloco em que está, nunca uma linha pequena acima de outro título. Um quadro tem um rótulo com régua de 1,5px embaixo e o código ou contagem alinhado à direita, e só.",
+        "section": "typography"
+      },
+      {
+        "name": "A Regra do Número em Mono",
+        "body": "Todo código, preço, tamanho e quantidade é Geist Mono com números tabulares. Preço em sans ou em gótico quebra o catálogo.",
+        "section": "typography"
+      },
+      {
+        "name": "A Regra do Bodoni Único",
+        "body": "Bodoni Moda aparece só no wordmark GAMU. Não é fonte de título.",
+        "section": "typography"
+      },
+      {
+        "name": "A Regra do Papel Plano",
+        "body": "Nada flutua. Uma superfície se destaca por moldura de tinta ou por ser linho sobre areia, nunca por sombra projetada. (O cabeçalho fixo usa areia a 95% com desfoque de 2px só para continuar legível sobre o conteúdo que passa por baixo.)",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** dar a toda peça um código de seção (letra + número de dois dígitos, J-01) em Geist Mono e mostrá-lo junto do nome.",
+      "**Do** usar a moldura de tinta de 1,5px para separar e destacar; o contorno duplo (2,5px papel + 1,5px tinta) para estado ativo.",
+      "**Do** marcar estado de compra com a caneta: círculo dourado para peça na sacola, X e risco à mão para esgotado.",
+      "**Do** abrir quadros com um rótulo gótico sobre régua de tinta e o código ou contagem à direita.",
+      "**Do** manter preços, tamanhos e quantidades em mono com números tabulares.",
+      "**Do** manter alvos de toque de 44px e desligar caneta, painéis e tremidas sob `prefers-reduced-motion`."
+    ],
+    "donts": [
+      "**Don't** usar sombra projetada ou degradê no papel; a vitrine é plana.",
+      "**Don't** arredondar botões, campos ou quadros além de 3–4px nem fazer botões em pílula.",
+      "**Don't** usar Bodoni Moda fora do wordmark nem usar gótico para preços.",
+      "**Don't** pôr rosé cheio como fundo de botão ou de card; rosé é chave de seção e régua.",
+      "**Don't** colocar uma linha pequena em caixa alta acima de um título (o rótulo é o próprio título do bloco).",
+      "**Don't** criar selos de urgência ou prova inventada; esgotado e promoção se mostram com traço (riscado), não com faixas de alarme."
+    ]
+  }
+}
