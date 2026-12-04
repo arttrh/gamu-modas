@@ -114,8 +114,11 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   </ul>
 </nav>
 
-<dialog id="menu" class="menu h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-tinta sm:w-[440px]" aria-label="Menu" data-estado="fechado">
-  <div class="painel-menu flex h-full flex-col overflow-y-auto overscroll-contain bg-areia" data-painel-menu>
+<!-- Menu: camada fixa (não <dialog>) que fica sempre pronta e fora da tela; abrir é só deslizar uma
+     camada já pintada, sem refazer layout nem pintura no momento do toque (era a causa da trava no iPhone). -->
+<div id="menu" class="menu" role="dialog" aria-modal="true" aria-label="Menu" data-estado="fechado" inert>
+  <div class="menu-fundo" data-fechar-menu aria-hidden="true" data-fundo-menu></div>
+  <div class="painel-menu flex flex-col overflow-y-auto overscroll-contain bg-areia text-tinta" data-painel-menu>
     <div class="sticky top-0 z-10 bg-areia px-5">
       <div class="flex h-[60px] items-center justify-between sm:h-16">
         <Wordmark class="text-[1.3rem]" />
@@ -174,7 +177,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
       </div>
     </div>
   </div>
-</dialog>
+</div>
 
 <style>
   /* Botão "Menu": rótulo + duas linhas que viram um traço ao passar o mouse */
@@ -312,29 +315,38 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   }
   /* Menu e busca usam só transform e opacity (leves no iPhone) e animações em keyframes,
      que começam sozinhas quando o elemento aparece, sem depender de dois quadros de estilo. */
-  #menu {
-    margin: 0 0 0 auto;
+  .menu {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow: hidden;
+    pointer-events: none;
   }
-  #menu::backdrop {
+  .menu:not([data-estado='fechado']) {
+    pointer-events: auto;
+  }
+  .menu-fundo {
+    position: absolute;
+    inset: 0;
     background: rgb(34 26 24 / 0.5);
-  }
-  #menu[data-estado='abrindo']::backdrop {
-    animation: fundo-entra 0.4s ease-out both;
-  }
-  #menu[data-estado='fechando']::backdrop {
-    animation: fundo-sai 0.3s ease-in both;
-  }
-  @keyframes fundo-entra {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-  @keyframes fundo-sai {
-    from { opacity: 1; }
-    to { opacity: 0; }
+    opacity: 0;
+    will-change: opacity;
   }
   .painel-menu {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
     box-shadow: -1.5px 0 0 var(--color-tinta);
+    transform: translate3d(100%, 0, 0);
     will-change: transform;
+    backface-visibility: hidden;
+  }
+  @media (min-width: 640px) {
+    .painel-menu {
+      width: 440px;
+    }
   }
 
   /* Busca: a camada cobre a barra do cabeçalho e entra deslizando da lupa */
@@ -372,8 +384,6 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     .botao-menu-linhas span {
       transition: none;
     }
-    #menu *,
-    #menu::backdrop,
     .busca-cab {
       animation-duration: 0.01ms !important;
       animation-delay: 0s !important;
@@ -385,57 +395,96 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   import { gsap } from 'gsap';
   import { EVENTO_MUDOU, lerSacola } from '../lib/sacola';
 
-  // Menu: painel que entra pela direita; ao fechar anima a saída antes de soltar o diálogo
-  const menu = document.getElementById('menu') as HTMLDialogElement;
+  // Menu: camada fixa sempre pronta; abrir = deslizar o painel (transform) + fundo (opacity)
+  const menu = document.getElementById('menu') as HTMLElement;
   const painel = menu.querySelector<HTMLElement>('[data-painel-menu]')!;
+  const fundo = menu.querySelector<HTMLElement>('[data-fundo-menu]')!;
   const calmoMenu = window.matchMedia('(prefers-reduced-motion: reduce)');
   const itens = [...painel.querySelectorAll<HTMLElement>('.rev')];
-  let tempoMenu = 0;
+  const raiz = document.documentElement;
   let linhaMenu: gsap.core.Timeline | null = null;
-  function abrirMenu() {
-    clearTimeout(tempoMenu);
+  let quemAbriu: HTMLElement | null = null;
+  const menuAberto = () => menu.dataset.estado !== 'fechado';
+
+  // Aquece: pinta o painel uma vez, invisível, para o primeiro toque já encontrar tudo rasterizado
+  const aquecer = () => {
+    if (menuAberto()) return;
+    painel.style.transform = 'none';
+    painel.style.opacity = '0.01';
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        painel.style.transform = '';
+        painel.style.opacity = '';
+      }),
+    );
+  };
+  if ('requestIdleCallback' in window) (window as any).requestIdleCallback(aquecer, { timeout: 2500 });
+  else setTimeout(aquecer, 1500);
+
+  function abrirMenu(e?: Event) {
+    if (menuAberto()) return;
+    quemAbriu = (e?.currentTarget as HTMLElement) ?? null;
     linhaMenu?.kill();
     menu.dataset.estado = 'abrindo';
-    menu.showModal();
+    menu.removeAttribute('inert');
+    raiz.style.overflow = 'hidden';
+    painel.querySelector<HTMLElement>('[data-fechar-menu]')?.focus({ preventScroll: true });
     if (calmoMenu.matches) {
+      gsap.set(painel, { x: 0 });
+      gsap.set(fundo, { opacity: 1 });
       menu.dataset.estado = 'aberto';
       return;
     }
-    // Painel entra pela direita; os itens sobem em cascata (mesma curva do sistema de movimento)
-    gsap.set(painel, { xPercent: 100, force3D: true });
-    gsap.set(itens, { autoAlpha: 0, y: 20 });
-    // começa no quadro seguinte: o showModal já pagou seu custo de estilo/layout
-    requestAnimationFrame(() => {
-      linhaMenu = gsap
-        .timeline({ onComplete: () => { if (menu.dataset.estado === 'abrindo') menu.dataset.estado = 'aberto'; gsap.set(itens, { clearProps: 'opacity,visibility,transform' }); } })
-        .to(painel, { xPercent: 0, duration: 0.5, ease: 'power4.out' })
-        .to(itens, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'power3.out', stagger: 0.035 }, 0.18);
-    });
+    const w = painel.offsetWidth;
+    gsap.set(itens, { autoAlpha: 0, y: 18 });
+    linhaMenu = gsap
+      .timeline({
+        onComplete: () => {
+          menu.dataset.estado = 'aberto';
+          gsap.set(itens, { clearProps: 'opacity,visibility,transform' });
+        },
+      })
+      .to(fundo, { opacity: 1, duration: 0.35, ease: 'power1.out' }, 0)
+      .fromTo(painel, { x: w }, { x: 0, duration: 0.5, ease: 'power4.out' }, 0)
+      .to(itens, { autoAlpha: 1, y: 0, duration: 0.4, ease: 'power3.out', stagger: 0.03 }, 0.15);
+  }
+  function terminarFechar() {
+    menu.dataset.estado = 'fechado';
+    menu.setAttribute('inert', '');
+    raiz.style.overflow = '';
+    painel.scrollTop = 0;
+    gsap.set([painel, fundo, ...itens], { clearProps: 'all' });
+    quemAbriu?.focus({ preventScroll: true });
   }
   function fecharMenu() {
-    if (!menu.open || menu.dataset.estado === 'fechando') return;
-    clearTimeout(tempoMenu);
-    if (calmoMenu.matches) return menu.close();
+    if (!menuAberto() || menu.dataset.estado === 'fechando') return;
+    if (calmoMenu.matches) return terminarFechar();
     menu.dataset.estado = 'fechando';
     linhaMenu?.kill();
     linhaMenu = gsap
-      .timeline({ onComplete: () => menu.close() })
-      .to(painel, { xPercent: 100, duration: 0.4, ease: 'power3.in' });
+      .timeline({ onComplete: terminarFechar })
+      .to(fundo, { opacity: 0, duration: 0.3, ease: 'power1.in' }, 0)
+      .to(painel, { x: painel.offsetWidth, duration: 0.35, ease: 'power3.in' }, 0);
   }
-  document.querySelectorAll('[data-abrir-menu]').forEach((b) => b.addEventListener('click', abrirMenu));
-  menu.addEventListener('cancel', (e) => {
-    e.preventDefault();
-    fecharMenu();
-  });
-  menu.addEventListener('close', () => {
-    clearTimeout(tempoMenu);
-    menu.dataset.estado = 'fechado';
-    painel.scrollTop = 0;
-    gsap.set([painel, ...itens], { clearProps: 'all' });
-  });
-  menu.querySelectorAll('[data-fechar-menu]').forEach((b) => b.addEventListener('click', fecharMenu));
-  menu.addEventListener('click', (e) => {
-    if (e.target === menu) fecharMenu();
+  document.querySelectorAll<HTMLElement>('[data-abrir-menu]').forEach((b) => b.addEventListener('click', abrirMenu));
+  menu.querySelectorAll('[data-fechar-menu]').forEach((b) => b.addEventListener('click', () => fecharMenu()));
+  fundo.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+  menu.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      fecharMenu();
+    } else if (e.key === 'Tab') {
+      const foco = [...painel.querySelectorAll<HTMLElement>('a[href], button, input')].filter((el) => !el.hasAttribute('disabled'));
+      const primeiro = foco[0];
+      const ultimo = foco[foco.length - 1];
+      if (e.shiftKey && document.activeElement === primeiro) {
+        e.preventDefault();
+        ultimo.focus();
+      } else if (!e.shiftKey && document.activeElement === ultimo) {
+        e.preventDefault();
+        primeiro.focus();
+      }
+    }
   });
 
   // Busca no cabeçalho: abre a partir da lupa, Esc ou "Fechar" recolhe
@@ -463,7 +512,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   lupa.addEventListener('click', () => (buscaAberta() ? fecharBusca() : abrirBusca()));
   cab0.querySelector('[data-fechar-busca]')!.addEventListener('click', fecharBusca);
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !document.querySelector('dialog[open]')) fecharBusca();
+    if (e.key === 'Escape' && !document.querySelector('dialog[open]') && !menuAberto()) fecharBusca();
   });
   document.addEventListener('pointerdown', (e) => {
     if (buscaAberta() && !cab0.contains(e.target as Node)) fecharBusca();
@@ -476,7 +525,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     'scroll',
     () => {
       const y = window.scrollY;
-      if (Math.abs(y - ultimoY) > 6) cab.dataset.escondido = String(y > ultimoY && y > 240 && !document.querySelector('dialog[open]') && !(cab.dataset.busca === 'aberta' || cab.dataset.busca === 'abrindo'));
+      if (Math.abs(y - ultimoY) > 6) cab.dataset.escondido = String(y > ultimoY && y > 240 && !document.querySelector('dialog[open]') && !menuAberto() && !(cab.dataset.busca === 'aberta' || cab.dataset.busca === 'abrindo'));
       ultimoY = y;
     },
     { passive: true },
