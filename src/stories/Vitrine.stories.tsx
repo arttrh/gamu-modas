@@ -57,7 +57,7 @@ function SeloPeca({ esgotado = false }: { esgotado?: boolean }) {
       </div>
       <h3 className="mt-2 flex gap-2">
         <span className="codigo">J-01</span>
-        <span className="gotico text-[1.3rem] leading-none uppercase">Calça Wide Leg</span>
+        <span className="gotico text-[1.3rem] leading-none">Calça Wide Leg</span>
       </h3>
       <p className="codigo mt-1">{esgotado ? 'Esgotado' : 'R$ 189,90'}</p>
       {!esgotado && (

@@ -14,7 +14,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
 
 <p class="codigo truncate bg-tinta px-4 py-1.5 text-center text-[0.7rem] font-medium tracking-[0.04em] text-linho uppercase sm:text-[0.72rem]">{loja.faixa}</p>
 
-<header class="cabecalho sticky top-0 z-40 bg-areia/95 backdrop-blur-[2px]" data-cabecalho>
+<header class="cabecalho sticky top-0 z-40 bg-areia" data-cabecalho>
   <div class="mx-auto flex h-[60px] max-w-[1400px] items-center gap-3 px-4 sm:h-16 sm:px-6 lg:h-[72px] lg:px-10">
     <a href="/" class="min-w-0 shrink text-[1.3rem] sm:text-[1.45rem] lg:text-[1.65rem]" aria-label="GAMU Modas, página inicial">
       <Wordmark />
@@ -54,7 +54,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
         </span>
       </button>
       <button type="button" class="botao-menu xl:hidden" aria-haspopup="dialog" aria-controls="menu" data-abrir-menu>
-        <span class="gotico text-[1.2rem] tracking-[0.05em] uppercase">Menu</span>
+        <span class="gotico text-[1.2rem]">Menu</span>
         <span class="botao-menu-linhas" aria-hidden="true"><span></span><span></span></span>
       </button>
     </div>
@@ -62,7 +62,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   <form action="/loja" method="get" role="search" id="busca-cabecalho" class="busca-cab absolute inset-x-0 top-0 h-[60px] bg-areia sm:h-16 lg:h-[72px]" data-busca-cab>
     <div class="mx-auto flex h-full max-w-[1400px] items-center gap-3 px-4 sm:px-6 lg:px-10">
       <label for="cab-busca" class="sr-only">Buscar peças</label>
-      <span class="busca-item shrink-0 text-cacau" style="--d:140ms"><Icone nome="busca" tamanho={20} /></span>
+      <span class="shrink-0 text-cacau"><Icone nome="busca" tamanho={20} /></span>
       <input
         id="cab-busca"
         type="search"
@@ -70,12 +70,12 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
         placeholder="Buscar por nome ou código (J-01)"
         autocomplete="off"
         enterkeyhint="search"
-        class="busca-item busca-campo min-w-0 flex-1 bg-transparent text-[1.05rem] outline-none placeholder:text-cacau/70 sm:text-[1.2rem]"
-        style="--d:190ms"
+        class="busca-campo min-w-0 flex-1 bg-transparent text-[1.05rem] outline-none placeholder:text-cacau/70 sm:text-[1.2rem]"
+       
         data-busca-campo
       />
-      <button type="button" class="busca-item botao-menu shrink-0" style="--d:240ms" data-fechar-busca>
-        <span class="gotico text-[1.2rem] tracking-[0.05em] uppercase">Fechar</span>
+      <button type="button" class="botao-menu shrink-0" data-fechar-busca>
+        <span class="gotico text-[1.2rem]">Fechar</span>
         <Icone nome="fechar" tamanho={16} />
       </button>
     </div>
@@ -114,13 +114,13 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   </ul>
 </nav>
 
-<dialog id="menu" class="menu h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-tinta sm:w-[440px]" aria-label="Menu" data-open="false">
+<dialog id="menu" class="menu h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-tinta sm:w-[440px]" aria-label="Menu" data-estado="fechado">
   <div class="painel-menu flex h-full flex-col overflow-y-auto overscroll-contain bg-areia" data-painel-menu>
     <div class="sticky top-0 z-10 bg-areia px-5">
       <div class="flex h-[60px] items-center justify-between sm:h-16">
         <Wordmark class="text-[1.3rem]" />
         <button type="button" class="botao-menu" aria-label="Fechar menu" data-fechar-menu>
-          <span class="gotico text-[1.2rem] tracking-[0.05em] uppercase" aria-hidden="true">Fechar</span>
+          <span class="gotico text-[1.2rem]" aria-hidden="true">Fechar</span>
           <Icone nome="fechar" tamanho={18} />
         </button>
       </div>
@@ -186,7 +186,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     border: 1.5px solid var(--color-tinta);
     border-radius: 3px;
     background: var(--color-linho);
-    padding: 0.15rem 0.85rem 0;
+    padding: 0 0.85rem;
     transition:
       background-color 0.2s,
       color 0.2s;
@@ -232,8 +232,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   /* Barra inferior (celular) */
   .barra-inferior {
     border-top: 1.5px solid var(--color-tinta);
-    background: rgb(250 245 242 / 0.97);
-    backdrop-filter: blur(6px);
+    background: var(--color-linho);
     padding-bottom: env(safe-area-inset-bottom);
   }
   .item-barra {
@@ -246,8 +245,8 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     gap: 0.25rem;
     font-family: var(--font-gotico);
     font-size: 1rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: -0.01em;
     line-height: 1;
     color: var(--color-cacau);
     transition: color 0.2s;
@@ -310,76 +309,88 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   .cabecalho {
     transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  /* Menu: painel entra pela direita, o fundo escurece e os itens sobem em sequência */
+  /* Menu e busca usam só transform e opacity (leves no iPhone) e animações em keyframes,
+     que começam sozinhas quando o elemento aparece, sem depender de dois quadros de estilo. */
   #menu {
     margin: 0 0 0 auto;
   }
   #menu::backdrop {
-    background: rgb(34 26 24 / 0);
-    backdrop-filter: blur(0);
-    transition:
-      background-color 0.45s ease,
-      backdrop-filter 0.45s ease;
-  }
-  #menu[data-open='true']::backdrop {
     background: rgb(34 26 24 / 0.5);
-    backdrop-filter: blur(3px);
+  }
+  #menu[data-estado='abrindo']::backdrop {
+    animation: fundo-entra 0.35s ease-out both;
+  }
+  #menu[data-estado='fechando']::backdrop {
+    animation: fundo-sai 0.28s ease-in both;
   }
   .painel-menu {
-    transform: translateX(100%);
-    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
     box-shadow: -1.5px 0 0 var(--color-tinta);
+    will-change: transform;
   }
-  #menu[data-open='true'] .painel-menu {
-    transform: translateX(0);
+  #menu[data-estado='abrindo'] .painel-menu {
+    animation: painel-entra 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-  #menu[data-open='false'] .painel-menu {
-    transition-duration: 0.32s;
-    transition-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
+  #menu[data-estado='fechando'] .painel-menu {
+    animation: painel-sai 0.28s cubic-bezier(0.5, 0, 0.75, 0) both;
   }
   .rev {
     opacity: 0;
-    transform: translateY(16px);
-    transition:
-      opacity 0.3s ease,
-      transform 0.3s ease;
   }
-  #menu[data-open='true'] .rev {
+  #menu[data-estado='abrindo'] .rev,
+  #menu[data-estado='aberto'] .rev {
     opacity: 1;
-    transform: none;
-    transition:
-      opacity 0.5s ease calc(180ms + var(--i) * 45ms),
-      transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(180ms + var(--i) * 45ms);
+  }
+  #menu[data-estado='abrindo'] .rev {
+    animation: item-sobe 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(140ms + var(--i) * 35ms);
+  }
+  #menu[data-estado='fechando'] .rev {
+    opacity: 1;
+  }
+  @keyframes painel-entra {
+    from { transform: translate3d(100%, 0, 0); }
+    to { transform: translate3d(0, 0, 0); }
+  }
+  @keyframes painel-sai {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(100%, 0, 0); }
+  }
+  @keyframes fundo-entra {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes fundo-sai {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+  @keyframes item-sobe {
+    from { opacity: 0; transform: translate3d(0, 14px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
   }
 
-  /* Busca: a barra do cabeçalho é coberta por um campo que abre a partir da lupa */
+  /* Busca: a camada cobre a barra do cabeçalho e entra deslizando da lupa */
   .busca-cab {
-    clip-path: inset(0 0 0 100%);
-    visibility: hidden;
-    transition:
-      clip-path 0.4s cubic-bezier(0.5, 0, 0.75, 0),
-      visibility 0s linear 0.4s;
+    display: none;
+    will-change: transform, opacity;
   }
-  .cabecalho[data-busca='aberta'] .busca-cab {
-    clip-path: inset(0 0 0 0);
-    visibility: visible;
-    transition:
-      clip-path 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-      visibility 0s;
+  .cabecalho[data-busca='abrindo'] .busca-cab,
+  .cabecalho[data-busca='aberta'] .busca-cab,
+  .cabecalho[data-busca='fechando'] .busca-cab {
+    display: block;
   }
-  .busca-item {
-    opacity: 0;
-    transform: translateX(18px);
-    transition:
-      opacity 0.2s ease,
-      transform 0.2s ease;
+  .cabecalho[data-busca='abrindo'] .busca-cab {
+    animation: busca-entra 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-  .cabecalho[data-busca='aberta'] .busca-item {
-    opacity: 1;
-    transform: none;
-    transition:
-      opacity 0.4s ease var(--d),
-      transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) var(--d);
+  .cabecalho[data-busca='fechando'] .busca-cab {
+    animation: busca-sai 0.2s ease-in both;
+  }
+  @keyframes busca-entra {
+    from { opacity: 0; transform: translate3d(28px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes busca-sai {
+    from { opacity: 1; transform: translate3d(0, 0, 0); }
+    to { opacity: 0; transform: translate3d(28px, 0, 0); }
   }
   .busca-campo::-webkit-search-cancel-button {
     display: none;
@@ -389,13 +400,14 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     .secao-nome,
     .item-barra::before,
     .item-menu,
-    .botao-menu-linhas span,
-    .busca-cab,
-    .busca-item,
-    .painel-menu,
-    .rev,
-    #menu::backdrop {
-      transition: none !important;
+    .botao-menu-linhas span {
+      transition: none;
+    }
+    #menu *,
+    #menu::backdrop,
+    .busca-cab {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
     }
   }
 </style>
@@ -403,31 +415,25 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
 <script>
   import { EVENTO_MUDOU, lerSacola } from '../lib/sacola';
 
-  // Menu: painel que entra pela direita; fecha animando antes de soltar o diálogo
+  // Menu: painel que entra pela direita; ao fechar anima a saída antes de soltar o diálogo
   const menu = document.getElementById('menu') as HTMLDialogElement;
   const painel = menu.querySelector<HTMLElement>('[data-painel-menu]')!;
   const calmoMenu = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let fechando = false;
+  let tempoMenu = 0;
   function abrirMenu() {
-    fechando = false;
-    menu.dataset.open = 'false';
+    clearTimeout(tempoMenu);
+    menu.dataset.estado = 'abrindo';
     menu.showModal();
-    void painel.offsetWidth;
-    requestAnimationFrame(() => (menu.dataset.open = 'true'));
+    tempoMenu = window.setTimeout(() => {
+      if (menu.dataset.estado === 'abrindo') menu.dataset.estado = 'aberto';
+    }, 900);
   }
   function fecharMenu() {
-    if (!menu.open || fechando) return;
-    fechando = true;
-    menu.dataset.open = 'false';
+    if (!menu.open || menu.dataset.estado === 'fechando') return;
+    clearTimeout(tempoMenu);
     if (calmoMenu.matches) return menu.close();
-    let feito = false;
-    const fim = () => {
-      if (feito) return;
-      feito = true;
-      menu.close();
-    };
-    painel.addEventListener('transitionend', (e) => e.target === painel && fim(), { once: true });
-    setTimeout(fim, 450);
+    menu.dataset.estado = 'fechando';
+    tempoMenu = window.setTimeout(() => menu.close(), 280);
   }
   document.querySelectorAll('[data-abrir-menu]').forEach((b) => b.addEventListener('click', abrirMenu));
   menu.addEventListener('cancel', (e) => {
@@ -435,8 +441,9 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     fecharMenu();
   });
   menu.addEventListener('close', () => {
-    fechando = false;
-    menu.dataset.open = 'false';
+    clearTimeout(tempoMenu);
+    menu.dataset.estado = 'fechado';
+    painel.scrollTop = 0;
   });
   menu.querySelectorAll('[data-fechar-menu]').forEach((b) => b.addEventListener('click', fecharMenu));
   menu.addEventListener('click', (e) => {
@@ -445,30 +452,33 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
 
   // Busca no cabeçalho: abre a partir da lupa, Esc ou "Fechar" recolhe
   const cab0 = document.querySelector<HTMLElement>('[data-cabecalho]')!;
-  const formBusca = cab0.querySelector<HTMLFormElement>('[data-busca-cab]')!;
   const campoBusca = cab0.querySelector<HTMLInputElement>('[data-busca-campo]')!;
   const lupa = cab0.querySelector<HTMLElement>('[data-abrir-busca]')!;
+  let tempoBusca = 0;
   function abrirBusca() {
+    clearTimeout(tempoBusca);
     cab0.dataset.escondido = 'false';
-    cab0.dataset.busca = 'aberta';
+    cab0.dataset.busca = 'abrindo';
     lupa.setAttribute('aria-expanded', 'true');
-    void formBusca.offsetWidth;
     campoBusca.focus({ preventScroll: true });
+    tempoBusca = window.setTimeout(() => (cab0.dataset.busca = 'aberta'), 360);
   }
   function fecharBusca() {
-    if (cab0.dataset.busca !== 'aberta') return;
-    cab0.dataset.busca = 'fechada';
+    if (cab0.dataset.busca !== 'aberta' && cab0.dataset.busca !== 'abrindo') return;
+    clearTimeout(tempoBusca);
+    cab0.dataset.busca = 'fechando';
     lupa.setAttribute('aria-expanded', 'false');
     campoBusca.blur();
-    lupa.focus({ preventScroll: true });
+    tempoBusca = window.setTimeout(() => (cab0.dataset.busca = 'fechada'), 210);
   }
-  lupa.addEventListener('click', () => (cab0.dataset.busca === 'aberta' ? fecharBusca() : abrirBusca()));
+  const buscaAberta = () => cab0.dataset.busca === 'aberta' || cab0.dataset.busca === 'abrindo';
+  lupa.addEventListener('click', () => (buscaAberta() ? fecharBusca() : abrirBusca()));
   cab0.querySelector('[data-fechar-busca]')!.addEventListener('click', fecharBusca);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !document.querySelector('dialog[open]')) fecharBusca();
   });
   document.addEventListener('pointerdown', (e) => {
-    if (cab0.dataset.busca === 'aberta' && !cab0.contains(e.target as Node)) fecharBusca();
+    if (buscaAberta() && !cab0.contains(e.target as Node)) fecharBusca();
   });
 
   // Cabeçalho some ao descer, volta ao subir
@@ -478,7 +488,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     'scroll',
     () => {
       const y = window.scrollY;
-      if (Math.abs(y - ultimoY) > 6) cab.dataset.escondido = String(y > ultimoY && y > 240 && !document.querySelector('dialog[open]') && cab.dataset.busca !== 'aberta');
+      if (Math.abs(y - ultimoY) > 6) cab.dataset.escondido = String(y > ultimoY && y > 240 && !document.querySelector('dialog[open]') && !(cab.dataset.busca === 'aberta' || cab.dataset.busca === 'abrindo'));
       ultimoY = y;
     },
     { passive: true },

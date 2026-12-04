@@ -35,7 +35,7 @@ const nav = [
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@500;600&family=Jost:wght@300&family=League+Gothic&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@500;600&family=Jost:wght@300&display=swap"
       rel="stylesheet"
     />
   </head>
@@ -90,10 +90,9 @@ const nav = [
       .titulo-pagina {
         font-family: var(--font-gotico);
         font-size: clamp(3.2rem, 9vw, 5.5rem);
-        line-height: 0.88;
-        letter-spacing: 0.01em;
-        text-transform: uppercase;
-        font-weight: 400;
+        line-height: 0.98;
+        letter-spacing: -0.03em;
+        font-weight: 800;
       }
       .admin-link {
         display: flex;
@@ -102,11 +101,11 @@ const nav = [
         flex-shrink: 0;
         border: 1.5px solid transparent;
         border-radius: 3px;
-        padding: 0.15rem 0.85rem 0;
+        padding: 0 0.85rem;
         font-family: var(--font-gotico);
         font-size: 1.25rem;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: -0.01em;
         white-space: nowrap;
         transition:
           border-color 0.15s,
@@ -168,12 +167,12 @@ const nav = [
         border-radius: 3px;
         background: transparent;
         color: var(--color-tinta);
-        padding: 0.2rem 1.2rem 0;
+        padding: 0 1.2rem;
         font-family: var(--font-gotico);
         font-size: 1.25rem;
-        letter-spacing: 0.04em;
+        font-weight: 700;
+        letter-spacing: -0.01em;
         line-height: 1;
-        text-transform: uppercase;
         white-space: nowrap;
         cursor: pointer;
         transition:
