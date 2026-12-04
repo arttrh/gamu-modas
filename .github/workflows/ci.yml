@@ -1,0 +1,85 @@
+name: CI
+
+# Roda em todo PR e em todo push na branch principal. A Vercel continua fazendo o deploy
+# (integração com o Git); este pipeline é o portão de qualidade que vem antes do merge.
+on:
+  pull_request:
+  push:
+    branches: [loja-online]
+  workflow_dispatch:
+
+# Permissão mínima: o pipeline só lê o código.
+permissions:
+  contents: read
+
+# Um push novo cancela a rodada anterior do mesmo PR.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ASTRO_TELEMETRY_DISABLED: '1'
+  CI: 'true'
+
+jobs:
+  qualidade:
+    name: Tipos e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Checagem de tipos (astro check)
+        run: npx astro check
+      - name: Build de produção
+        run: npx astro build
+
+  seguranca:
+    name: Testes de segurança
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Sobe o site local
+        run: |
+          nohup npx astro dev --port 4321 > dev.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:4321/ && exit 0; sleep 1; done
+          echo "O site não subiu a tempo:"; cat dev.log; exit 1
+      - name: Painel /admin, API, origem e cabeçalhos
+        run: scripts/smoke-seguranca.sh http://localhost:4321
+      - name: Log do servidor (se falhou)
+        if: failure()
+        run: cat dev.log
+
+  dependencias:
+    name: Dependências
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Bloqueia só falhas CRÍTICAS que rodam em produção. As "altas" atuais (tar, path-to-regexp)
+      # estão em ferramentas de build do adaptador da Vercel; o relatório completo sai no passo seguinte.
+      - name: Bloqueia vulnerabilidades críticas
+        run: npm audit --omit=dev --audit-level=critical
+      - name: Relatório completo (informativo)
+        if: always()
+        continue-on-error: true
+        run: npm audit --omit=dev
