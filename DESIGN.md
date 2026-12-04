@@ -246,6 +246,7 @@ Retângulos de impressão, sólidos e diretos.
 - **Sobre fundo escuro:** linho cheio com texto tinta.
 - **Desabilitado:** 50% de opacidade, cursor proibido.
 - **Sucesso:** ao pôr na sacola, o rótulo troca e um check desenhado (receita success-check) entra no botão.
+- **Botão com seta (`BotaoSeta.astro`, classe `.botao-seta`):** o botão das ações principais. Bloco de rótulo em tinta colado a um quadrado rosé com a seta. Na hover o fundo de tinta se estende por baixo do quadrado, o quadrado vira uma pastilha recuada 4px com aro, e a seta sai pela direita e volta pela esquerda; 0,5s em `cubic-bezier(0.65, 0, 0.25, 1)`. Variantes: `claro` (linho com bloco tinta), `sm` (44px), `cheio` (largura total). Ícone troca por `icone` (whatsapp, sacola, cabide). Quebra a linha em telas de 320px em vez de vazar.
 
 ### Chips (Tamanhos e cores)
 - **Tamanho:** quadrado mono de 48px, borda de tinta, fundo linho; escolhido vira tinta cheia com texto linho; sem estoque fica riscado a 40%.
@@ -268,6 +269,12 @@ Retângulos de impressão, sólidos e diretos.
 
 ### Selo da peça
 O componente-assinatura. Moldura 4:5 de 1,5px de tinta com passe-partout linho de 4px e foto de raio 1px; embaixo o código em mono, o nome em Geist caixa alta pequena e o preço em mono (preço cheio riscado em cacau quando há promoção). Etiqueta de desconto em mono sobre tinta no canto. Na hover, a moldura sobe 2px. Quando a peça está na sacola, o círculo de caneta dourado se desenha ao redor da moldura (0,6s, `cubic-bezier(0.22, 1, 0.36, 1)`), e leitores de tela ouvem "(na sua sacola)". Esgotado: foto em cinza a 55%, X à mão em tinta sobre a foto, código e nome riscados com traço de 1,5px, preço trocado por "Esgotado".
+
+### Grade do catálogo
+`.grade-catalogo` com `[--cols:N]` por breakpoint: as peças ficam em células de uma tabela impressa, fio de 1,5px de tinta em cima/esquerda da grade e direita/embaixo de cada célula; a célula ganha fundo linho na hover. `.grade-miuda` aperta o respiro na capa. No selo a foto é uma janela: a imagem cresce 4,5% e a segunda foto entra por um corte de baixo para cima (`clip-path`); nas peças da loja um quadrado de seta cresce ao lado do preço.
+
+### Galeria da peça
+Troca de foto por cortina: a nova entra com `clip-path` vindo do lado da navegação, descendo de 1.12 para 1 de escala; a anterior recua e escurece. 0,75s. Setas, miniaturas, teclado e arrastar no celular; contador mono `1 / 3`.
 
 ### Chave de seção
 Bloco rosé de 36px (28px no cabeçalho e na legenda do mapa, 44px no "Como comprar") com a letra da seção em gótico tinta. Na seção em destaque a chave inverte para tinta com letra linho, dentro de uma faixa rosé com fios de tinta em cima e embaixo.

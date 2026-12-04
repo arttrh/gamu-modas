@@ -1,0 +1,251 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { formatarPreco } from '../../lib/formato';
+import { ABAS, PERIODOS, lerAba, lerPeriodo, montarRelatorio, tabela, type Coluna } from '../../server/relatorios';
+
+export const prerender = false;
+
+const aba = lerAba(Astro.url.searchParams.get('aba'));
+const dias = lerPeriodo(Astro.url.searchParams.get('dias'));
+const r = await montarRelatorio(dias);
+const { colunas, linhas } = tabela(r, aba);
+const semPeriodo = aba === 'estoque';
+
+const link = (mud: { aba?: string; dias?: number }) => `/admin/planilha?aba=${mud.aba ?? aba}&dias=${mud.dias ?? dias}`;
+const fmt = (v: string | number | undefined, c: Coluna) =>
+  v === undefined || v === '' ? '—' : c.formato === 'dinheiro' ? formatarPreco(Number(v)) : c.formato === 'numero' ? Number(v).toLocaleString('pt-BR') : String(v);
+const totais = Object.fromEntries(colunas.filter((c) => c.total).map((c) => [c.chave, linhas.reduce((s, l) => s + Number(l[c.chave] ?? 0), 0)]));
+const corStatus: Record<string, string> = { novo: 'bg-ouro-claro/50 text-ouro-texto', confirmado: 'bg-[#e3f3e6] text-[#1f7a3a]', cancelado: 'bg-areia text-cacau' };
+const numerica = (c: Coluna) => c.formato === 'numero' || c.formato === 'dinheiro';
+const nomePeriodo = (d: number) => (d === 365 ? '1 ano' : `${d} dias`);
+---
+
+<AdminLayout titulo="Planilhas" ativo="planilha">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-3xl font-medium tracking-[-0.035em] sm:text-4xl">Planilhas</h1>
+      <p class="mt-1 text-cacau">
+        {semPeriodo ? 'Estoque de hoje, por peça e tamanho.' : `Últimos ${nomePeriodo(dias)}. "Vendido" é pedido confirmado.`}
+      </p>
+    </div>
+    <a href={`/api/admin/planilha?aba=${aba}&dias=${dias}`} class="btn btn-escuro" download>
+      Baixar CSV (Excel)
+    </a>
+  </div>
+
+  <!-- Abas -->
+  <nav class="sem-barra -mx-4 mt-6 flex gap-1 overflow-x-auto border-b border-linha px-4 sm:mx-0 sm:px-0" aria-label="Abas da planilha">
+    {
+      ABAS.map((a) => (
+        <a
+          href={link({ aba: a.id })}
+          aria-current={a.id === aba ? 'page' : undefined}
+          class="-mb-px shrink-0 border-b-2 border-transparent px-4 py-3 text-sm whitespace-nowrap text-cacau hover:text-tinta aria-[current=page]:border-tinta aria-[current=page]:font-medium aria-[current=page]:text-tinta"
+        >
+          {a.nome}
+        </a>
+      ))
+    }
+  </nav>
+
+  <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+    {
+      !semPeriodo ? (
+        <div class="flex flex-wrap gap-1" role="group" aria-label="Período">
+          {PERIODOS.map((d) => (
+            <a href={link({ dias: d })} aria-current={d === dias ? 'true' : undefined} class="rounded-full border border-linha bg-white px-3 py-1.5 text-sm hover:border-tinta aria-[current=true]:border-tinta aria-[current=true]:bg-tinta aria-[current=true]:text-linho">
+              {nomePeriodo(d)}
+            </a>
+          ))}
+        </div>
+      ) : (
+        <span />
+      )
+    }
+    <label class="relative w-full sm:w-72">
+      <span class="sr-only">Filtrar linhas</span>
+      <input type="search" placeholder="Filtrar linhas…" class="campo h-10! rounded-full!" data-filtro />
+    </label>
+  </div>
+
+  <div class="cartao mt-4 overflow-hidden p-0!">
+    <div class="max-h-[70vh] overflow-auto" data-rolagem>
+      <table class="planilha w-full min-w-[720px] border-collapse text-sm" data-planilha>
+        <thead>
+          <tr>
+            <th class="col-num" aria-label="Linha">#</th>
+            {
+              colunas.map((c, i) => (
+                <th class:list={[numerica(c) && 'text-right']} aria-sort="none">
+                  <button type="button" class="ordenar" data-col={i + 1} data-tipo={numerica(c) ? 'n' : 't'}>
+                    {c.titulo}
+                    <span class="seta" aria-hidden="true" />
+                  </button>
+                </th>
+              ))
+            }
+          </tr>
+        </thead>
+        <tbody>
+          {
+            linhas.length === 0 ? (
+              <tr>
+                <td colspan={colunas.length + 1} class="px-4 py-10 text-center text-cacau">
+                  Nada nesse período ainda.
+                </td>
+              </tr>
+            ) : (
+              linhas.map((l, n) => (
+                <tr data-linha>
+                  <td class="col-num">{n + 1}</td>
+                  {colunas.map((c) => (
+                    <td class:list={[numerica(c) && 'text-right tabular-nums', c.chave === 'itens' && 'min-w-[280px] text-cacau']} data-v={numerica(c) ? Number(l[c.chave] ?? 0) : String(l[c.chave] ?? '').toLowerCase()}>
+                      {c.formato === 'status' ? (
+                        <span class:list={['rounded-full px-2.5 py-0.5 text-xs', corStatus[String(l[c.chave])]]}>{l[c.chave]}</span>
+                      ) : c.chave === 'peca' && l.id ? (
+                        <a href={`/admin/produtos/${l.id}`} class="hover:underline">{l[c.chave]}</a>
+                      ) : c.chave === 'codigo' && aba === 'pedidos' ? (
+                        <span class="font-mono">{l[c.chave]}</span>
+                      ) : (
+                        fmt(l[c.chave], c)
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))
+            )
+          }
+        </tbody>
+        {
+          linhas.length > 0 && (
+            <tfoot>
+              <tr>
+                <td class="col-num" />
+                {colunas.map((c, i) => (
+                  <td class:list={[numerica(c) && 'text-right tabular-nums']} data-soma={c.total ? i + 1 : undefined} data-fmt={c.formato}>
+                    {i === 0 ? <span data-total-rotulo>Total ({linhas.length})</span> : c.total ? fmt(totais[c.chave], c) : ''}
+                  </td>
+                ))}
+              </tr>
+            </tfoot>
+          )
+        }
+      </table>
+    </div>
+  </div>
+  <p class="mt-3 text-xs text-cacau">Clique no título de uma coluna para ordenar. O CSV usa ponto e vírgula e abre direto no Excel ou Google Planilhas.</p>
+</AdminLayout>
+
+<style>
+  .planilha th,
+  .planilha td {
+    border-bottom: 1px solid var(--color-linha);
+    border-right: 1px solid var(--color-linha);
+    padding: 0.55rem 0.75rem;
+    white-space: nowrap;
+  }
+  .planilha td:last-child,
+  .planilha th:last-child {
+    border-right: 0;
+  }
+  .planilha thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #f7f0ec;
+    text-align: left;
+    font-weight: 500;
+    color: var(--color-tinta);
+  }
+  .planilha tbody tr:nth-child(even) {
+    background: #fcf9f7;
+  }
+  .planilha tbody tr:hover {
+    background: #f4ebe6;
+  }
+  .planilha tfoot td {
+    position: sticky;
+    bottom: 0;
+    background: #f7f0ec;
+    font-weight: 600;
+    border-top: 1.5px solid var(--color-tinta);
+  }
+  .planilha .col-num {
+    width: 3rem;
+    background: #f7f0ec;
+    color: var(--color-cacau);
+    text-align: center;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .ordenar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font: inherit;
+  }
+  th.text-right .ordenar {
+    flex-direction: row-reverse;
+  }
+  .ordenar .seta::after {
+    content: '↕';
+    opacity: 0.35;
+  }
+  th[aria-sort='ascending'] .seta::after {
+    content: '↑';
+    opacity: 1;
+  }
+  th[aria-sort='descending'] .seta::after {
+    content: '↓';
+    opacity: 1;
+  }
+</style>
+
+<script>
+  const tabela = document.querySelector<HTMLTableElement>('[data-planilha]');
+  if (tabela) {
+    const corpo = tabela.tBodies[0];
+    const linhas = () => [...corpo.querySelectorAll<HTMLTableRowElement>('[data-linha]')];
+    const renumerar = () => {
+      let n = 0;
+      for (const l of linhas()) if (!l.hidden) l.cells[0].textContent = String(++n);
+      const rot = tabela.querySelector('[data-total-rotulo]');
+      if (rot) rot.textContent = `Total (${n})`;
+    };
+
+    tabela.querySelectorAll<HTMLButtonElement>('.ordenar').forEach((b) =>
+      b.addEventListener('click', () => {
+        const th = b.closest('th')!;
+        const asc = th.getAttribute('aria-sort') !== 'ascending';
+        tabela.querySelectorAll('th').forEach((t) => t.setAttribute('aria-sort', 'none'));
+        th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
+        const col = Number(b.dataset.col);
+        const num = b.dataset.tipo === 'n';
+        const val = (l: HTMLTableRowElement) => l.cells[col].dataset.v ?? '';
+        const ord = linhas().sort((x, y) => {
+          const d = num ? Number(val(x)) - Number(val(y)) : val(x).localeCompare(val(y), 'pt-BR', { numeric: true });
+          return asc ? d : -d;
+        });
+        corpo.append(...ord);
+        renumerar();
+      }),
+    );
+
+    // Totais do rodapé acompanham as linhas visíveis
+    const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const somar = () =>
+      tabela.querySelectorAll<HTMLTableCellElement>('tfoot [data-soma]').forEach((td) => {
+        const col = Number(td.dataset.soma);
+        const total = linhas().filter((l) => !l.hidden).reduce((s, l) => s + Number(l.cells[col].dataset.v ?? 0), 0);
+        td.textContent = td.dataset.fmt === 'dinheiro' ? brl.format(total) : total.toLocaleString('pt-BR');
+      });
+
+    // Filtro: esconde linhas que não contêm o texto
+    document.querySelector<HTMLInputElement>('[data-filtro]')?.addEventListener('input', (e) => {
+      const t = (e.target as HTMLInputElement).value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+      for (const l of linhas()) l.hidden = !!t && !l.textContent!.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(t);
+      renumerar();
+      somar();
+    });
+  }
+</script>

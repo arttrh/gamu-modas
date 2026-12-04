@@ -1,4 +1,5 @@
 ---
+import BotaoSeta from './BotaoSeta.astro';
 import { getLoja } from '../server/config';
 import { env } from '../server/env';
 import { jsonParaScript } from '../server/http';
@@ -29,7 +30,7 @@ const quadrado = 'codigo flex h-11 w-11 items-center justify-center rounded-[3px
       <div class="hidden flex-col items-start gap-4 py-12" data-sacola-vazia>
         <p class="gotico text-[2.6rem] leading-[0.95]">Nenhuma peça marcada ainda</p>
         <p class="max-w-72 text-cacau">Escolha o tamanho numa peça do catálogo e ela aparece aqui, com o código, pronta pra enviar.</p>
-        <a href="/loja" class="botao botao-escuro mt-2">Abrir o catálogo</a>
+        <BotaoSeta href="/loja" class="mt-2">Abrir o catálogo</BotaoSeta>
       </div>
 
       <div class="flex flex-col gap-5 border-t-[1.5px] border-tinta py-6" data-sacola-resumo>
@@ -62,15 +63,14 @@ const quadrado = 'codigo flex h-11 w-11 items-center justify-center rounded-[3px
         <p class="gotico text-[2.6rem] leading-[0.95]">Pedido anotado</p>
         <p class="codigo border-[1.5px] border-tinta bg-linho px-3 py-1.5 text-base" data-sucesso-codigo></p>
         <p class="max-w-72 text-cacau">Abrimos o WhatsApp com a folha pronta. É só enviar a mensagem pra gente confirmar.</p>
-        <a href="#" target="_blank" rel="noreferrer" class="botao botao-escuro mt-2" data-sucesso-link>
-          <Icone nome="whatsapp" tamanho={19} /> <span>Abrir o WhatsApp</span>
-        </a>
+        <BotaoSeta href="#" target="_blank" rel="noreferrer" icone="whatsapp" class="mt-2" data-sucesso-link>Abrir o WhatsApp</BotaoSeta>
       </div>
     </div>
 
     <div class="flex flex-col gap-1 border-t-[1.5px] border-tinta bg-linho px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6" data-sacola-acoes>
-      <button type="button" class="botao botao-escuro w-full disabled:opacity-60" data-sacola-finalizar>
-        <Icone nome="whatsapp" tamanho={20} /> <span data-finalizar-texto>Enviar pelo WhatsApp</span>
+      <button type="button" class="botao-seta botao-seta-cheio" data-sacola-finalizar>
+        <span class="botao-seta-rotulo"><span data-finalizar-texto>Enviar pelo WhatsApp</span></span>
+        <span class="botao-seta-bloco" aria-hidden="true"><Icone nome="whatsapp" tamanho={20} /><Icone nome="whatsapp" tamanho={20} /></span>
       </button>
       <button type="button" class="min-h-11 text-sm text-cacau underline underline-offset-4" data-fechar-sacola>
         Continuar escolhendo

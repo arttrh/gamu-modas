@@ -38,6 +38,7 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
     -webkit-text-size-adjust: 100%;
     scrollbar-color: var(--color-cacau) var(--color-areia);
     caret-color: var(--color-ouro-texto);
@@ -50,6 +51,7 @@
     color: var(--color-tinta);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
   }
 
   :focus-visible {
@@ -207,8 +209,110 @@
     background: var(--color-linho);
     padding: 4px;
   }
-  .selo-foto > :first-child {
+  /* Janela da foto: troca de foto com cortina (clip-path) e zoom leve ao passar o mouse */
+  .selo-janela {
+    position: absolute;
+    inset: 4px;
+    overflow: hidden;
     border-radius: 1px;
+  }
+  .selo-img {
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .selo-img-2 {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+    clip-path: inset(100% 0 0 0);
+    transform: scale(1.08);
+    transition:
+      clip-path 0.65s cubic-bezier(0.65, 0, 0.25, 1),
+      transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .selo:hover .selo-img,
+  .selo:focus-within .selo-img {
+    transform: scale(1.045);
+  }
+  .selo:hover .selo-img-2,
+  .selo:focus-within .selo-img-2 {
+    clip-path: inset(0 0 0 0);
+    transform: scale(1);
+  }
+
+  /* Setinha do selo grande: quadrado que vira pílula (eco do botão com seta) */
+  .selo-ir {
+    position: relative;
+    display: flex;
+    height: 1.9rem;
+    width: 1.9rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1.5px solid var(--color-tinta);
+    border-radius: 3px;
+    background: var(--color-linho);
+    transition:
+      width 0.45s cubic-bezier(0.65, 0, 0.25, 1),
+      background-color 0.45s,
+      color 0.45s;
+  }
+  .selo-ir > svg {
+    position: absolute;
+    transition: transform 0.45s cubic-bezier(0.65, 0, 0.25, 1);
+  }
+  .selo-ir > svg + svg {
+    transform: translateX(-2rem);
+  }
+  .selo:hover .selo-ir,
+  .selo:focus-within .selo-ir {
+    width: 2.9rem;
+    background: var(--color-tinta);
+    color: var(--color-linho);
+  }
+  .selo:hover .selo-ir > svg:first-child,
+  .selo:focus-within .selo-ir > svg:first-child {
+    transform: translateX(2rem);
+  }
+  .selo:hover .selo-ir > svg + svg,
+  .selo:focus-within .selo-ir > svg + svg {
+    transform: translateX(0);
+  }
+
+  /*
+   * Grade do catálogo: células com régua de tinta, como uma página impressa.
+   * As linhas ficam nas células (direita/baixo) e na moldura (topo/esquerda).
+   */
+  .grade-catalogo {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+    border-top: 1.5px solid var(--color-tinta);
+    border-left: 1.5px solid var(--color-tinta);
+  }
+  .grade-catalogo > * {
+    border-right: 1.5px solid var(--color-tinta);
+    border-bottom: 1.5px solid var(--color-tinta);
+    padding: 0.7rem 0.7rem 0.85rem;
+    transition: background-color 0.3s;
+  }
+  .grade-catalogo > *:hover {
+    background-color: var(--color-linho);
+  }
+  @media (min-width: 640px) {
+    .grade-catalogo > * {
+      padding: 1rem 1rem 1.1rem;
+    }
+  }
+  /* versão miúda (capa): células mais justas */
+  .grade-miuda > * {
+    padding: 0.5rem 0.5rem 0.65rem;
+  }
+  @media (min-width: 640px) {
+    .grade-miuda > * {
+      padding: 0.7rem 0.7rem 0.8rem;
+    }
   }
 
   /* Círculo de caneta: aparece quando a peça está na sacola */
@@ -234,6 +338,137 @@
     transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  /*
+   * Botão com seta (transição da referência Delta Cafés):
+   * em repouso, rótulo num bloco e seta num quadrado ao lado; no hover o bloco do rótulo
+   * se estica e engole o quadrado, que vira uma pílula com aro, e a seta sai pela direita
+   * e volta pela esquerda. Variantes: escuro (tinta + bloco rosé) e claro (linho + bloco tinta).
+   */
+  .botao-seta {
+    --h: 3.25rem;
+    --aro: 4px;
+    --fundo: var(--color-tinta);
+    --texto: var(--color-linho);
+    --bloco: var(--color-rose);
+    --seta: var(--color-tinta);
+    --ease: cubic-bezier(0.65, 0, 0.25, 1);
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    min-height: var(--h);
+    max-width: 100%;
+    align-items: center;
+    padding-right: var(--h);
+    color: var(--texto);
+    font-family: var(--font-gotico);
+    font-size: 1.45rem;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    text-transform: uppercase;
+    text-wrap: balance;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .botao-seta::before {
+    content: '';
+    position: absolute;
+    inset: 0 calc(var(--h) - 1.5px) 0 0;
+    z-index: -1;
+    border: 1.5px solid var(--color-tinta);
+    border-radius: 4px;
+    background: var(--fundo);
+    transition: right 0.5s var(--ease);
+  }
+  .botao-seta-rotulo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+    padding: 0.55rem 1.75rem 0.35rem 1.4rem;
+  }
+  .botao-seta-bloco {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    width: var(--h);
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1.5px solid var(--color-tinta);
+    border-radius: 4px;
+    background: var(--bloco);
+    color: var(--seta);
+    transition:
+      top 0.5s var(--ease),
+      right 0.5s var(--ease),
+      bottom 0.5s var(--ease),
+      width 0.5s var(--ease),
+      border-color 0.5s var(--ease);
+  }
+  .botao-seta-bloco > svg {
+    position: absolute;
+    transition: transform 0.5s var(--ease);
+  }
+  .botao-seta-bloco > svg + svg {
+    transform: translateX(-2.6rem);
+  }
+  .botao-seta:is(:hover, :focus-visible):not(:disabled, [aria-disabled='true'])::before,
+  .grupo-seta:is(:hover, :focus-within) .botao-seta::before {
+    right: 0;
+  }
+  .botao-seta:is(:hover, :focus-visible):not(:disabled, [aria-disabled='true']) .botao-seta-bloco,
+  .grupo-seta:is(:hover, :focus-within) .botao-seta-bloco {
+    top: var(--aro);
+    right: var(--aro);
+    bottom: var(--aro);
+    width: calc(var(--h) * 1.4);
+    border-color: transparent;
+  }
+  .botao-seta:is(:hover, :focus-visible):not(:disabled, [aria-disabled='true']) .botao-seta-bloco > svg:first-child,
+  .grupo-seta:is(:hover, :focus-within) .botao-seta-bloco > svg:first-child {
+    transform: translateX(2.6rem);
+  }
+  .botao-seta:is(:hover, :focus-visible):not(:disabled, [aria-disabled='true']) .botao-seta-bloco > svg + svg,
+  .grupo-seta:is(:hover, :focus-within) .botao-seta-bloco > svg + svg {
+    transform: translateX(0);
+  }
+  .botao-seta:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+  .botao-seta:focus-visible {
+    outline-offset: 4px;
+  }
+  .botao-seta:disabled,
+  .botao-seta[aria-disabled='true'] {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  .botao-seta-claro {
+    --fundo: var(--color-linho);
+    --texto: var(--color-tinta);
+    --bloco: var(--color-tinta);
+    --seta: var(--color-linho);
+  }
+  .botao-seta-sm {
+    --h: 2.75rem;
+    --aro: 3px;
+    font-size: 1.2rem;
+  }
+  .botao-seta-sm .botao-seta-rotulo {
+    padding: 0.4rem 1.35rem 0.25rem 1rem;
+  }
+  /* ocupa a largura toda (celular, sacola) */
+  .botao-seta-cheio {
+    display: flex;
+    width: 100%;
+  }
+  .botao-seta-cheio .botao-seta-rotulo {
+    flex: 1;
+    justify-content: center;
+    padding-left: calc(1.4rem + var(--h) * 0.4);
+  }
+
   .sem-barra {
     scrollbar-width: none;
   }
@@ -243,7 +478,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-marcada='true'] .caneta path {
+  [data-marcada='true'] .caneta path,
+  .botao-seta::before,
+  .botao-seta-bloco,
+  .botao-seta-bloco > svg,
+  .selo-img,
+  .selo-img-2,
+  .selo-ir,
+  .selo-ir > svg {
     transition: none;
   }
 }

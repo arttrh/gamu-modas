@@ -1,4 +1,5 @@
 ---
+import BotaoSeta from '../components/BotaoSeta.astro';
 import Icone from '../components/Icone.astro';
 import Mapa from '../components/Mapa.astro';
 import Selo from '../components/Selo.astro';
@@ -29,7 +30,7 @@ const filtro =
     </div>
 
     <div class="mt-6 grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
-      <form class="flex flex-col gap-6 lg:sticky lg:top-24 lg:self-start" role="search" data-filtros>
+      <form class="flex min-w-0 flex-col gap-6 lg:sticky lg:top-24 lg:self-start" role="search" data-filtros>
         <label class="relative block">
           <span class="rotulo mb-2 block">Buscar</span>
           <Icone nome="busca" tamanho={18} class="pointer-events-none absolute bottom-[0.95rem] left-3.5 text-cacau" />
@@ -77,8 +78,8 @@ const filtro =
         </div>
       </form>
 
-      <div>
-        <div class="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 xl:grid-cols-4" data-grade>
+      <div class="min-w-0">
+        <div class="grade-catalogo [--cols:2] sm:[--cols:3] xl:[--cols:4]" data-grade>
           {emOrdem.map((p) => <Selo produto={p} codigo={codigo(p.id)} tamanho="grande" />)}
         </div>
 
@@ -93,14 +94,15 @@ const filtro =
             <p class="gotico text-[2.2rem] leading-none">Não achou seu tamanho ou cor?</p>
             <p class="mt-2 max-w-md text-cacau">Chama a gente no WhatsApp que a gente procura pra você.</p>
           </div>
-          <a
+          <BotaoSeta
             href={loja.linkWhatsapp('Oi! Estou procurando uma peça e não achei no site.')}
             target="_blank"
             rel="noreferrer"
-            class="botao botao-escuro shrink-0 self-start sm:self-auto"
+            icone="whatsapp"
+            class="shrink-0 self-start sm:self-auto"
           >
-            <Icone nome="whatsapp" tamanho={19} /> Falar no WhatsApp
-          </a>
+            Falar no WhatsApp
+          </BotaoSeta>
         </div>
       </div>
     </div>
@@ -173,6 +175,7 @@ const filtro =
     contagem.textContent = `${visiveis} ${visiveis === 1 ? 'peça' : 'peças'}`;
     semResultado.classList.toggle('hidden', visiveis > 0);
     semResultado.classList.toggle('flex', visiveis === 0);
+    grade.hidden = visiveis === 0;
 
     const url = new URL(location.href);
     const def = (k: string, v: string, vazio: boolean) => (vazio ? url.searchParams.delete(k) : url.searchParams.set(k, v));

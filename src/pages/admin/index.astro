@@ -2,68 +2,75 @@
 import Painel, { type DadosPainel } from '../../components/admin/Painel';
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { disponivel, estoqueTotal, formatarPreco } from '../../lib/formato';
-import { todosProdutos } from '../../server/catalogo';
 import { listarPedidos } from '../../server/pedidos';
+import { PERIODOS, lerPeriodo, montarRelatorio, variacao } from '../../server/relatorios';
 
 export const prerender = false;
 
-const [produtos, pedidos] = await Promise.all([todosProdutos(), listarPedidos(300)]);
-const novos = pedidos.filter((p) => p.status === 'novo');
-const confirmados = pedidos.filter((p) => p.status === 'confirmado');
-const faturado = confirmados.reduce((s, p) => s + p.total, 0);
+const dias = lerPeriodo(Astro.url.searchParams.get('dias'));
+const [r, pedidos] = await Promise.all([montarRelatorio(dias), listarPedidos(5)]);
+const { produtos, resumo, anterior } = r;
 const esgotados = produtos.filter((p) => p.ativo && estoqueTotal(p) === 0);
 const baixos = produtos.filter((p) => p.ativo && estoqueTotal(p) > 0 && p.tamanhos.some((t) => t.estoque > 0 && t.estoque <= 2));
 const rascunhos = produtos.filter((p) => !p.ativo);
-
-// Vendas confirmadas por dia (últimos 14 dias, horário de Brasília)
-const fuso = { timeZone: 'America/Sao_Paulo' } as const;
-const chaveDia = (d: Date) => d.toLocaleDateString('en-CA', fuso);
-const vendasPorDia = Array.from({ length: 14 }, (_, i) => {
-  const d = new Date(Date.now() - (13 - i) * 86_400_000);
-  const doDia = confirmados.filter((p) => chaveDia(new Date(p.criadoEm)) === chaveDia(d));
-  return {
-    dia: d.toLocaleDateString('pt-BR', { ...fuso, day: '2-digit', month: '2-digit' }),
-    total: Math.round(doDia.reduce((s, p) => s + p.total, 0) * 100) / 100,
-    pedidos: doDia.length,
-  };
-});
-
-// Peças mais pedidas (pedidos que não foram cancelados)
-const contagem = new Map<string, { name: string; value: number; href: string }>();
-for (const ped of pedidos.filter((p) => p.status !== 'cancelado')) {
-  for (const i of ped.itens) {
-    const atual = contagem.get(i.id) ?? { name: i.nome, value: 0, href: `/admin/produtos/${i.id}` };
-    atual.value += i.quantidade;
-    contagem.set(i.id, atual);
-  }
-}
+const q = `dias=${dias}`;
+const abrevia = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 const dados: DadosPainel = {
+  dias,
   kpis: [
-    { rotulo: 'Pedidos novos', valor: String(novos.length), detalhe: 'aguardando confirmação', href: '/admin/pedidos', tom: novos.length ? 'alerta' : 'neutro' },
-    { rotulo: 'Faturado', valor: formatarPreco(faturado), detalhe: `${confirmados.length} pedido(s) confirmado(s)`, href: '/admin/pedidos' },
-    { rotulo: 'À venda', valor: String(produtos.filter(disponivel).length), detalhe: `${produtos.length} cadastrados`, href: '/admin/produtos' },
-    { rotulo: 'Esgotados', valor: String(esgotados.length), detalhe: 'sem estoque', href: '/admin/produtos', tom: esgotados.length ? 'alerta' : 'ok' },
+    { rotulo: 'Receita', valor: formatarPreco(resumo.receita), detalhe: 'pedidos confirmados', href: `/admin/planilha?aba=pedidos&${q}`, variacao: variacao(resumo.receita, anterior.receita) },
+    { rotulo: 'Pedidos confirmados', valor: String(resumo.confirmados), detalhe: `de ${resumo.total} recebido(s)`, href: `/admin/planilha?aba=pedidos&${q}`, variacao: variacao(resumo.confirmados, anterior.confirmados) },
+    { rotulo: 'Peças vendidas', valor: String(resumo.pecas), detalhe: 'unidades confirmadas', href: `/admin/planilha?aba=pecas&${q}`, variacao: variacao(resumo.pecas, anterior.pecas) },
+    { rotulo: 'Ticket médio', valor: formatarPreco(resumo.ticket), detalhe: 'por pedido confirmado', href: `/admin/planilha?aba=dias&${q}`, variacao: variacao(resumo.ticket, anterior.ticket) },
+    { rotulo: 'Em aberto', valor: String(resumo.novos), detalhe: 'aguardando confirmação', href: '/admin/pedidos', tom: resumo.novos ? 'alerta' : 'neutro' },
+    { rotulo: 'Esgotados', valor: String(esgotados.length), detalhe: `${produtos.filter(disponivel).length} peça(s) à venda`, href: '/admin/planilha?aba=estoque', tom: esgotados.length ? 'alerta' : 'ok' },
   ],
-  vendasPorDia,
-  maisPedidas: [...contagem.values()].sort((a, b) => b.value - a.value).slice(0, 5),
+  porDia: r.porDia.map(({ dataISO: _, ...d }) => d),
+  porSecao: r.porSecao,
+  porTamanho: r.porTamanho,
+  status: { confirmados: resumo.confirmados, novos: resumo.novos, cancelados: resumo.cancelados },
+  maisVendidas: r.porPeca
+    .filter((l) => l.vendidas > 0)
+    .sort((a, b) => b.vendidas - a.vendidas)
+    .slice(0, 6)
+    .map((l) => ({ name: `${l.codigo} ${l.peca}`, value: l.vendidas, href: `/admin/produtos/${l.id}` })),
   estoque: produtos
     .filter((p) => p.ativo)
     .map((p) => ({
-      nome: p.nome.length > 24 ? `${p.nome.slice(0, 23)}…` : p.nome,
+      nome: abrevia(p.nome, 22),
       unidades: estoqueTotal(p),
       tamanhos: p.tamanhos.map((t) => `${t.nome}: ${t.estoque}`).join(' · '),
       href: `/admin/produtos/${p.id}`,
     }))
     .sort((a, b) => a.unidades - b.unidades)
     .slice(0, 12),
-  conversao: { confirmados: confirmados.length, total: pedidos.filter((p) => p.status !== 'cancelado').length },
 };
 ---
 
 <AdminLayout titulo="Resumo" ativo="inicio">
-  <h1 class="text-3xl font-medium tracking-[-0.035em] sm:text-4xl">Resumo</h1>
-  <p class="mt-1 text-cacau">Como está a loja hoje.</p>
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-3xl font-medium tracking-[-0.035em] sm:text-4xl">Resumo</h1>
+      <p class="mt-1 text-cacau">Últimos {dias} dias, comparado com os {dias} dias antes.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <nav class="flex flex-wrap gap-1" aria-label="Período">
+        {
+          PERIODOS.map((d) => (
+            <a
+              href={`/admin?dias=${d}`}
+              aria-current={d === dias ? 'page' : undefined}
+              class="rounded-full border border-linha px-3 py-1.5 text-sm tabular-nums hover:border-tinta aria-[current=page]:border-tinta aria-[current=page]:bg-tinta aria-[current=page]:text-linho"
+            >
+              {d === 365 ? '1 ano' : `${d} dias`}
+            </a>
+          ))
+        }
+      </nav>
+      <a href={`/admin/planilha?${q}`} class="btn">Abrir planilhas</a>
+    </div>
+  </div>
 
   <div class="mt-6">
     <Painel client:load dados={dados} />

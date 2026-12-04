@@ -1,8 +1,8 @@
 ---
+import BotaoSeta from '../components/BotaoSeta.astro';
 import { Image } from 'astro:assets';
 import jeansGuia from '../assets/jeans-guide.jpg';
 import FotoProduto from '../components/FotoProduto.astro';
-import Icone from '../components/Icone.astro';
 import Mapa from '../components/Mapa.astro';
 import Provador from '../components/Provador.astro';
 import Selo from '../components/Selo.astro';
@@ -62,8 +62,8 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
           O catálogo da GAMU Modas: jeans e moda feminina com estoque real. Circule as peças, monte a folha de pedido e feche com a gente no WhatsApp.
         </p>
         <div class="mt-7 flex flex-wrap gap-3">
-          <a href="/loja" class="botao botao-escuro">Ver o catálogo</a>
-          <a href="#loja-fisica" class="botao botao-claro">Como chegar</a>
+          <BotaoSeta href="/loja">Ver o catálogo</BotaoSeta>
+          <BotaoSeta href="#loja-fisica" variante="claro" icone="cabide">Como chegar</BotaoSeta>
         </div>
 
         <div class="mt-10 hidden lg:block">
@@ -123,9 +123,7 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
             <span class="rotulo">Total</span>
             <span class="codigo text-lg" data-folha-total></span>
           </div>
-          <button type="button" class="botao botao-escuro mt-4 hidden w-full" data-abrir-sacola data-folha-botao>
-            <Icone nome="whatsapp" tamanho={19} /> Revisar e enviar
-          </button>
+          <BotaoSeta cheio class="mt-4 hidden" icone="whatsapp" data-abrir-sacola data-folha-botao>Revisar e enviar</BotaoSeta>
         </section>
       </aside>
 
@@ -137,7 +135,7 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
             {produtos.length} {produtos.length === 1 ? 'peça' : 'peças'}
           </span>
         </h2>
-        <ul class="grade-selos mt-5 grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4 sm:gap-x-5">
+        <ul class="grade-selos grade-catalogo grade-miuda mt-5 [--cols:3] sm:[--cols:4]">
           {
             grade.map((p) => (
               <li>
@@ -148,9 +146,9 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
         </ul>
         {
           produtos.length > grade.length && (
-            <a href="/loja" class="botao botao-claro mt-8 w-full">
+            <BotaoSeta href="/loja" variante="claro" cheio class="mt-8">
               Ver as {produtos.length} peças do catálogo
-            </a>
+            </BotaoSeta>
           )
         }
       </section>
@@ -203,21 +201,21 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
             {codigo(pecasSecao[0].id)} a {codigo(pecasSecao[pecasSecao.length - 1].id)}
           </p>
         </div>
-        <div class="mt-6 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-5">
+        <div class="grade-catalogo mt-6 [--cols:2] sm:[--cols:3] lg:[--cols:5]">
           {pecasSecao.slice(0, 10).map((p) => (
             <Selo produto={p} codigo={codigo(p.id)} tamanho="grande" />
           ))}
         </div>
-        <a href={`/loja?categoria=${encodeURIComponent(secaoVitrine.nome)}`} class="botao mt-8">
+        <BotaoSeta href={`/loja?categoria=${encodeURIComponent(secaoVitrine.nome)}`} variante="claro" class="mt-8">
           Ver a seção {secaoVitrine.letra} inteira
-        </a>
+        </BotaoSeta>
       </section>
     )
   }
 
   <!-- GUIA DE JEANS -->
   <section class:list={[sec, 'pt-20 lg:pt-28']} aria-labelledby="t-guia">
-    <div class="quadro grid overflow-hidden bg-linho lg:grid-cols-[minmax(0,0.85fr)_1fr]">
+    <div class="quadro grid grid-cols-1 overflow-hidden bg-linho lg:grid-cols-[minmax(0,0.85fr)_1fr] [&>*]:min-w-0">
       <div class="border-b-[1.5px] border-tinta bg-rose-po p-3 lg:border-r-[1.5px] lg:border-b-0">
         <Image
           src={jeansGuia}
@@ -243,14 +241,15 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
             ))
           }
         </ul>
-        <a
+        <BotaoSeta
           href={loja.linkWhatsapp('Oi! Quero ajuda pra escolher o tamanho do jeans.')}
           target="_blank"
           rel="noreferrer"
-          class="botao botao-escuro mt-8 self-start"
+          icone="whatsapp"
+          class="mt-8 self-start"
         >
-          <Icone nome="whatsapp" tamanho={19} /> Pedir ajuda com o tamanho
-        </a>
+          Pedir ajuda com o tamanho
+        </BotaoSeta>
       </div>
     </div>
   </section>
@@ -265,10 +264,8 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
     <div class="flex flex-col gap-6 border-t-[1.5px] border-tinta pt-8 lg:flex-row lg:items-end lg:justify-between">
       <h2 id="t-insta" class="titulo-secao max-w-[14ch]">Peça nova sai primeiro no Instagram</h2>
       <div class="flex flex-wrap gap-3">
-        <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class="botao botao-claro">
-          <Icone nome="instagram" tamanho={19} /> @{loja.instagram}
-        </a>
-        <a href="/loja" class="botao botao-escuro">Ver o catálogo</a>
+        <BotaoSeta href={loja.linkInstagram} target="_blank" rel="noreferrer" variante="claro" icone="instagram">@{loja.instagram}</BotaoSeta>
+        <BotaoSeta href="/loja">Ver o catálogo</BotaoSeta>
       </div>
     </div>
   </section>

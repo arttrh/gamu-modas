@@ -1,0 +1,51 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import Icone, { type NomeIcone } from './Icone.astro';
+
+/**
+ * Botão com a transição da referência (Delta Cafés): o bloco do rótulo engole o quadrado da seta.
+ * Vira <a> com href, senão <button>. Atributos extras (data-*, aria-*, target...) passam direto.
+ */
+type Props = Omit<HTMLAttributes<'a'> & HTMLAttributes<'button'>, 'class'> & {
+  href?: string;
+  variante?: 'escuro' | 'claro';
+  tamanho?: 'normal' | 'sm';
+  cheio?: boolean;
+  /** ícone dentro do quadrado (seta por padrão) */
+  icone?: NomeIcone;
+  /** ícone antes do texto */
+  iconeTexto?: NomeIcone;
+  class?: string;
+  type?: 'button' | 'submit';
+};
+
+const {
+  href,
+  variante = 'escuro',
+  tamanho = 'normal',
+  cheio = false,
+  icone = 'seta',
+  iconeTexto,
+  class: classe,
+  type = 'button',
+  ...resto
+} = Astro.props;
+const Tag = href ? 'a' : 'button';
+const tam = tamanho === 'sm' ? 16 : 19;
+---
+
+<Tag
+  href={href}
+  type={href ? undefined : type}
+  class:list={['botao-seta', variante === 'claro' && 'botao-seta-claro', tamanho === 'sm' && 'botao-seta-sm', cheio && 'botao-seta-cheio', classe]}
+  {...resto}
+>
+  <span class="botao-seta-rotulo">
+    {iconeTexto && <Icone nome={iconeTexto} tamanho={tam} />}
+    <span data-rotulo-botao><slot /></span>
+  </span>
+  <span class="botao-seta-bloco" aria-hidden="true">
+    <Icone nome={icone} tamanho={tam} />
+    <Icone nome={icone} tamanho={tam} />
+  </span>
+</Tag>

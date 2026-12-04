@@ -1,7 +1,7 @@
 ---
+import BotaoSeta from './BotaoSeta.astro';
 import { catalogoPublico } from '../server/catalogo';
 import { getLoja } from '../server/config';
-import Icone from './Icone.astro';
 
 /**
  * Loja física: a "página de mapa" do catálogo. Endereço e horário vêm do painel (/admin/config);
@@ -24,7 +24,7 @@ const tid = `${id ?? 'mapa'}-titulo`;
 ---
 
 <section id={id} class:list={['scroll-mt-24', classe]} aria-labelledby={tid}>
-  <div class="quadro grid overflow-hidden bg-linho lg:grid-cols-[minmax(0,0.85fr)_1.15fr]">
+  <div class="quadro grid grid-cols-1 overflow-hidden bg-linho lg:grid-cols-[minmax(0,0.85fr)_1.15fr] [&>*]:min-w-0">
     <div class="flex flex-col gap-6 p-5 sm:p-8">
       <div class="flex items-center justify-between gap-4 border-b-[3px] border-rose pb-3">
         <h2 id={tid} class="titulo-secao">Loja física</h2>
@@ -71,19 +71,20 @@ const tid = `${id ?? 'mapa'}-titulo`;
       <div class="mt-auto flex flex-wrap gap-3">
         {
           definido && (
-            <a href={rota} target="_blank" rel="noreferrer" class="botao botao-escuro">
+            <BotaoSeta href={rota} target="_blank" rel="noreferrer">
               Como chegar
-            </a>
+            </BotaoSeta>
           )
         }
-        <a
+        <BotaoSeta
           href={loja.linkWhatsapp('Oi! Quero passar na loja, vocês estão abertas hoje?')}
           target="_blank"
           rel="noreferrer"
-          class:list={['botao', definido ? 'botao-claro' : 'botao-escuro']}
+          variante={definido ? 'claro' : 'escuro'}
+          icone="whatsapp"
         >
-          <Icone nome="whatsapp" tamanho={18} /> Avisar que vou
-        </a>
+          Avisar que vou
+        </BotaoSeta>
       </div>
     </div>
 
