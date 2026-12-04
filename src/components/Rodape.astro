@@ -1,13 +1,21 @@
 ---
 import { Image } from 'astro:assets';
 import logo from '../assets/logo.jpg';
+import { disponivel, formatarPreco, precoFinal } from '../lib/formato';
 import { catalogoPublico } from '../server/catalogo';
 import { getLoja } from '../server/config';
 import Icone from './Icone.astro';
 import Wordmark from './Wordmark.astro';
 
 const loja = await getLoja();
-const { secoes } = await catalogoPublico();
+const { secoes, produtos } = await catalogoPublico();
+// Colagem: até 4 peças com foto (destaques e novidades primeiro)
+const colagem = [...produtos]
+  .filter((p) => p.imagens[0] && disponivel(p))
+  .sort((a, b) => Number(b.destaque) - Number(a.destaque) || Number(b.novo) - Number(a.novo))
+  .slice(0, 4);
+const alturas = ['100%', '84%', '96%', '72%'];
+const pesos = ['1.25', '1', '1.45', '0.95'];
 const rota = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(loja.endereco)}`;
 const link = 'flex min-h-10 items-center gap-2.5';
 ---
@@ -15,6 +23,33 @@ const link = 'flex min-h-10 items-center gap-2.5';
 <!-- Contracapa do catálogo -->
 <footer class="mt-8 border-t-[1.5px] border-tinta bg-linho pb-20 lg:pb-24">
   <div class="h-[3px] bg-rose" aria-hidden="true"></div>
+  {
+    colagem.length >= 3 && (
+      <div class="colagem mx-auto max-w-[1400px] px-4 pt-8 sm:px-6 lg:px-10 lg:pt-12" data-colagem-caixa>
+        <div class="colagem-linha">
+          {colagem.map((p, i) => (
+            <a
+              href={`/produto/${p.slug}`}
+              class="colagem-item"
+              style={`--h:${alturas[i]};--w:${pesos[i]}`}
+              data-colagem
+              data-nome={p.nome}
+              data-preco={formatarPreco(precoFinal(p))}
+              data-foto={p.imagens[0]}
+            >
+              <span class="colagem-foto">
+                <img src={p.imagens[0]} alt="" loading="lazy" decoding="async" />
+              </span>
+              <span class="colagem-legenda codigo" data-colagem-legenda>
+                {p.nome}
+              </span>
+              <span class="sr-only">Ver peça</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    )
+  }
   <div class="mx-auto max-w-[1400px] px-4 pt-12 sm:px-6 lg:px-10 lg:pt-16">
     <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr] lg:gap-8">
       <div class="flex flex-col items-start gap-4">
@@ -77,3 +112,4 @@ const link = 'flex min-h-10 items-center gap-2.5';
     </div>
   </div>
 </footer>
+<span class="colagem-tag codigo" data-colagem-tag aria-hidden="true"></span>

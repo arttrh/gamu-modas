@@ -4,6 +4,7 @@ import logo from '../assets/logo.jpg';
 import Flutuantes from '../components/Flutuantes.astro';
 import Header from '../components/Header.astro';
 import Rodape from '../components/Rodape.astro';
+import Transicao from '../components/Transicao.astro';
 import Sacola from '../components/Sacola.astro';
 import { lojaFixa } from '../data/store';
 import '../styles/global.css';
@@ -53,6 +54,10 @@ const canonica = new URL(Astro.url.pathname, base).href;
     />
     <script is:inline>
       document.documentElement.classList.add('js');
+      // Veio de uma transição (clique numa peça do rodapé): já abre coberto pela cortina, sem piscar
+      try {
+        if (sessionStorage.getItem('gamu-trans')) document.documentElement.classList.add('trans-ativa');
+      } catch (e) {}
     </script>
   </head>
   <body class="min-h-dvh pb-[calc(3.6rem+env(safe-area-inset-bottom))] lg:pb-0">
@@ -66,6 +71,7 @@ const canonica = new URL(Astro.url.pathname, base).href;
     <Rodape />
     <Sacola />
     <Flutuantes />
+    <Transicao />
     <script>
       import { iniciarMovimento } from '../lib/movimento';
       iniciarMovimento();

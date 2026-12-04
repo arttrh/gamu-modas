@@ -163,6 +163,207 @@ export function voltarAoInicio() {
     .to(c, { yPercent: -100, duration: 0.6, ease: 'power4.inOut' }, '-=0.1');
 }
 
+/* ---------- Embaralhar: letras trocam até se fixar ---------- */
+const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const aleatoria = () => LETRAS[Math.floor(Math.random() * LETRAS.length)];
+
+/** Texto simples que se resolve letra a letra (legenda, etiqueta). */
+function embaralharTexto(el: HTMLElement, texto: string, dur = 0.6) {
+  if (calmo()) {
+    el.textContent = texto;
+    return;
+  }
+  const alvo = texto.toUpperCase();
+  const p = { v: 0 };
+  let ultimo = 0;
+  gsap.killTweensOf(p);
+  gsap.to(p, {
+    v: 1,
+    duration: dur,
+    ease: 'none',
+    onUpdate: () => {
+      const agora = performance.now();
+      if (agora - ultimo < 35 && p.v < 1) return;
+      ultimo = agora;
+      const lim = p.v * alvo.length * 1.2;
+      el.textContent = [...alvo].map((c, i) => (c === ' ' || i < lim - 2 ? c : aleatoria())).join('');
+    },
+    onComplete: () => (el.textContent = texto),
+  });
+}
+
+/** Divide o nome em duas linhas de tamanho parecido. */
+function duasLinhas(nome: string): [string, string] {
+  const w = nome.toUpperCase().split(/\s+/).filter(Boolean);
+  if (w.length < 2) return [w.join(' '), ''];
+  let melhor = 1;
+  let dif = Infinity;
+  for (let i = 1; i < w.length; i++) {
+    const d = Math.abs(w.slice(0, i).join(' ').length - w.slice(i).join(' ').length);
+    if (d < dif) {
+      dif = d;
+      melhor = i;
+    }
+  }
+  return [w.slice(0, melhor).join(' '), w.slice(melhor).join(' ')];
+}
+
+/** Título da transição: cada letra alterna entre grotesca e serifada até se fixar. */
+function embaralharTitulo(titulo: HTMLElement, nome: string, dur: number, resolvido = false) {
+  const linhas = duasLinhas(nome);
+  const els = [titulo.querySelector<HTMLElement>('.t-l1')!, titulo.querySelector<HTMLElement>('.t-l2')!];
+  const total = linhas[0].length + linhas[1].length || 1;
+  const pintar = (p: number) => {
+    const lim = p * total * 1.2;
+    let n = 0;
+    linhas.forEach((l, li) => {
+      els[li].innerHTML = [...l]
+        .map((c) => {
+          const i = n++;
+          if (c === ' ') return '&nbsp;';
+          const fixa = p >= 1 || i < lim - 2;
+          return fixa ? `<i>${c}</i>` : `<i class="${Math.random() < 0.5 ? 'alt' : ''}">${aleatoria()}</i>`;
+        })
+        .join('');
+    });
+  };
+  if (resolvido || calmo()) return pintar(1);
+  const p = { v: 0 };
+  let ultimo = 0;
+  gsap.to(p, {
+    v: 1,
+    duration: dur,
+    ease: 'none',
+    onUpdate: () => {
+      const agora = performance.now();
+      if (agora - ultimo < 45 && p.v < 1) return;
+      ultimo = agora;
+      pintar(p.v);
+    },
+  });
+}
+
+/* ---------- Transição cortina rosé (colagem do rodapé → peça) ---------- */
+interface DadosTransicao {
+  nome: string;
+  foto: string;
+}
+const partes = () => {
+  const t = document.querySelector<HTMLElement>('[data-transicao]');
+  if (!t) return null;
+  return {
+    t,
+    cortina: t.querySelector<HTMLElement>('[data-t-cortina]')!,
+    foto: t.querySelector<HTMLElement>('[data-t-foto]')!,
+    img: t.querySelector<HTMLImageElement>('[data-t-img]')!,
+    titulo: t.querySelector<HTMLElement>('[data-t-titulo]')!,
+    cont: t.querySelector<HTMLElement>('[data-t-cont]')!,
+  };
+};
+
+function sairParaPeca(a: HTMLAnchorElement) {
+  const x = partes();
+  const caixa = a.querySelector<HTMLElement>('.colagem-foto');
+  if (!x || !caixa) return (location.href = a.href);
+  const tr = caixa.getBoundingClientRect();
+  const nome = a.dataset.nome ?? '';
+  x.img.src = a.dataset.foto ?? '';
+  x.t.classList.add('ativa');
+  const r = x.foto.getBoundingClientRect(); // posição de repouso (centro)
+  gsap.set(x.cortina, { y: '130vh' });
+  gsap.set([x.titulo, x.cont], { opacity: 0 });
+  gsap.set(x.foto, { left: tr.left, top: tr.top, width: tr.width, height: tr.height });
+  const cont = { v: 0 };
+  x.cont.textContent = '000';
+  gsap
+    .timeline({
+      onComplete: () => {
+        try {
+          sessionStorage.setItem('gamu-trans', JSON.stringify({ nome, foto: a.dataset.foto ?? '' } satisfies DadosTransicao));
+        } catch {}
+        location.href = a.href;
+      },
+    })
+    .to(x.cortina, { y: 0, duration: 0.85, ease: 'power4.inOut' }, 0)
+    .to(x.foto, { left: r.left, top: r.top, width: r.width, height: r.height, duration: 0.85, ease: 'power4.inOut' }, 0.05)
+    .set([x.titulo, x.cont], { opacity: 1 }, 0.7)
+    .add(() => embaralharTitulo(x.titulo, nome, 0.9), 0.7)
+    .to(cont, { v: 100, duration: 1, ease: 'power1.inOut', onUpdate: () => (x.cont.textContent = String(Math.round(cont.v)).padStart(3, '0')) }, 0.7)
+    .to({}, { duration: 0.15 });
+}
+
+/** Na página de destino: já chega coberta e abre a cortina para baixo. */
+function chegadaTransicao() {
+  const raiz = document.documentElement;
+  let dados: DadosTransicao | null = null;
+  try {
+    dados = JSON.parse(sessionStorage.getItem('gamu-trans') || 'null');
+    sessionStorage.removeItem('gamu-trans');
+  } catch {}
+  const x = partes();
+  if (!x || !dados) {
+    raiz.classList.remove('trans-ativa');
+    return;
+  }
+  const limpar = () => {
+    raiz.classList.remove('trans-ativa');
+    x.t.classList.remove('ativa');
+    gsap.set([x.cortina, x.foto, x.titulo, x.cont], { clearProps: 'all' });
+  };
+  x.img.src = dados.foto;
+  x.cont.textContent = '100';
+  embaralharTitulo(x.titulo, dados.nome, 0, true);
+  if (calmo()) return limpar();
+  const pronto = new Promise<void>((ok) => {
+    if (document.readyState === 'complete') ok();
+    else window.addEventListener('load', () => ok(), { once: true });
+  });
+  const espera = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
+  setTimeout(limpar, 5000); // rede de segurança: nunca deixa a tela coberta
+  Promise.race([pronto, espera(1800)])
+    .then(() => espera(250))
+    .then(() => {
+      gsap
+        .timeline({ onComplete: limpar })
+        .to([x.foto, x.titulo, x.cont], { y: -28, opacity: 0, duration: 0.35, ease: 'power2.in' }, 0)
+        .to(x.cortina, { y: '150vh', duration: 0.95, ease: 'power4.inOut' }, 0.12);
+    });
+  // voltar pelo botão do navegador não pode reabrir a cortina
+  window.addEventListener('pageshow', (e) => e.persisted && limpar());
+}
+
+function iniciarColagem() {
+  const itens = [...document.querySelectorAll<HTMLAnchorElement>('[data-colagem]')];
+  if (!itens.length) return;
+  itens.forEach((a) =>
+    a.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || calmo()) return;
+      e.preventDefault();
+      sairParaPeca(a);
+    }),
+  );
+  if (!mouse.matches) return;
+  const tag = document.querySelector<HTMLElement>('[data-colagem-tag]');
+  const tx = tag ? gsap.quickTo(tag, 'x', { duration: 0.35, ease: 'power3.out' }) : null;
+  const ty = tag ? gsap.quickTo(tag, 'y', { duration: 0.35, ease: 'power3.out' }) : null;
+  itens.forEach((a) => {
+    const legenda = a.querySelector<HTMLElement>('[data-colagem-legenda]');
+    a.addEventListener('pointerenter', (e) => {
+      if (legenda) embaralharTexto(legenda, a.dataset.nome ?? '', 0.55);
+      if (tag) {
+        gsap.set(tag, { x: e.clientX + 16, y: e.clientY + 16 });
+        tag.classList.add('ligada');
+        embaralharTexto(tag, `Ver peça · ${a.dataset.preco ?? ''}`, 0.5);
+      }
+    });
+    a.addEventListener('pointermove', (e) => {
+      tx?.(e.clientX + 16);
+      ty?.(e.clientY + 16);
+    });
+    a.addEventListener('pointerleave', () => tag?.classList.remove('ligada'));
+  });
+}
+
 /* ---------- Início ---------- */
 function iniciarRodape() {
   const marca = document.querySelector<HTMLElement>('[data-marca-rodape]');
@@ -222,6 +423,8 @@ export function iniciarAdmin() {
 }
 
 export function iniciarMovimento() {
+  chegadaTransicao();
+  iniciarColagem();
   document.querySelectorAll<HTMLElement>(PREENCHE).forEach(prepararPreenchimento);
   document.querySelectorAll<HTMLElement>('[data-abrir-busca], .botao-menu').forEach((b) => magnetico(b, 0.25));
   if (mouse.matches) document.querySelectorAll<HTMLElement>('[data-roll]').forEach(dividirLink);
