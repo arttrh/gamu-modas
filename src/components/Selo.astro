@@ -31,6 +31,9 @@ const promo = emPromocao(produto);
   data-produto
   data-categoria={produto.categoria}
   data-nome={`${produto.nome} ${codigo}`}
+  data-nome-puro={produto.nome}
+  data-descricao={`${produto.descricao} ${produto.composicao ?? ''}`}
+  data-cores={produto.cores.map((c) => c.nome).join(' ')}
   data-preco={precoFinal(produto)}
   data-promo={promo ? '1' : '0'}
   data-ordem={produto.criadoEm}

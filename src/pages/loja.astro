@@ -84,8 +84,8 @@ const filtro =
         </div>
 
         <div class="quadro mt-4 hidden flex-col items-start gap-3 bg-linho p-6 sm:p-8" data-sem-resultado>
-          <p class="gotico text-[2.4rem] leading-none">Nenhuma peça com esse nome</p>
-          <p class="max-w-md text-cacau">Tente outro nome ou código, ou fale com a gente: às vezes a peça está chegando.</p>
+          <p class="gotico text-[2.4rem] leading-none">Nada por aqui ainda</p>
+          <p class="max-w-md text-cacau">Tente outra palavra (calça, vestido, preto…) ou o código, ou fale com a gente: às vezes a peça está chegando.</p>
           <button type="button" class="botao botao-claro botao-sm mt-2" data-limpar>Limpar filtros</button>
         </div>
 
@@ -127,7 +127,7 @@ const filtro =
 </style>
 
 <script>
-  const normalizar = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  import { criarIndice } from '../lib/busca';
 
   const form = document.querySelector<HTMLFormElement>('[data-filtros]')!;
   const busca = form.querySelector<HTMLInputElement>('[data-busca]')!;
@@ -137,6 +137,17 @@ const filtro =
   const grade = document.querySelector<HTMLElement>('[data-grade]')!;
   const cards = [...grade.querySelectorAll<HTMLElement>('[data-produto]')];
   cards.forEach((c, i) => (c.dataset.pos = String(i)));
+  // Busca vetorial: cada peça vira um vetor (palavras, conceitos, trigramas) e a consulta é comparada com todos
+  const indice = criarIndice(
+    cards.map((c) => ({
+      id: c.dataset.id ?? '',
+      nome: c.dataset.nomePuro ?? '',
+      categoria: c.dataset.categoria ?? '',
+      descricao: c.dataset.descricao ?? '',
+      cores: c.dataset.cores ?? '',
+      codigo: c.dataset.codigo ?? '',
+    })),
+  );
   const contagem = document.querySelector('[data-contagem]')!;
   const semResultado = document.querySelector<HTMLElement>('[data-sem-resultado]')!;
 
@@ -148,13 +159,13 @@ const filtro =
   ordem.value = ['catalogo', 'novos', 'menor', 'maior'].includes(params.get('ordem') ?? '') ? params.get('ordem')! : 'catalogo';
 
   function aplicar() {
-    const termo = normalizar(busca.value);
+    const relevancia = indice.buscar(busca.value);
     let visiveis = 0;
     for (const card of cards) {
       const ok =
         (!categoria || card.dataset.categoria === categoria) &&
         (!soPromo || card.dataset.promo === '1') &&
-        (!termo || normalizar(card.dataset.nome ?? '').includes(termo));
+        (!relevancia || relevancia.has(card.dataset.id ?? ''));
       card.hidden = !ok;
       if (ok) visiveis++;
     }
@@ -166,7 +177,9 @@ const filtro =
           ? preco(b) - preco(a)
           : ordem.value === 'novos'
             ? (b.dataset.ordem ?? '').localeCompare(a.dataset.ordem ?? '')
-            : Number(a.dataset.pos) - Number(b.dataset.pos),
+            : relevancia && ordem.value === 'catalogo'
+              ? (relevancia.get(b.dataset.id ?? '') ?? 0) - (relevancia.get(a.dataset.id ?? '') ?? 0)
+              : Number(a.dataset.pos) - Number(b.dataset.pos),
     );
     grade.append(...ordenados);
 
