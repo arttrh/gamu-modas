@@ -1,0 +1,61 @@
+/*
+  Tokens do shadcn/ui apontando para as cores da GAMU.
+  Componentes de biblioteca (src/components/ui) leem estas variáveis; nenhuma
+  regra de base (body, *) do shadcn é aplicada, então o resto do site não muda.
+*/
+:root {
+  --background: #fbf6f2;
+  --foreground: #221a18;
+  --card: #ffffff;
+  --card-foreground: #221a18;
+  --popover: #ffffff;
+  --popover-foreground: #221a18;
+  --primary: #221a18;
+  --primary-foreground: #fbf6f2;
+  --secondary: #f1e8e3;
+  --secondary-foreground: #221a18;
+  --muted: #f1e8e3;
+  --muted-foreground: #6e5a55;
+  --accent: #efd9d1;
+  --accent-foreground: #221a18;
+  --destructive: #b3172b;
+  --border: #e6d6cf;
+  --input: #e6d6cf;
+  --ring: #b08a4e;
+  --chart-1: #221a18;
+  --chart-2: #b08a4e;
+  --chart-3: #d9ae9f;
+  --chart-4: #6e5a55;
+  --chart-5: #e6c98a;
+  --radius: 0.75rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}

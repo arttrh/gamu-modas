@@ -2,9 +2,8 @@
 import { disponivel, emPromocao, estoqueTotal, formatarPreco, percentualDesconto, precoFinal } from '../lib/formato';
 import type { Produto } from '../server/tipos';
 import FotoProduto from './FotoProduto.astro';
-import Icone from './Icone.astro';
 
-/** Card de produto: foto (troca no hover), selos, nome, preço com promoção e aviso de estoque baixo. */
+/** Card de produto: foto (segunda foto no hover), selo, nome, preço, tamanhos com estoque e botão de compra. */
 interface Props {
   produto: Produto;
   class?: string;
@@ -15,11 +14,11 @@ const href = `/produto/${produto.slug}`;
 const ok = disponivel(produto);
 const promo = emPromocao(produto);
 const restam = estoqueTotal(produto);
-const selo = !ok ? null : promo ? `-${percentualDesconto(produto)}%` : produto.novo ? 'Novo' : produto.destaque ? 'Queridinha' : null;
+const selo = !ok ? 'Esgotado' : promo ? `-${percentualDesconto(produto)}%` : produto.novo ? 'Novo' : null;
 ---
 
 <article
-  class:list={['group relative flex flex-col gap-3', classe]}
+  class:list={['group relative flex h-full flex-col', classe]}
   data-produto
   data-categoria={produto.categoria}
   data-nome={produto.nome}
@@ -28,8 +27,8 @@ const selo = !ok ? null : promo ? `-${percentualDesconto(produto)}%` : produto.n
   data-ordem={produto.criadoEm}
   data-disponivel={ok ? '1' : '0'}
 >
-  <a href={href} class="relative block aspect-[4/5] overflow-hidden rounded-[20px] bg-areia" tabindex="-1" aria-hidden="true">
-    <FotoProduto src={produto.imagens[0]} alt="" class:list={['transition-transform duration-700 ease-out group-hover:scale-[1.04]', !ok && 'opacity-70 grayscale-[35%]']} />
+  <a href={href} class="relative block aspect-[4/5] overflow-hidden rounded-[18px] bg-areia" tabindex="-1" aria-hidden="true">
+    <FotoProduto src={produto.imagens[0]} alt="" decorativa class:list={['transition-transform duration-700 ease-out group-hover:scale-[1.03]', !ok && 'opacity-60 grayscale-[40%]']} />
     {
       produto.imagens[1] && (
         <img
@@ -45,35 +44,42 @@ const selo = !ok ? null : promo ? `-${percentualDesconto(produto)}%` : produto.n
       selo && (
         <span
           class:list={[
-            'absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-semibold',
-            promo ? 'bg-[#b3172b] text-white' : 'bg-white/90',
+            'absolute top-3 left-3 rounded-full px-2.5 py-1 text-xs font-semibold',
+            !ok ? 'bg-tinta text-linho' : promo ? 'bg-[#9c1426] text-white' : 'bg-linho text-tinta',
           ]}
         >
           {selo}
         </span>
       )
     }
+  </a>
+
+  <div class="mt-3 flex items-start justify-between gap-3">
+    <h3 class="text-[0.97rem] leading-snug font-medium tracking-[-0.01em]">
+      <a href={href} class="after:absolute after:inset-0 after:rounded-[18px]">{produto.nome}</a>
+    </h3>
+    <p class="flex shrink-0 flex-col items-end tabular-nums">
+      <span class:list={['text-[0.97rem] font-semibold whitespace-nowrap', promo && 'text-[#9c1426]']}>{formatarPreco(precoFinal(produto))}</span>
+      {promo && <s class="text-xs whitespace-nowrap text-cacau">{formatarPreco(produto.preco)}</s>}
+    </p>
+  </div>
+
+  <p class="mt-1 mb-4 flex flex-wrap gap-x-2 text-sm text-cacau" aria-label="Tamanhos">
     {
-      ok ? (
-        <span class="absolute right-3 bottom-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/85 backdrop-blur-sm transition-colors group-hover:bg-tinta group-hover:text-linho">
-          <Icone nome="seta-diagonal" tamanho={16} />
-        </span>
-      ) : (
-        <span class="absolute inset-x-3 bottom-3 rounded-full bg-tinta/85 py-2 text-center text-xs font-medium tracking-[0.08em] text-linho uppercase backdrop-blur-sm">
-          Esgotado
-        </span>
+      produto.tamanhos.map((t) =>
+        t.estoque > 0 ? <span>{t.nome}</span> : <span class="line-through opacity-50" aria-label={`${t.nome} esgotado`}>{t.nome}</span>,
       )
     }
-  </a>
-  <div class="flex flex-col gap-1 px-0.5">
-    <p class="text-xs text-cacau">{produto.categoria}</p>
-    <h3 class="text-[0.98rem] leading-snug font-medium tracking-[-0.01em]">
-      <a href={href} class="hover:underline hover:underline-offset-4">{produto.nome}</a>
-    </h3>
-    <p class="mt-0.5 flex flex-wrap items-baseline gap-x-2">
-      <span class:list={['text-[1.05rem] font-semibold tracking-[-0.01em]', promo && 'text-[#b3172b]']}>{formatarPreco(precoFinal(produto))}</span>
-      {promo && <s class="text-sm text-cacau">{formatarPreco(produto.preco)}</s>}
-    </p>
-    {ok && restam <= 3 && <p class="text-xs font-medium text-[#b3172b]">{restam === 1 ? 'Última unidade!' : `Só ${restam} unidades`}</p>}
-  </div>
+    {ok && restam <= 3 && <span class="font-medium text-[#9c1426]">· {restam === 1 ? 'última peça' : `só ${restam}`}</span>}
+  </p>
+
+  <span
+    class:list={[
+      'relative mt-auto flex h-11 items-center justify-center rounded-full text-sm font-medium transition-colors',
+      ok ? 'bg-tinta text-linho group-hover:bg-[#3a2c29]' : 'border border-linha text-cacau',
+    ]}
+    aria-hidden="true"
+  >
+    {ok ? 'Escolher tamanho' : 'Avise-me quando voltar'}
+  </span>
 </article>

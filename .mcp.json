@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "devlibs": {
+      "type": "http",
+      "url": "https://mcp.devlibraries.com/mcp"
+    }
+  }
+}

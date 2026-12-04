@@ -1,0 +1,148 @@
+---
+import { emPromocao, formatarPreco, precoFinal } from '../lib/formato';
+import type { Produto } from '../server/tipos';
+
+/**
+ * Compra rápida de uma peça: tamanhos (com estoque real) + cor + "Pôr na sacola".
+ * Usado no topo da home e no provador. O preço mostrado é só vitrine: o servidor recalcula no pedido.
+ */
+interface Props {
+  produto: Produto;
+  /** fundo escuro (texto claro) */
+  escuro?: boolean;
+  id: string;
+}
+
+const { produto, escuro = false, id } = Astro.props;
+const promo = emPromocao(produto);
+const cores = produto.cores;
+---
+
+<form class="provador flex flex-col gap-4 sm:gap-5" data-provador data-id={produto.id} novalidate>
+  <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+    <a href={`/produto/${produto.slug}`} class="text-lg font-medium tracking-[-0.015em] hover:underline">{produto.nome}</a>
+    <span class="flex items-baseline gap-2 tabular-nums">
+      <span class:list={['text-lg font-semibold', promo && (escuro ? 'text-ouro-claro' : 'text-[#9c1426]')]}>{formatarPreco(precoFinal(produto))}</span>
+      {promo && <s class:list={['text-sm', escuro ? 'text-linho/60' : 'text-cacau']}>{formatarPreco(produto.preco)}</s>}
+    </span>
+  </div>
+
+  {
+    cores.length > 1 && (
+      <fieldset>
+        <legend class:list={['mb-2 text-sm', escuro ? 'text-linho/70' : 'text-cacau']}>
+          Cor: <span class:list={escuro ? 'text-linho' : 'text-tinta'} data-cor-escolhida>{cores[0].nome}</span>
+        </legend>
+        <div class="flex flex-wrap gap-2">
+          {cores.map((c, i) => (
+            <label class="cursor-pointer">
+              <input type="radio" name="cor" value={c.nome} checked={i === 0} class="peer sr-only" />
+              <span
+                class="flex h-11 w-11 items-center justify-center rounded-full border border-linha transition-[box-shadow] peer-checked:shadow-[0_0_0_2px_var(--color-linho),0_0_0_3.5px_var(--color-tinta)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2"
+                title={c.nome}
+              >
+                <span class="h-8 w-8 rounded-full border border-tinta/10" style={`background:${c.hex}`} />
+                <span class="sr-only">{c.nome}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    )
+  }
+  {cores.length === 1 && <input type="hidden" name="cor" value={cores[0].nome} />}
+
+  <fieldset class="t-input-wrap" data-campo-tamanho>
+    <legend class:list={['mb-2 text-sm', escuro ? 'text-linho/70' : 'text-cacau']}>Tamanho</legend>
+    <div class="t-input flex flex-wrap gap-2" data-grupo-tamanho>
+      {
+        produto.tamanhos.map((t) => (
+          <label class:list={[t.estoque > 0 ? 'cursor-pointer' : 'cursor-not-allowed']}>
+            <input type="radio" name="tamanho" value={t.nome} disabled={t.estoque <= 0} data-estoque={t.estoque} class="peer sr-only" />
+            <span
+              class:list={[
+                'flex h-12 min-w-12 items-center justify-center rounded-full border px-4 text-sm font-medium transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-disabled:line-through peer-disabled:opacity-40',
+                escuro
+                  ? 'border-linho/30 peer-checked:border-linho peer-checked:bg-linho peer-checked:text-tinta peer-enabled:hover:border-linho'
+                  : 'border-tinta/20 bg-white/60 peer-checked:border-tinta peer-checked:bg-tinta peer-checked:text-linho peer-enabled:hover:border-tinta',
+              ]}
+            >
+              {t.nome}
+              {t.estoque <= 0 && <span class="sr-only"> (esgotado)</span>}
+            </span>
+          </label>
+        ))
+      }
+    </div>
+    <p class:list={['t-error-msg mt-2 text-sm font-medium', escuro ? 'text-ouro-claro' : 'text-[#9c1426]']} id={`${id}-erro`} role="alert">
+      Escolha um tamanho primeiro.
+    </p>
+  </fieldset>
+
+  <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+    <button type="submit" class:list={['botao min-w-[13rem]', escuro ? 'bg-linho text-tinta hover:bg-white' : 'botao-escuro']} data-botao-provador>
+      <span class="hidden" data-check aria-hidden="true"><span class="t-success-check" data-check-anim>
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3.5 9.5l3.5 3.5 7.5-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </span></span>
+      <span data-rotulo>Pôr na sacola</span>
+    </button>
+    <a href={`/produto/${produto.slug}`} class:list={['min-h-11 content-center text-sm underline', escuro ? 'decoration-linho/40' : 'decoration-tinta/30']}>
+      Ver fotos e detalhes
+    </a>
+  </div>
+  <p class:list={['-mt-2 min-h-5 text-sm', escuro ? 'text-linho/70' : 'text-cacau']} data-estoque-aviso aria-live="polite"></p>
+</form>
+
+<script>
+  import { abrirSacola, adicionarItem } from '../lib/sacola';
+
+  document.querySelectorAll<HTMLFormElement>('[data-provador]').forEach((form) => {
+    const campo = form.querySelector<HTMLElement>('[data-campo-tamanho]')!;
+    const grupo = form.querySelector<HTMLElement>('[data-grupo-tamanho]')!;
+    const aviso = form.querySelector<HTMLElement>('[data-estoque-aviso]')!;
+    const check = form.querySelector<HTMLElement>('[data-check]')!;
+    const anim = form.querySelector<HTMLElement>('[data-check-anim]')!;
+    const rotulo = form.querySelector<HTMLElement>('[data-rotulo]')!;
+    const corEscolhida = form.querySelector('[data-cor-escolhida]');
+    let volta: number | undefined;
+
+    form.addEventListener('change', (e) => {
+      const alvo = e.target as HTMLInputElement;
+      if (alvo.name === 'cor' && corEscolhida) corEscolhida.textContent = alvo.value;
+      if (alvo.name === 'tamanho') {
+        campo.classList.remove('is-error');
+        const n = Number(alvo.dataset.estoque);
+        aviso.textContent = n <= 3 ? (n === 1 ? 'Última unidade nesse tamanho.' : `Restam ${n} nesse tamanho.`) : '';
+      }
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const dados = new FormData(form);
+      const tamanho = dados.get('tamanho')?.toString();
+      if (!tamanho) {
+        // "error state shake" do transitions.dev
+        campo.classList.add('is-error');
+        grupo.classList.remove('is-shaking');
+        void grupo.offsetWidth;
+        grupo.classList.add('is-shaking');
+        form.querySelector<HTMLInputElement>('input[name="tamanho"]:not(:disabled)')?.focus();
+        return;
+      }
+      adicionarItem({ id: form.dataset.id!, tamanho, cor: dados.get('cor')?.toString(), quantidade: 1 });
+
+      // "success check" do transitions.dev, depois abre a sacola
+      check.classList.remove('hidden');
+      anim.dataset.state = '';
+      void anim.offsetWidth;
+      anim.dataset.state = 'in';
+      rotulo.textContent = 'Na sacola';
+      clearTimeout(volta);
+      volta = window.setTimeout(() => {
+        check.classList.add('hidden');
+        rotulo.textContent = 'Pôr na sacola';
+      }, 2600);
+      window.setTimeout(abrirSacola, 650);
+    });
+  });
+</script>

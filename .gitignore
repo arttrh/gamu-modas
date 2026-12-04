@@ -29,3 +29,7 @@ pnpm-debug.log*
 public/uploads/
 .vercel/
 .env.local
+storybook-static
+.claude/settings.local.json
+.impeccable/config.local.json
+.impeccable/review/

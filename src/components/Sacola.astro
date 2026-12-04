@@ -34,8 +34,8 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
         </span>
         <p class="text-2xl font-medium tracking-[-0.03em]">Sua sacola está vazia</p>
         <p class="max-w-64 text-cacau">Que tal dar uma olhadinha nas peças da coleção de inauguração?</p>
-        <a href="/loja" class="pilula pilula-escura mt-2">
-          Ver a loja <span class="pilula-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={16} /></span>
+        <a href="/loja" class="botao botao-escuro mt-2">
+          Ver a loja
         </a>
       </div>
 
@@ -79,17 +79,15 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
         <p class="text-2xl font-medium tracking-[-0.03em]">Pedido registrado!</p>
         <p class="rounded-full bg-areia px-4 py-1.5 font-mono text-sm tracking-wider" data-sucesso-codigo></p>
         <p class="max-w-64 text-cacau">Abrimos o WhatsApp com tudo pronto. É só enviar a mensagem pra gente confirmar.</p>
-        <a href="#" target="_blank" rel="noreferrer" class="pilula pilula-escura mt-2" data-sucesso-link>
+        <a href="#" target="_blank" rel="noreferrer" class="botao botao-escuro mt-2" data-sucesso-link>
           <span>Abrir o WhatsApp</span>
-          <span class="pilula-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={16} /></span>
         </a>
       </div>
     </div>
 
     <div class="flex flex-col gap-1 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6" data-sacola-acoes>
-      <button type="button" class="pilula pilula-escura w-full disabled:opacity-60" data-sacola-finalizar>
+      <button type="button" class="botao botao-escuro w-full disabled:opacity-60" data-sacola-finalizar>
         <span class="flex items-center gap-3"><Icone nome="whatsapp" tamanho={20} /> <span data-finalizar-texto>Finalizar pelo WhatsApp</span></span>
-        <span class="pilula-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={16} /></span>
       </button>
       <button type="button" class="min-h-11 text-sm text-cacau underline underline-offset-4" data-fechar-sacola>
         Continuar comprando

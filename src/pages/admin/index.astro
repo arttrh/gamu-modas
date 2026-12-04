@@ -1,4 +1,5 @@
 ---
+import Painel, { type DadosPainel } from '../../components/admin/Painel';
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { disponivel, estoqueTotal, formatarPreco } from '../../lib/formato';
 import { todosProdutos } from '../../server/catalogo';
@@ -6,7 +7,7 @@ import { listarPedidos } from '../../server/pedidos';
 
 export const prerender = false;
 
-const [produtos, pedidos] = await Promise.all([todosProdutos(), listarPedidos(50)]);
+const [produtos, pedidos] = await Promise.all([todosProdutos(), listarPedidos(300)]);
 const novos = pedidos.filter((p) => p.status === 'novo');
 const confirmados = pedidos.filter((p) => p.status === 'confirmado');
 const faturado = confirmados.reduce((s, p) => s + p.total, 0);
@@ -14,28 +15,58 @@ const esgotados = produtos.filter((p) => p.ativo && estoqueTotal(p) === 0);
 const baixos = produtos.filter((p) => p.ativo && estoqueTotal(p) > 0 && p.tamanhos.some((t) => t.estoque > 0 && t.estoque <= 2));
 const rascunhos = produtos.filter((p) => !p.ativo);
 
-const cartoes = [
-  { rotulo: 'Pedidos novos', valor: String(novos.length), dica: 'aguardando confirmação', href: '/admin/pedidos', destaque: novos.length > 0 },
-  { rotulo: 'Confirmados', valor: String(confirmados.length), dica: formatarPreco(faturado), href: '/admin/pedidos' },
-  { rotulo: 'Produtos à venda', valor: String(produtos.filter(disponivel).length), dica: `${produtos.length} cadastrados`, href: '/admin/produtos' },
-  { rotulo: 'Esgotados', valor: String(esgotados.length), dica: 'sem estoque', href: '/admin/produtos', destaque: esgotados.length > 0 },
-];
+// Vendas confirmadas por dia (últimos 14 dias, horário de Brasília)
+const fuso = { timeZone: 'America/Sao_Paulo' } as const;
+const chaveDia = (d: Date) => d.toLocaleDateString('en-CA', fuso);
+const vendasPorDia = Array.from({ length: 14 }, (_, i) => {
+  const d = new Date(Date.now() - (13 - i) * 86_400_000);
+  const doDia = confirmados.filter((p) => chaveDia(new Date(p.criadoEm)) === chaveDia(d));
+  return {
+    dia: d.toLocaleDateString('pt-BR', { ...fuso, day: '2-digit', month: '2-digit' }),
+    total: Math.round(doDia.reduce((s, p) => s + p.total, 0) * 100) / 100,
+    pedidos: doDia.length,
+  };
+});
+
+// Peças mais pedidas (pedidos que não foram cancelados)
+const contagem = new Map<string, { name: string; value: number; href: string }>();
+for (const ped of pedidos.filter((p) => p.status !== 'cancelado')) {
+  for (const i of ped.itens) {
+    const atual = contagem.get(i.id) ?? { name: i.nome, value: 0, href: `/admin/produtos/${i.id}` };
+    atual.value += i.quantidade;
+    contagem.set(i.id, atual);
+  }
+}
+
+const dados: DadosPainel = {
+  kpis: [
+    { rotulo: 'Pedidos novos', valor: String(novos.length), detalhe: 'aguardando confirmação', href: '/admin/pedidos', tom: novos.length ? 'alerta' : 'neutro' },
+    { rotulo: 'Faturado', valor: formatarPreco(faturado), detalhe: `${confirmados.length} pedido(s) confirmado(s)`, href: '/admin/pedidos' },
+    { rotulo: 'À venda', valor: String(produtos.filter(disponivel).length), detalhe: `${produtos.length} cadastrados`, href: '/admin/produtos' },
+    { rotulo: 'Esgotados', valor: String(esgotados.length), detalhe: 'sem estoque', href: '/admin/produtos', tom: esgotados.length ? 'alerta' : 'ok' },
+  ],
+  vendasPorDia,
+  maisPedidas: [...contagem.values()].sort((a, b) => b.value - a.value).slice(0, 5),
+  estoque: produtos
+    .filter((p) => p.ativo)
+    .map((p) => ({
+      nome: p.nome.length > 24 ? `${p.nome.slice(0, 23)}…` : p.nome,
+      unidades: estoqueTotal(p),
+      tamanhos: p.tamanhos.map((t) => `${t.nome}: ${t.estoque}`).join(' · '),
+      href: `/admin/produtos/${p.id}`,
+    }))
+    .sort((a, b) => a.unidades - b.unidades)
+    .slice(0, 12),
+  conversao: { confirmados: confirmados.length, total: pedidos.filter((p) => p.status !== 'cancelado').length },
+};
 ---
 
 <AdminLayout titulo="Resumo" ativo="inicio">
   <h1 class="text-3xl font-medium tracking-[-0.035em] sm:text-4xl">Resumo</h1>
   <p class="mt-1 text-cacau">Como está a loja hoje.</p>
 
-  <div class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-    {
-      cartoes.map((c) => (
-        <a href={c.href} class:list={['cartao block transition-colors hover:border-tinta', c.destaque && 'border-ouro bg-creme/60']}>
-          <p class="text-sm text-cacau">{c.rotulo}</p>
-          <p class="mt-1 text-4xl leading-none font-semibold tracking-[-0.04em]">{c.valor}</p>
-          <p class="mt-2 text-xs text-cacau">{c.dica}</p>
-        </a>
-      ))
-    }
+  <div class="mt-6">
+    <Painel client:load dados={dados} />
   </div>
 
   <div class="mt-6 grid gap-4 lg:grid-cols-2">

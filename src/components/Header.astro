@@ -6,129 +6,161 @@ import Wordmark from './Wordmark.astro';
 
 const loja = await getLoja();
 const categorias = categoriasDe(await produtosPublicos());
+const temJeans = categorias.includes('Jeans');
+
 const links = [
-  { href: '/', texto: 'Início' },
   { href: '/loja', texto: 'Loja' },
+  ...(temJeans ? [{ href: '/loja?categoria=Jeans', texto: 'Jeans' }] : []),
+  { href: '/loja?promo=1', texto: 'Promoções' },
   { href: '/#como-comprar', texto: 'Como comprar' },
 ];
 const atual = Astro.url.pathname.replace(/\/$/, '') || '/';
-const ativo = (href: string) => (href === '/' ? atual === '/' : atual.startsWith(href));
-const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border border-linha bg-white/70 transition-colors hover:border-tinta';
+const busca = Astro.url.search;
+const ativo = (href: string) => {
+  const [caminho, qs] = href.split('?');
+  if (href.includes('#')) return false;
+  return atual === caminho && (qs ? busca === `?${qs}` : busca === '');
+};
+const icone = 'flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-areia';
 ---
 
-<div class="bg-tinta px-4 py-2.5 text-center text-linho">
-  <p class="text-xs tracking-[0.06em] uppercase sm:tracking-[0.12em]">{loja.faixa}</p>
+<div class="bg-tinta px-4 py-2 text-center text-linho">
+  <p class="text-[0.8rem] tracking-[0.02em]">{loja.faixa}</p>
 </div>
 
-<header class="sticky top-0 z-40 bg-linho/85 backdrop-blur-md">
-  <div class="mx-auto grid h-16 max-w-[1400px] grid-cols-[1fr_auto_1fr] items-center px-3 sm:px-5 lg:h-[76px] lg:px-10">
+<header class="cabecalho sticky top-0 z-40 border-b border-transparent bg-linho transition-[transform,border-color] duration-300" data-cabecalho>
+  <div class="mx-auto grid h-16 max-w-[1400px] grid-cols-[1fr_auto_1fr] items-center px-3 sm:px-5 lg:h-[72px] lg:px-10">
     <div class="flex items-center">
-      <button type="button" class:list={[circulo, 'lg:hidden']} aria-label="Abrir menu" aria-haspopup="dialog" data-abrir-menu>
-        <Icone nome="menu" tamanho={20} />
+      <button type="button" class:list={[icone, '-ml-1 lg:hidden']} aria-label="Abrir menu" aria-haspopup="dialog" data-abrir-menu>
+        <Icone nome="menu" tamanho={22} />
       </button>
-      <a href="/" class="hidden text-2xl lg:block" aria-label="GAMU Modas — página inicial"><Wordmark /></a>
+      <nav class="hidden items-center gap-7 lg:flex" aria-label="Principal">
+        {
+          links.map((l) => (
+            <a
+              href={l.href}
+              aria-current={ativo(l.href) ? 'page' : undefined}
+              class="link-nav relative py-2 text-[0.94rem] text-tinta/80 transition-colors hover:text-tinta aria-[current=page]:text-tinta"
+            >
+              {l.texto}
+            </a>
+          ))
+        }
+      </nav>
     </div>
 
-    <a href="/" class="px-2 text-[1.35rem] lg:hidden" aria-label="GAMU Modas — página inicial">
+    <a href="/" class="px-2 text-[1.45rem] lg:text-[1.75rem]" aria-label="GAMU Modas, página inicial">
       <Wordmark />
     </a>
-    <nav class="hidden items-center gap-1 rounded-full border border-linha bg-white/70 p-1 lg:flex" aria-label="Principal">
-      {
-        links.map((l) => (
-          <a
-            href={l.href}
-            aria-current={ativo(l.href) && !l.href.includes('#') ? 'page' : undefined}
-            class="rounded-full px-5 py-2.5 text-sm transition-colors hover:bg-areia aria-[current=page]:bg-tinta aria-[current=page]:text-linho"
-          >
-            {l.texto}
-          </a>
-        ))
-      }
-    </nav>
 
-    <div class="flex items-center justify-end gap-2">
-      <a href="/loja" class:list={[circulo, 'hidden lg:flex']} aria-label="Buscar peças">
-        <Icone nome="busca" tamanho={19} />
+    <div class="flex items-center justify-end gap-1">
+      <a href="/loja#busca" class:list={[icone, 'hidden sm:flex']} aria-label="Buscar peças">
+        <Icone nome="busca" tamanho={20} />
+      </a>
+      <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class:list={[icone, 'hidden lg:flex']} aria-label="Instagram da GAMU">
+        <Icone nome="instagram" tamanho={20} />
       </a>
       <button
         type="button"
-        class="relative flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-linha bg-white/70 transition-colors hover:border-tinta lg:px-4"
+        class="relative ml-1 flex h-11 items-center gap-2 rounded-full px-2 transition-colors hover:bg-areia lg:bg-tinta lg:px-5 lg:text-linho lg:hover:bg-[#3a2c29]"
         aria-haspopup="dialog"
         data-abrir-sacola
       >
         <span class="sr-only">Abrir minha sacola, <span data-contador-sacola-texto>0 peças</span></span>
-        <Icone nome="sacola" tamanho={20} />
-        <span class="hidden text-sm lg:inline" aria-hidden="true">Sacola</span>
-        <span
-          class="absolute -top-1 -right-1 hidden h-5 min-w-5 items-center justify-center rounded-full bg-tinta px-1 text-xs font-medium text-linho lg:static lg:bg-ouro-claro lg:text-tinta"
-          data-contador-sacola
-          aria-hidden="true">0</span
-        >
+        <Icone nome="sacola" tamanho={21} />
+        <span class="hidden text-sm font-medium lg:inline" aria-hidden="true">Sacola</span>
+        <span class="t-badge" data-open="false" data-contador-sacola aria-hidden="true">
+          <span class="t-badge-dot">
+            <span class="flex h-5 min-w-5 items-center justify-center rounded-full bg-ouro-claro px-1 text-xs font-semibold text-tinta tabular-nums ring-2 ring-linho" data-contador-numero>0</span>
+          </span>
+        </span>
       </button>
     </div>
   </div>
 </header>
 
-<dialog id="menu" class="m-0 h-dvh max-h-none w-[min(88vw,380px)] max-w-none rounded-r-[28px] bg-linho p-0 text-tinta" aria-label="Menu">
-  <div class="flex h-full flex-col px-6 pt-4 pb-8">
-    <div class="flex items-center justify-between">
-      <Wordmark class="text-xl" />
-      <button type="button" class={circulo} aria-label="Fechar menu" data-fechar-menu>
-        <Icone nome="fechar" tamanho={20} />
+<dialog id="menu" class="m-0 h-dvh max-h-none w-full max-w-none bg-linho p-0 text-tinta sm:w-[400px]" aria-label="Menu">
+  <div class="t-panel-slide flex h-full flex-col px-5 pt-3 pb-8 [--panel-translate-y:24px]" data-painel-menu data-open="false">
+    <div class="flex h-16 items-center justify-between">
+      <Wordmark class="text-[1.45rem]" />
+      <button type="button" class:list={[icone, '-mr-1']} aria-label="Fechar menu" data-fechar-menu>
+        <Icone nome="fechar" tamanho={22} />
       </button>
     </div>
 
-    <nav class="mt-10 flex flex-col" aria-label="Menu">
+    <nav class="mt-6 flex flex-col border-t border-linha" aria-label="Menu">
       {
-        links.map((l) => (
-          <a href={l.href} class="py-1.5 text-[2.25rem] font-medium tracking-[-0.035em]" data-fechar-menu>
+        [{ href: '/', texto: 'Início' }, ...links].map((l) => (
+          <a href={l.href} class="flex min-h-16 items-center justify-between border-b border-linha text-[1.6rem] font-medium tracking-[-0.03em]" data-fechar-menu>
             {l.texto}
+            <Icone nome="seta" tamanho={20} class="text-cacau" />
           </a>
         ))
       }
     </nav>
 
-    <p class="mt-10 text-sm text-cacau">Categorias</p>
-    <ul class="mt-3 flex flex-wrap gap-2">
-      {
-        categorias.map((c) => (
-          <li>
-            <a
-              href={`/loja?categoria=${encodeURIComponent(c)}`}
-              class="flex h-11 items-center rounded-full border border-linha bg-white px-5 text-sm"
-              data-fechar-menu
-            >
-              {c}
-            </a>
-          </li>
-        ))
-      }
-    </ul>
+    {
+      categorias.length > 0 && (
+        <>
+          <h2 class="mt-8 text-sm text-cacau">Categorias</h2>
+          <ul class="mt-3 flex flex-wrap gap-2">
+            {categorias.map((c) => (
+              <li>
+                <a
+                  href={`/loja?categoria=${encodeURIComponent(c)}`}
+                  class="flex h-11 items-center rounded-full border border-linha bg-white px-5 text-sm transition-colors hover:border-tinta"
+                  data-fechar-menu
+                >
+                  {c}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )
+    }
 
-    <div class="mt-auto flex flex-col gap-2">
-      <a href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" class="pilula pilula-escura">
-        <span class="flex items-center gap-3"><Icone nome="whatsapp" tamanho={20} /> Fale com a gente</span>
-        <span class="pilula-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={16} /></span>
+    <div class="mt-auto flex flex-col gap-3">
+      <a href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" class="botao botao-escuro w-full">
+        <Icone nome="whatsapp" tamanho={20} /> Falar com a gente
       </a>
-      <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class="flex min-h-11 items-center gap-3 px-2 text-sm">
-        <Icone nome="instagram" tamanho={20} /> @{loja.instagram}
+      <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class="flex min-h-11 items-center justify-center gap-2 text-sm text-cacau">
+        <Icone nome="instagram" tamanho={18} /> @{loja.instagram}
       </a>
     </div>
   </div>
 </dialog>
 
 <style>
-  #menu[open] {
-    animation: entra-esquerda 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  .link-nav::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 2px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  @keyframes entra-esquerda {
-    from {
-      transform: translateX(-100%);
-    }
+  .link-nav:hover::after,
+  .link-nav[aria-current='page']::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+  .cabecalho[data-rolou='true'] {
+    border-color: var(--color-linha);
+  }
+  .cabecalho[data-escondido='true'] {
+    transform: translateY(-100%);
+  }
+  #menu::backdrop {
+    background: rgb(34 26 24 / 0.4);
   }
   @media (prefers-reduced-motion: reduce) {
-    #menu[open] {
-      animation: none;
+    .cabecalho,
+    .link-nav::after {
+      transition: none;
     }
   }
 </style>
@@ -136,23 +168,54 @@ const circulo = 'flex h-11 w-11 items-center justify-center rounded-full border 
 <script>
   import { EVENTO_MUDOU, lerSacola } from '../lib/sacola';
 
+  // Menu do celular: abre como diálogo e o conteúdo sobe com o "panel reveal".
   const menu = document.getElementById('menu') as HTMLDialogElement;
-  document.querySelectorAll('[data-abrir-menu]').forEach((b) => b.addEventListener('click', () => menu.showModal()));
+  const painel = menu.querySelector<HTMLElement>('[data-painel-menu]')!;
+  document.querySelectorAll('[data-abrir-menu]').forEach((b) =>
+    b.addEventListener('click', () => {
+      menu.showModal();
+      requestAnimationFrame(() => (painel.dataset.open = 'true'));
+    }),
+  );
+  menu.addEventListener('close', () => (painel.dataset.open = 'false'));
   menu.querySelectorAll('[data-fechar-menu]').forEach((b) => b.addEventListener('click', () => menu.close()));
   menu.addEventListener('click', (e) => {
     if (e.target === menu) menu.close();
   });
 
+  // Cabeçalho: some ao rolar para baixo, volta ao rolar para cima.
+  const cab = document.querySelector<HTMLElement>('[data-cabecalho]')!;
+  let ultimoY = window.scrollY;
+  window.addEventListener(
+    'scroll',
+    () => {
+      const y = window.scrollY;
+      cab.dataset.rolou = String(y > 8);
+      const descendo = y > ultimoY && y > 240;
+      if (Math.abs(y - ultimoY) > 6) cab.dataset.escondido = String(descendo && !document.querySelector('dialog[open]'));
+      ultimoY = y;
+    },
+    { passive: true },
+  );
+
+  // Contador da sacola com o "notification badge" (só o selo se mexe).
+  let anterior = -1;
   function atualizarContador() {
     const total = lerSacola().reduce((s, i) => s + i.quantidade, 0);
-    document.querySelectorAll<HTMLElement>('[data-contador-sacola]').forEach((el) => {
-      el.textContent = String(total);
-      el.classList.toggle('hidden', total === 0);
-      el.classList.toggle('flex', total > 0);
+    document.querySelectorAll<HTMLElement>('[data-contador-sacola]').forEach((selo) => {
+      const num = selo.querySelector<HTMLElement>('[data-contador-numero]');
+      if (num) num.textContent = String(total);
+      if (total > 0 && anterior !== total && anterior !== -1) {
+        // reinicia a animação de entrada quando o número muda
+        selo.dataset.open = 'false';
+        void selo.offsetWidth;
+      }
+      selo.dataset.open = String(total > 0);
     });
     document.querySelectorAll('[data-contador-sacola-texto]').forEach((el) => {
       el.textContent = `${total} ${total === 1 ? 'peça' : 'peças'}`;
     });
+    anterior = total;
   }
 
   atualizarContador();

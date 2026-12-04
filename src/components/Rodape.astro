@@ -9,15 +9,13 @@ import Wordmark from './Wordmark.astro';
 const loja = await getLoja();
 const produtos = await produtosPublicos();
 const categorias = categoriasDe(produtos);
-const foto = produtos.find((p) => p.imagens[0])?.imagens[0];
 const social = 'flex h-11 w-11 items-center justify-center rounded-full border border-white/20 transition-colors hover:bg-white/10';
 const link = 'py-1.5 transition-colors hover:text-ouro-claro';
 ---
 
-<!-- Rodapé escuro arredondado (ref.: FANHUB) -->
-<footer class="px-2.5 pb-2.5 sm:px-4 sm:pb-4">
-  <div class="mx-auto max-w-[1400px] rounded-[28px] bg-tinta px-6 pt-12 pb-6 text-linho sm:px-10 lg:px-14 lg:pt-16">
-    <div class="grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.2fr_1.1fr] lg:gap-10">
+<footer class="bg-tinta">
+  <div class="mx-auto max-w-[1400px] bg-tinta px-6 pt-12 pb-6 text-linho sm:px-10 lg:px-14 lg:pt-16">
+    <div class="grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.2fr] lg:gap-10">
       <div class="flex flex-col items-start gap-5">
         <div class="flex items-center gap-3">
           <Image src={logo} alt="" width={56} height={56} class="h-14 w-14 rounded-full" />
@@ -59,16 +57,6 @@ const link = 'py-1.5 transition-colors hover:text-ouro-claro';
         </p>
       </div>
 
-      <a href="/loja" class="group relative block h-56 overflow-hidden rounded-[20px] sm:col-span-2 lg:col-span-1 lg:h-auto lg:min-h-56">
-        {foto && <img src={foto} alt="" loading="lazy" class="h-full w-full object-cover object-[50%_30%] transition-transform duration-700 group-hover:scale-105" />}
-        <span class="absolute inset-0 bg-gradient-to-t from-tinta/60 to-transparent" aria-hidden="true"></span>
-        <span class="absolute inset-x-3 bottom-3 flex items-center justify-between rounded-full bg-white/85 py-1.5 pr-1.5 pl-4 text-sm font-medium text-tinta backdrop-blur-md">
-          Ver a coleção
-          <span class="flex h-9 w-9 items-center justify-center rounded-full bg-tinta text-linho" aria-hidden="true">
-            <Icone nome="seta-diagonal" tamanho={14} />
-          </span>
-        </span>
-      </a>
     </div>
 
     <div class="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 text-sm text-linho/60 sm:flex-row sm:justify-between">

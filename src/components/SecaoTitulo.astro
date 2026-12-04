@@ -1,5 +1,4 @@
 ---
-import Icone from './Icone.astro';
 
 /** Cabeçalho de seção: título (slot, aceita <em>), descrição curta e botão "Ver tudo". */
 interface Props {
@@ -26,11 +25,8 @@ const { id, descricao, link, centro = false, class: classe } = Astro.props;
   </div>
   {
     link && (
-      <a href={link.href} class:list={['pilula pilula-clara pilula-sm shrink-0', centro ? 'self-center' : 'self-start sm:self-auto']}>
+      <a href={link.href} class:list={['botao botao-claro botao-sm shrink-0', centro ? 'self-center' : 'self-start sm:self-auto']}>
         {link.texto}
-        <span class="pilula-seta" aria-hidden="true">
-          <Icone nome="seta-diagonal" tamanho={15} />
-        </span>
       </a>
     )
   }

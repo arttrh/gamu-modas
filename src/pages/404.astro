@@ -1,6 +1,5 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Icone from '../components/Icone.astro';
 export const prerender = false;
 Astro.response.status = 404;
 ---
@@ -10,6 +9,6 @@ Astro.response.status = 404;
     <p class="font-display text-7xl text-ouro italic">404</p>
     <h1 class="text-3xl font-medium tracking-[-0.035em]">Essa peça saiu da vitrine</h1>
     <p class="text-cacau">A página que você procura não existe ou a peça não está mais disponível.</p>
-    <a href="/loja" class="pilula pilula-escura mt-2">Ver a loja <span class="pilula-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={16} /></span></a>
+    <a href="/loja" class="botao botao-escuro mt-2">Ver a loja</a>
   </section>
 </Layout>

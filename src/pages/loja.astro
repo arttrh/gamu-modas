@@ -35,6 +35,7 @@ const chip =
           placeholder="Buscar peça"
           autocomplete="off"
           class="h-12 w-full rounded-full border border-linha bg-white pr-4 pl-12 text-base placeholder:text-cacau/80 focus:border-tinta focus:outline-none"
+          id="busca"
           data-busca
         />
       </label>
@@ -73,7 +74,7 @@ const chip =
     <div class="mt-8 hidden flex-col items-center gap-3 rounded-[28px] bg-white px-6 py-16 text-center" data-sem-resultado>
       <p class="text-2xl font-medium tracking-[-0.03em]">Não achamos essa peça</p>
       <p class="max-w-72 text-cacau">Tente outro nome ou fale com a gente: às vezes ela está chegando.</p>
-      <button type="button" class="pilula pilula-clara pilula-sm mt-3 pr-5" data-limpar>Limpar filtros</button>
+      <button type="button" class="botao botao-claro botao-sm mt-3 pr-5" data-limpar>Limpar filtros</button>
     </div>
 
     <div class="mt-16 flex flex-col gap-6 rounded-[28px] bg-tinta p-7 text-linho sm:flex-row sm:items-center sm:justify-between sm:p-10">
@@ -87,10 +88,9 @@ const chip =
         href={loja.linkWhatsapp('Oi! Estou procurando uma peça e não achei no site.')}
         target="_blank"
         rel="noreferrer"
-        class="pilula pilula-clara shrink-0 self-start sm:self-auto"
+        class="botao botao-claro shrink-0 self-start sm:self-auto"
       >
         <span class="flex items-center gap-2"><Icone nome="whatsapp" tamanho={20} /> Falar no WhatsApp</span>
-        <span class="pilula-seta" aria-hidden="true"><Icone nome="seta-diagonal" tamanho={16} /></span>
       </a>
     </div>
   </section>
