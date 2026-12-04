@@ -23,7 +23,7 @@ Loja de bairro com vitrine online: atendimento de pessoa para pessoa no WhatsApp
 ## Operating Context
 
 - A compra termina no WhatsApp: o servidor gera um código de pedido (`GM-XXXXX`) e a mensagem com itens e total recalculados.
-- Entrega só na cidade/região (entrega local ou retirada); frete é combinado no WhatsApp.
+- Entrega só na cidade/região (entrega local ou retirada na loja física); frete é combinado no WhatsApp.
 - Pagamento (Pix ou cartão) é combinado no WhatsApp; ainda não há gateway no site.
 - A dona confirma pedidos no painel; confirmar desconta o estoque, cancelar devolve.
 
@@ -32,7 +32,8 @@ Loja de bairro com vitrine online: atendimento de pessoa para pessoa no WhatsApp
 - Stack existente: Astro (SSR) + Tailwind v4 na Vercel, com ilhas React; Upstash Redis (dados) e Vercel Blob (fotos).
 - Catálogo pequeno (dezenas de peças), estoque por tamanho, cores opcionais, preço promocional opcional, selos "Novo" e "Destaque".
 - Segurança é requisito: preço e total nunca vêm do navegador; limite de pedidos por IP; painel com senha.
-- Indefinido: domínio próprio, número real do WhatsApp (editável no painel), gateway de pagamento futuro.
+- Número real do WhatsApp: definido; a dona configura no painel (`/admin/config`), não fica no código.
+- Indefinido: domínio próprio e gateway de pagamento futuro.
 
 ## Brand Commitments
 
@@ -44,8 +45,10 @@ Loja de bairro com vitrine online: atendimento de pessoa para pessoa no WhatsApp
 ## Evidence on Hand
 
 - Fotos reais: colete jeans (2), conjunto vermelho (1), guia de tipos de jeans, logo (`src/assets/`, `public/produtos/`).
-- A maioria das peças de exemplo ainda não tem foto.
-- Não há depoimentos, avaliações, números de vendas, prêmios ou imprensa. Não inventar nenhum.
+- Existem fotos novas reais das peças (a dona vai enviar/cadastrar pelo painel). Até chegarem, a maioria das peças de exemplo segue sem foto.
+- Existem números reais da loja (ex.: seguidores, pedidos entregues, tempo de loja). Os valores ainda não foram passados: usar só depois que a dona informar, com a fonte.
+- Existe loja física com endereço (aparece no rodapé via painel). Pode ser usada como prova e como opção de retirada/provar.
+- Não há depoimentos de clientes nem avaliações, prêmios ou imprensa. Não inventar nenhum, nem números.
 
 ## Product Principles
 
