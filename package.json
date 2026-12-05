@@ -11,7 +11,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "teste:usuario-confuso": "node scripts/agente-usuario-confuso.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",
@@ -41,7 +42,8 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "storybook": "^11.0.2",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "playwright": "^1.63.0"
   },
   "overrides": {
     "@vercel/cli-config": {
