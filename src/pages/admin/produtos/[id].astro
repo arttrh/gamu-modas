@@ -372,6 +372,7 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
   const cgErro = $('[data-cg-erro]');
   const cgUsar = $<HTMLButtonElement>('[data-cg-usar]');
   let cgEscolhida = '';
+  let cgVersao = 0;
   let cgAplicar: (h: string) => void = () => {};
   const base = document.createElement('canvas'); // a foto sem marcações
   const aLinear = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -402,6 +403,7 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
   }
 
   function desenharMarca(x: number, y: number) {
+    if (!base.width) return;
     const ctx = cgCanvas.getContext('2d')!;
     ctx.drawImage(base, 0, 0);
     const esc = cgCanvas.width / Math.max(1, cgCanvas.getBoundingClientRect().width);
@@ -458,7 +460,9 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
     }
   }
   let arrastando = false;
+  let carregada = false;
   cgCanvas.addEventListener('pointerdown', (e) => {
+    if (!carregada) return;
     arrastando = true;
     cgCanvas.setPointerCapture(e.pointerId);
     escolherPonto(e);
@@ -503,11 +507,14 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
     return saida.slice(0, 8);
   }
 
-  function carregarFoto(url: string) {
+  function carregarFoto(url: string, tentativa = 0) {
+    const meuId = ++cgVersao;
+    carregada = false;
+    cgCanvas.classList.add('opacity-30');
     cgErro.classList.add('hidden');
     cgEscolhida = '';
     cgUsar.disabled = true;
-    cgHex.textContent = 'Toque na foto';
+    cgHex.textContent = tentativa ? 'Tentando de novo…' : 'Carregando a foto…';
     cgNome.textContent = '';
     cgAmostra.style.background = '';
     cgPaleta.replaceChildren();
@@ -515,11 +522,15 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
+      if (meuId !== cgVersao) return;
       const f = Math.min(1, 1100 / Math.max(img.naturalWidth, img.naturalHeight));
-      base.width = cgCanvas.width = Math.round(img.naturalWidth * f);
-      base.height = cgCanvas.height = Math.round(img.naturalHeight * f);
+      base.width = cgCanvas.width = Math.max(1, Math.round(img.naturalWidth * f));
+      base.height = cgCanvas.height = Math.max(1, Math.round(img.naturalHeight * f));
       base.getContext('2d')!.drawImage(img, 0, 0, base.width, base.height);
       cgCanvas.getContext('2d')!.drawImage(base, 0, 0);
+      cgCanvas.classList.remove('opacity-30');
+      carregada = true;
+      cgHex.textContent = 'Toque na foto';
       try {
         cgPaleta.replaceChildren(
           ...paleta().map((hx) => {
@@ -535,7 +546,11 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
       }
     };
     img.onerror = () => {
-      cgErro.textContent = 'Não consegui abrir essa foto.';
+      if (meuId !== cgVersao) return;
+      // O navegador pode ter guardado a foto sem permissão de leitura: tenta de novo com outro endereço
+      if (tentativa < 1) return carregarFoto(url + (url.includes('?') ? '&' : '?') + 'cg=' + Date.now(), tentativa + 1);
+      cgHex.textContent = 'Foto não abriu';
+      cgErro.textContent = 'Não consegui abrir essa foto para ler a cor. Feche e use o seletor de cor da lista.';
       cgErro.classList.remove('hidden');
     };
     img.src = url;
@@ -546,7 +561,7 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
     cgFotos.replaceChildren(
       ...estado.imagens.map((u, i) => {
         const b = el('button', { type: 'button', className: 'h-16 w-14 shrink-0 border-[1.5px] border-tinta p-0.5' });
-        b.append(el('img', { src: u, alt: `Foto ${i + 1}`, className: 'h-full w-full object-cover' }));
+        b.append(el('img', { crossOrigin: 'anonymous', src: u, alt: `Foto ${i + 1}`, className: 'h-full w-full object-cover' }));
         b.addEventListener('click', () => carregarFoto(u));
         return b;
       }),
