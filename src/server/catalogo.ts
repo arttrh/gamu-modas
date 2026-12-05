@@ -75,6 +75,19 @@ function txt(v: unknown, campo: string, max: number, obrigatorio = true) {
   return s.slice(0, max);
 }
 
+const chaveSecao = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '').replace(/s$/, '');
+
+/** Seção da peça: reaproveita uma existente (sem diferenciar maiúscula, acento ou plural) e só cria nova com nome limpo. */
+export function normalizarSecao(entrada: unknown, todos: Produto[]): string {
+  const bruto = txt(entrada, 'seção', 40).replace(/\s+/g, ' ');
+  const chave = chaveSecao(bruto);
+  const igual = [...CATEGORIAS_SUGERIDAS, ...todos.map((p) => p.categoria)].find((c) => chave && chaveSecao(c) === chave);
+  if (igual) return igual;
+  if (bruto.length < 3 || bruto.length > 24 || !/^[\p{L} ]+$/u.test(bruto))
+    throw new ErroValidacao('Nome da seção: só letras, de 3 a 24 caracteres (ex.: Vestidos, Moda praia). Números e símbolos não.');
+  return bruto.charAt(0).toUpperCase() + bruto.slice(1).toLowerCase();
+}
+
 function dinheiro(v: unknown, campo: string) {
   const n = typeof v === 'number' ? v : Number(String(v ?? '').replace(',', '.'));
   if (!Number.isFinite(n) || n <= 0 || n > 100_000) throw new ErroValidacao(`${campo} inválido.`);
@@ -131,7 +144,7 @@ export function validarProduto(entrada: any, existente?: Produto, todos: Produto
     descricao: txt(entrada?.descricao, 'descrição', 1200, false),
     preco,
     precoPromocional,
-    categoria: txt(entrada?.categoria, 'categoria', 30),
+    categoria: normalizarSecao(entrada?.categoria, todos),
     tamanhos,
     cores,
     imagens,

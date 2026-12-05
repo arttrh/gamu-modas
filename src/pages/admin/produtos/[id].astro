@@ -53,9 +53,10 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
           <input class="campo" name="nome" maxlength="80" required placeholder="Ex.: Calça Wide Leg Clara" />
         </label>
         <label>
-          <span class="rotulo-campo">Categoria</span>
-          <input class="campo" name="categoria" maxlength="30" list="categorias" required placeholder="Jeans, Vestidos…" />
+          <span class="rotulo-campo">Seção</span>
+          <input class="campo" name="categoria" maxlength="24" list="categorias" required placeholder="Jeans, Vestidos…" autocomplete="off" data-secoes={JSON.stringify(categorias)} />
           <datalist id="categorias">{categorias.map((c) => <option value={c} />)}</datalist>
+          <span class="codigo mt-1 block min-h-4 text-xs text-cacau" data-aviso-secao aria-live="polite"></span>
         </label>
         <label>
           <span class="rotulo-campo">Descrição</span>
@@ -83,12 +84,12 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
       <section class="cartao flex flex-col gap-4">
         <div>
           <h2 class="rotulo">Vídeos</h2>
-          <p class="mt-1 text-sm text-cacau">Vídeos curtos (MP4 ou WebM, até 150 MB). Ligue cada vídeo à cor da peça: a cliente vê "Vídeo · Azul" na galeria.</p>
+          <p class="mt-1 text-sm text-cacau">Vídeos curtos (da galeria do celular: MP4, MOV ou WebM, até 150 MB). Ligue cada vídeo à cor da peça: a cliente vê "Vídeo · Azul" na galeria.</p>
         </div>
         <ul class="grid gap-3 sm:grid-cols-2" data-videos></ul>
         <label class="botao botao-claro botao-sm w-full cursor-pointer sm:w-auto sm:self-start">
           + Adicionar vídeo
-          <input type="file" accept="video/mp4,video/webm" class="sr-only" data-upload-video />
+          <input type="file" accept="video/*,.mov,.mp4,.webm,.m4v" class="sr-only" data-upload-video />
         </label>
         <div class="hidden flex-col gap-1" data-enviando-video>
           <p class="codigo text-sm text-cacau" data-progresso-video>Enviando vídeo…</p>
@@ -183,7 +184,7 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
   };
 
   for (const n of ['nome', 'categoria', 'descricao', 'composicao']) campo(n).value = dados[n] ?? '';
-  const preco = (v: unknown) => (v === '' || v == null ? '' : String(v).replace('.', ','));
+  const preco = (v: unknown) => (v === '' || v == null ? '' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   campo('preco').value = preco(dados.preco);
   campo('precoPromocional').value = preco(dados.precoPromocional);
   for (const n of ['ativo', 'novo', 'destaque']) campo(n).checked = !!dados[n];
@@ -348,7 +349,7 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
   }
 
   function nomeSeguro(arquivo: File) {
-    const ext = arquivo.type === 'video/webm' ? 'webm' : 'mp4';
+    const ext = arquivo.type === 'video/webm' || /\.webm$/i.test(arquivo.name) ? 'webm' : 'mp4'; // .mov do iPhone sobe como mp4
     return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   }
 
@@ -357,7 +358,10 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
     const arquivo = alvo.files?.[0];
     alvo.value = '';
     if (!arquivo) return;
-    if (!['video/mp4', 'video/webm'].includes(arquivo.type)) return aviso('Use um vídeo MP4 ou WebM.', 'erro');
+    // iPhone grava em .mov (video/quicktime) ou deixa o tipo vazio: aceita pelo tipo OU pela extensão
+    const ehWebm = arquivo.type === 'video/webm' || /\.webm$/i.test(arquivo.name);
+    const ehMp4 = /^video\/(mp4|quicktime|x-m4v)$/.test(arquivo.type) || /\.(mp4|mov|m4v)$/i.test(arquivo.name);
+    if (!ehWebm && !ehMp4) return aviso('Use um vídeo da galeria (MP4, MOV ou WebM).', 'erro');
     if (arquivo.size > MAX_VIDEO) return aviso('Vídeo muito grande (máx. 150 MB).', 'erro');
     if (estado.videos.length >= 6) return aviso('Até 6 vídeos por peça.', 'erro');
 
@@ -375,7 +379,7 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
         const r = await enviarBlob(`videos/${nomeSeguro(arquivo)}`, arquivo, {
           access: 'public',
           handleUploadUrl: '/api/admin/upload-token',
-          contentType: arquivo.type,
+          contentType: ehWebm ? 'video/webm' : 'video/mp4',
           onUploadProgress: ({ percentage }) => {
             texto.textContent = `Enviando vídeo… ${Math.round(percentage)}%`;
             barra.style.width = `${percentage}%`;
@@ -398,6 +402,38 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
       bloco.classList.remove('flex');
     }
   });
+
+  // ───── Máscara de preço: digita só números e a vírgula entra sozinha (149,90) ─────
+  for (const n of ['preco', 'precoPromocional']) {
+    const c = campo(n);
+    c.addEventListener('input', () => {
+      const d = c.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 7);
+      c.value = d ? (Number(d) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+    });
+  }
+
+  // ───── Seção: avisa se vai criar uma nova ─────
+  const campoSecao = campo('categoria');
+  const avisoSecao = $('[data-aviso-secao]');
+  const secoesExistentes: string[] = JSON.parse(campoSecao.dataset.secoes ?? '[]');
+  const chaveSecao = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '').replace(/s$/, '');
+  function avisarSecao() {
+    const t = campoSecao.value.replace(/\s+/g, ' ').trim();
+    if (!t) return void (avisoSecao.textContent = '');
+    const igual = secoesExistentes.find((c) => chaveSecao(c) && chaveSecao(c) === chaveSecao(t));
+    if (igual) {
+      avisoSecao.textContent = `Entra na seção "${igual}".`;
+      avisoSecao.style.color = '';
+    } else if (t.length < 3 || !/^[\p{L} ]+$/u.test(t)) {
+      avisoSecao.textContent = 'Só letras, de 3 a 24 caracteres. Números e símbolos não.';
+      avisoSecao.style.color = '#9c1426';
+    } else {
+      avisoSecao.textContent = `Atenção: vai criar a seção nova "${t.charAt(0).toUpperCase() + t.slice(1).toLowerCase()}" no menu e no rodapé da loja.`;
+      avisoSecao.style.color = '#8a5a00';
+    }
+  }
+  campoSecao.addEventListener('input', avisarSecao);
+  avisarSecao();
 
   // ───── Prévia do preço ─────
   const num = (v: string) => Number(v.replace(/\./g, '').replace(',', '.')) || 0;
