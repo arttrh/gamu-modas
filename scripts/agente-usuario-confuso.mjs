@@ -193,10 +193,15 @@ async function clienteConfuso(browser) {
       .catch(() => {});
     await hesitar(250);
   }
-  await tentarClicar(page, '[data-limpar]', { onde });
 
-  // Entra numa peça
-  const primeiraPeca = page.locator('a[href^="/produto/"]').first();
+  // "Limpar filtros" só existe quando a busca dá zero resultados — não é um reset
+  // geral. Pra garantir que sobrou alguma peça visível pra clicar, recarrega a
+  // página limpa em vez de confiar em qualquer filtro que ficou ativo.
+  await page.goto(`${BASE}/loja`, { waitUntil: 'load' }).catch(() => {});
+  await hesitar();
+
+  // Entra numa peça — só entre as visíveis (o grid guarda cards escondidos no DOM)
+  const primeiraPeca = page.locator('a[href^="/produto/"]:visible').first();
   if (await primeiraPeca.count()) {
     await primeiraPeca.click().catch(() => {});
     await page.waitForLoadState('load').catch(() => {});
@@ -354,13 +359,26 @@ async function adminConfuso(browser) {
   }
   await print(page, '03-painel-resumo');
 
-  // Clica em tudo que não é link de navegação, só pra ver se quebra
-  await tentarClicar(page, 'button, [role="button"]', { onde, vezes: 3 });
+  // Clica em tudo que não é link de navegação, só pra ver se quebra — menos o
+  // botão de sair (data-sair), senão derruba a própria sessão no meio do teste.
+  await tentarClicar(page, 'button:not([data-sair]), [role="button"]:not([data-sair])', { onde, vezes: 3 });
   await hesitar();
+
+  /** Garante que a sessão ainda está logada antes de seguir pra próxima seção; se caiu, loga de novo. */
+  async function garantirLogada(ondeEstava) {
+    if (/\/admin\/login/.test(page.url())) {
+      achar('bug', onde, `Sessão caiu sozinha em algum momento antes de "${ondeEstava}" (sem eu ter clicado em Sair de propósito)`, page.url());
+      await page.locator('input[name="senha"]').fill(SENHA_ADMIN).catch(() => {});
+      await page.locator('button[type="submit"]').click({ timeout: 4000 }).catch(() => {});
+      await page.waitForLoadState('load').catch(() => {});
+      await hesitar();
+    }
+  }
 
   // Produtos: abre a primeira peça, tenta mexer no estoque e no preço
   await page.goto(`${BASE}/admin/produtos`, { waitUntil: 'load' }).catch(() => {});
   await hesitar();
+  await garantirLogada('lista de produtos');
   await print(page, '04-lista-produtos');
   const primeiroProduto = page.locator('a[href^="/admin/produtos/"]').first();
   if (await primeiroProduto.count()) {
@@ -437,6 +455,7 @@ async function adminConfuso(browser) {
   // Tenta subir uma "foto" que não é imagem de verdade (no cadastro de produto novo)
   await page.goto(`${BASE}/admin/produtos/novo`, { waitUntil: 'load' }).catch(() => {});
   await hesitar();
+  await garantirLogada('cadastro de produto novo');
   const inputArquivo = page.locator('input[type="file"]').first();
   if (await inputArquivo.count()) {
     const falso = path.join(DIR_SAIDA, 'nao-e-foto.jpg');
@@ -452,6 +471,7 @@ async function adminConfuso(browser) {
   // Pedidos: muda status sem motivo, várias vezes seguidas
   await page.goto(`${BASE}/admin/pedidos`, { waitUntil: 'load' }).catch(() => {});
   await hesitar();
+  await garantirLogada('lista de pedidos');
   await print(page, '11-lista-pedidos');
   const seletorStatus = page.locator('select, [data-status]').first();
   if (await seletorStatus.count()) {
@@ -466,6 +486,7 @@ async function adminConfuso(browser) {
   // Config da loja: apaga o WhatsApp e tenta salvar
   await page.goto(`${BASE}/admin/config`, { waitUntil: 'load' }).catch(() => {});
   await hesitar();
+  await garantirLogada('config da loja');
   await print(page, '12-config-loja');
   const campoZap = page.locator('input[name="whatsapp"]').first();
   if (await campoZap.count()) {
