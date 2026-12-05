@@ -3,17 +3,23 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 import Wordmark from '../../components/Wordmark.astro';
 import { adminConfigurado, senhaPadraoDev } from '../../server/seguranca';
 import { doisFatoresAtivo } from '../../server/totp';
+import { env } from '../../server/env';
+import { jsonParaScript } from '../../server/http';
 
 export const prerender = false;
 if (Astro.locals.admin) return Astro.redirect('/admin');
 const configurado = adminConfigurado();
 const doisFatores = doisFatoresAtivo();
+// Mesmo Turnstile do checkout: trocar de IP não ajuda a burlar o limite de
+// tentativas se resolver um captcha em escala já é caro por si só.
+const config = { turnstile: env('PUBLIC_TURNSTILE_SITE_KEY') ?? null };
 ---
 
 <AdminLayout titulo="Entrar" semMenu>
   <div class="mx-auto flex min-h-[70dvh] max-w-sm flex-col justify-center">
     <div class="mb-8 text-center text-3xl"><Wordmark /></div>
     <form class="cartao flex flex-col gap-5 p-6" data-login>
+      <script is:inline type="application/json" id="login-config" set:html={jsonParaScript(config)} />
       <div>
         <h1 class="titulo-pagina">Painel da loja</h1>
         <p class="codigo mt-2 text-sm text-cacau">Entre para mexer em produtos, fotos, estoque e pedidos.</p>
@@ -38,6 +44,7 @@ const doisFatores = doisFatoresAtivo();
           </label>
         )
       }
+      <div data-login-captcha></div>
       <p class="hidden text-sm font-semibold text-[#9c1426]" role="alert" data-erro></p>
       <button class="botao botao-escuro w-full" type="submit" disabled={!configurado}>Entrar</button>
       {senhaPadraoDev() && <p class="codigo text-center text-xs text-cacau">Desenvolvimento: a senha é <b>gamu-dev</b></p>}
@@ -49,18 +56,40 @@ const doisFatores = doisFatoresAtivo();
   import { api } from '../../lib/admin';
   const form = document.querySelector<HTMLFormElement>('[data-login]')!;
   const erro = form.querySelector<HTMLElement>('[data-erro]')!;
+  const config = JSON.parse(document.getElementById('login-config')!.textContent!) as { turnstile: string | null };
+
+  // Captcha do Turnstile (só aparece se PUBLIC_TURNSTILE_SITE_KEY estiver configurado).
+  let tokenCaptcha = '';
+  if (config.turnstile) {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.onload = () =>
+      (window as any).turnstile.render(form.querySelector('[data-login-captcha]')!, {
+        sitekey: config.turnstile,
+        callback: (t: string) => (tokenCaptcha = t),
+        'expired-callback': () => (tokenCaptcha = ''),
+      });
+    document.head.appendChild(s);
+  }
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const botao = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
     botao.disabled = true;
     erro.classList.add('hidden');
     try {
-      await api('POST', '/api/admin/login', { senha: new FormData(form).get('senha'), codigo: new FormData(form).get('codigo') ?? '' });
+      await api('POST', '/api/admin/login', {
+        senha: new FormData(form).get('senha'),
+        codigo: new FormData(form).get('codigo') ?? '',
+        captcha: tokenCaptcha,
+      });
       location.href = '/admin';
     } catch (err) {
       erro.textContent = (err as Error).message;
       erro.classList.remove('hidden');
       botao.disabled = false;
+      if ((window as any).turnstile) (window as any).turnstile.reset();
+      tokenCaptcha = '';
     }
   });
 </script>
