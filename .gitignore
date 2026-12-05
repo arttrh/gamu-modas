@@ -33,3 +33,6 @@ storybook-static
 .claude/settings.local.json
 .impeccable/config.local.json
 .impeccable/review/
+
+# relatórios do agente de teste (scripts/agente-usuario-confuso.mjs)
+relatorios/
