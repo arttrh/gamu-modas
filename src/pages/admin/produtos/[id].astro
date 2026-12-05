@@ -124,13 +124,16 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
           <h2 class="rotulo">Cores</h2>
           <p class="mt-1 text-sm text-cacau">Opcional. A cliente escolhe uma cor ao comprar. Os vídeos podem ser ligados a uma cor aqui.</p>
         </div>
-        <ul class="flex flex-col gap-2" data-cores></ul>
+        <p class="codigo text-xs tracking-[0.08em] text-cacau uppercase">1. Toque nas cores da peça</p>
+        <div class="grid grid-cols-3 gap-2 sm:grid-cols-4" data-chips-cores></div>
+        <p class="codigo mt-1 text-xs tracking-[0.08em] text-cacau uppercase">2. Não achou o tom?</p>
         <div class="flex flex-wrap gap-2">
-          <select class="campo h-11 w-auto min-w-0 flex-1" data-cor-pronta aria-label="Adicionar cor pronta">
-            <option value="">+ Cor pronta (escolha na lista)…</option>
-          </select>
+          <button type="button" class="botao botao-escuro botao-sm" data-cor-foto>Pegar cor da foto</button>
           <button type="button" class="botao botao-claro botao-sm" data-add-cor>+ Outra cor</button>
         </div>
+        <p class="hidden border-[1.5px] border-[#8a5a00] bg-ouro-claro px-3 py-2 text-sm" data-sem-cor>Nenhuma cor escolhida: a cliente não vai ver a opção de cor nesta peça.</p>
+        <p class="codigo mt-1 text-xs tracking-[0.08em] text-cacau uppercase" data-titulo-escolhidas hidden>Cores da peça</p>
+        <ul class="flex flex-col gap-2" data-cores></ul>
       </section>
 
       <dialog class="m-auto w-[min(92vw,26rem)] border-[1.5px] border-tinta bg-linho p-4 text-tinta backdrop:bg-tinta/50" data-conta-gotas>
@@ -261,6 +264,9 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
 
   // ───── Cores ─────
   function desenharCores() {
+    desenharChips?.();
+    $('[data-sem-cor]').classList.toggle('hidden', estado.cores.length > 0);
+    $('[data-titulo-escolhidas]').hidden = estado.cores.length === 0;
     $('[data-cores]').replaceChildren(
       ...estado.cores.map((c, i) => {
         const hex = el('input', { type: 'color', value: c.hex, className: 'h-11 w-14 shrink-0 cursor-pointer border-[1.5px] border-tinta bg-linho p-1', ariaLabel: 'Cor' });
@@ -273,8 +279,8 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
           for (const v of estado.videos) if (v.cor && v.cor === antes) v.cor = c.nome;
           desenharVideos();
         });
-        const gota = el('button', { type: 'button', className: botaoIcone, ariaLabel: 'Pegar a cor da foto', title: 'Pegar a cor da foto' }, '◉');
-        gota.addEventListener('click', () => abrirContaGotas((h) => { c.hex = h; if (!c.nome.trim()) c.nome = nomeMaisProximo(h).nome; desenharCores(); desenharVideos(); }));
+        const gota = el('button', { type: 'button', className: 'botao botao-claro botao-sm shrink-0', ariaLabel: 'Pegar a cor da foto' }, 'Da foto');
+        gota.addEventListener('click', () => abrirContaGotas((h) => { c.hex = h; if (!c.nome.trim()) c.nome = nomeUnico(nomeMaisProximo(h).nome); desenharCores(); desenharVideos(); }));
         const rem = el('button', { type: 'button', className: botaoIcone, ariaLabel: 'Remover cor' }, '✕');
         rem.addEventListener('click', () => {
           const saiu = estado.cores[i].nome;
@@ -299,17 +305,46 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
     );
   }
   // Cores prontas: escolhe na lista e já entra com nome e tom certos
-  const seletorCor = $<HTMLSelectElement>('[data-cor-pronta]');
-  for (const [n, h] of CORES_PRONTAS) seletorCor.append(el('option', { value: n, textContent: n }));
-  seletorCor.addEventListener('change', () => {
-    const par = CORES_PRONTAS.find(([n]) => n === seletorCor.value);
-    seletorCor.value = '';
-    if (!par) return;
-    if (estado.cores.some((c) => c.nome.toLowerCase() === par[0].toLowerCase())) return aviso(`"${par[0]}" já está na lista.`, 'erro');
+  const chips = $('[data-chips-cores]');
+  const nomeUnico = (base: string) => {
+    let n = base, i = 2;
+    while (estado.cores.some((c) => c.nome.toLowerCase() === n.toLowerCase())) n = `${base} ${i++}`;
+    return n;
+  };
+  const temCor = (n: string) => estado.cores.find((c) => c.nome.toLowerCase() === n.toLowerCase());
+  function desenharChips() {
+    chips.replaceChildren(
+      ...CORES_PRONTAS.map(([n, h]) => {
+        const on = !!temCor(n);
+        const b = el('button', {
+          type: 'button',
+          className: 'flex min-h-11 items-center gap-2 border-[1.5px] border-tinta px-2 py-1.5 text-left text-sm font-semibold ' + (on ? 'bg-tinta text-linho' : 'bg-linho'),
+        });
+        b.setAttribute('aria-pressed', String(on));
+        b.append(el('span', { className: 'size-5 shrink-0 border border-tinta/60', style: `background:${h}` }), el('span', { className: 'min-w-0 flex-1 leading-tight' }, n), el('span', { className: 'shrink-0', ariaHidden: 'true' }, on ? '✓' : ''));
+        b.addEventListener('click', () => {
+          const ja = temCor(n);
+          if (ja) {
+            for (const v of estado.videos) if (v.cor === ja.nome) delete v.cor;
+            estado.cores.splice(estado.cores.indexOf(ja), 1);
+          } else {
+            if (estado.cores.length >= 12) return aviso('Até 12 cores por peça.', 'erro');
+            estado.cores.push({ nome: n, hex: h });
+          }
+          desenharCores();
+          desenharVideos();
+        });
+        return b;
+      }),
+    );
+  }
+  $('[data-cor-foto]').addEventListener('click', () => {
     if (estado.cores.length >= 12) return aviso('Até 12 cores por peça.', 'erro');
-    estado.cores.push({ nome: par[0], hex: par[1] });
-    desenharCores();
-    desenharVideos();
+    abrirContaGotas((h) => {
+      estado.cores.push({ nome: nomeUnico(nomeMaisProximo(h).nome), hex: h });
+      desenharCores();
+      desenharVideos();
+    });
   });
 
   // Conta-gotas: toca na foto da peça e pega o tom daquele ponto
