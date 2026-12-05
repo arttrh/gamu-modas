@@ -136,19 +136,31 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
         <ul class="flex flex-col gap-2" data-cores></ul>
       </section>
 
-      <dialog class="m-auto w-[min(92vw,26rem)] border-[1.5px] border-tinta bg-linho p-4 text-tinta backdrop:bg-tinta/50" data-conta-gotas>
-        <p class="rotulo mb-1">Pegar a cor da foto</p>
-        <p class="mb-3 text-sm text-cacau">Toque num ponto liso e bem iluminado do tecido, longe de sombras e brilhos. A cor escolhida aparece embaixo.</p>
-        <div class="mb-3 flex gap-2 overflow-x-auto" data-cg-fotos></div>
-        <canvas class="max-h-[50dvh] w-full cursor-crosshair border-[1.5px] border-tinta bg-areia object-contain" data-cg-canvas></canvas>
-        <div class="mt-3 flex items-center gap-3">
-          <span class="size-10 shrink-0 border-[1.5px] border-tinta" data-cg-amostra></span>
-          <span class="codigo text-sm" data-cg-hex>—</span>
-          <p class="hidden text-sm text-[#9c1426]" data-cg-erro></p>
+      <dialog class="m-auto flex max-h-[96dvh] w-[min(96vw,30rem)] flex-col gap-3 overflow-y-auto border-[1.5px] border-tinta bg-linho p-4 text-tinta backdrop:bg-tinta/60" data-conta-gotas>
+        <div>
+          <p class="rotulo">Pegar a cor da foto</p>
+          <p class="mt-1 text-sm text-cacau">Toque ou arraste o dedo no tecido. A lupa mostra o ponto exato. Evite brilho e sombra.</p>
         </div>
-        <div class="mt-4 flex gap-2">
-          <button type="button" class="botao botao-claro botao-sm flex-1" data-cg-cancelar>Cancelar</button>
-          <button type="button" class="botao botao-escuro botao-sm flex-1" data-cg-usar disabled>Usar esta cor</button>
+        <div class="flex gap-2 overflow-x-auto" data-cg-fotos></div>
+        <div class="relative touch-none select-none" data-cg-palco>
+          <canvas class="block max-h-[52dvh] w-full cursor-crosshair touch-none border-[1.5px] border-tinta bg-areia" data-cg-canvas></canvas>
+          <canvas width="132" height="132" class="pointer-events-none absolute hidden rounded-full border-[3px] border-white shadow-[0_0_0_1.5px_#000,0_6px_18px_rgba(0,0,0,.35)]" data-cg-lupa></canvas>
+        </div>
+        <div>
+          <p class="codigo mb-1.5 text-xs tracking-[0.08em] text-cacau uppercase">Cores desta foto (toque para usar)</p>
+          <div class="flex flex-wrap gap-2" data-cg-paleta></div>
+        </div>
+        <div class="flex items-center gap-3 border-[1.5px] border-tinta bg-areia p-2">
+          <span class="size-14 shrink-0 border-[1.5px] border-tinta bg-linho" data-cg-amostra></span>
+          <div class="min-w-0">
+            <p class="codigo text-base font-semibold" data-cg-hex>Toque na foto</p>
+            <p class="text-sm text-cacau" data-cg-nome></p>
+          </div>
+        </div>
+        <p class="hidden text-sm font-semibold text-[#9c1426]" data-cg-erro></p>
+        <div class="flex gap-2">
+          <button type="button" class="botao botao-claro flex-1" data-cg-cancelar>Cancelar</button>
+          <button type="button" class="botao botao-escuro flex-1" data-cg-usar disabled>Usar esta cor</button>
         </div>
       </dialog>
     </div>
@@ -347,30 +359,180 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
     });
   });
 
-  // Conta-gotas: toca na foto da peça e pega o tom daquele ponto
+  // Conta-gotas: toca ou arrasta na foto; lupa mostra o ponto; paleta sugere as cores da foto
   const dlg = $<HTMLDialogElement>('[data-conta-gotas]');
   const cgCanvas = $<HTMLCanvasElement>('[data-cg-canvas]');
+  const cgLupa = $<HTMLCanvasElement>('[data-cg-lupa]');
+  const cgPalco = $('[data-cg-palco]');
   const cgFotos = $('[data-cg-fotos]');
+  const cgPaleta = $('[data-cg-paleta]');
   const cgAmostra = $('[data-cg-amostra]');
   const cgHex = $('[data-cg-hex]');
+  const cgNome = $('[data-cg-nome]');
   const cgErro = $('[data-cg-erro]');
   const cgUsar = $<HTMLButtonElement>('[data-cg-usar]');
   let cgEscolhida = '';
   let cgAplicar: (h: string) => void = () => {};
+  const base = document.createElement('canvas'); // a foto sem marcações
+  const aLinear = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const deLinear = (v: number) => Math.max(0, Math.min(255, Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055))));
+  const hexDe = (r: number, g: number, b: number) => '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+
+  function mostrarEscolha(hex: string) {
+    cgEscolhida = hex;
+    cgAmostra.style.background = hex;
+    cgHex.textContent = hex.toUpperCase();
+    cgNome.textContent = `Parece "${nomeMaisProximo(hex).nome}"`;
+    cgUsar.disabled = false;
+  }
+
+  /** Cor do tecido naquele ponto: área 15×15, sem brilho/sombra (miolo de luminosidade), média em luz linear. */
+  function corNoPonto(x: number, y: number) {
+    const lado = 7;
+    const ctx = base.getContext('2d', { willReadFrequently: true })!;
+    const x0 = Math.max(0, x - lado), y0 = Math.max(0, y - lado);
+    const w = Math.max(1, Math.min(base.width - x0, lado * 2 + 1)), h = Math.max(1, Math.min(base.height - y0, lado * 2 + 1));
+    const d = ctx.getImageData(x0, y0, w, h).data;
+    const px: { r: number; g: number; b: number; l: number }[] = [];
+    for (let i = 0; i < d.length; i += 4) px.push({ r: d[i], g: d[i + 1], b: d[i + 2], l: 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2] });
+    px.sort((a, b) => a.l - b.l);
+    const miolo = px.slice(Math.floor(px.length * 0.25), Math.max(Math.floor(px.length * 0.25) + 1, Math.ceil(px.length * 0.75)));
+    const m = (k: 'r' | 'g' | 'b') => deLinear(miolo.reduce((s, p) => s + aLinear(p[k]), 0) / miolo.length);
+    return hexDe(m('r'), m('g'), m('b'));
+  }
+
+  function desenharMarca(x: number, y: number) {
+    const ctx = cgCanvas.getContext('2d')!;
+    ctx.drawImage(base, 0, 0);
+    const esc = cgCanvas.width / Math.max(1, cgCanvas.getBoundingClientRect().width);
+    const r = 16 * esc;
+    ctx.lineWidth = 5 * esc;
+    ctx.strokeStyle = '#000';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 2.5 * esc;
+    ctx.strokeStyle = '#fff';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    // mira
+    ctx.lineWidth = 1.5 * esc;
+    ctx.strokeStyle = '#fff';
+    ctx.beginPath(); ctx.moveTo(x - r - 6 * esc, y); ctx.lineTo(x - r + 4 * esc, y); ctx.moveTo(x + r - 4 * esc, y); ctx.lineTo(x + r + 6 * esc, y); ctx.moveTo(x, y - r - 6 * esc); ctx.lineTo(x, y - r + 4 * esc); ctx.moveTo(x, y + r - 4 * esc); ctx.lineTo(x, y + r + 6 * esc); ctx.stroke();
+  }
+
+  function desenharLupa(x: number, y: number, ex: number, ey: number) {
+    const c = cgLupa.getContext('2d')!;
+    const zoom = 6, lado = cgLupa.width / zoom;
+    c.imageSmoothingEnabled = false;
+    c.clearRect(0, 0, cgLupa.width, cgLupa.height);
+    c.drawImage(base, x - lado / 2, y - lado / 2, lado, lado, 0, 0, cgLupa.width, cgLupa.height);
+    c.lineWidth = 2;
+    c.strokeStyle = '#fff';
+    const m = cgLupa.width / 2, q = (15 / lado) * cgLupa.width / 2;
+    c.strokeRect(m - q, m - q, q * 2, q * 2);
+    c.lineWidth = 1;
+    c.strokeStyle = '#000';
+    c.strokeRect(m - q - 1, m - q - 1, q * 2 + 2, q * 2 + 2);
+    // posição: acima do dedo (abaixo se faltar espaço)
+    const pr = cgPalco.getBoundingClientRect();
+    const tam = 132;
+    let left = ex - tam / 2;
+    let top = ey - tam - 34;
+    if (top < 0) top = ey + 34;
+    left = Math.max(0, Math.min(pr.width - tam, left));
+    cgLupa.style.left = left + 'px';
+    cgLupa.style.top = top + 'px';
+    cgLupa.classList.remove('hidden');
+  }
+
+  function escolherPonto(e: PointerEvent) {
+    const r = cgCanvas.getBoundingClientRect();
+    const px = Math.max(0, Math.min(r.width, e.clientX - r.left)), py = Math.max(0, Math.min(r.height, e.clientY - r.top));
+    const x = Math.round((px / r.width) * cgCanvas.width), y = Math.round((py / r.height) * cgCanvas.height);
+    try {
+      mostrarEscolha(corNoPonto(x, y));
+      desenharMarca(x, y);
+      desenharLupa(x, y, px, py);
+      cgErro.classList.add('hidden');
+    } catch {
+      cgErro.textContent = 'Essa foto não permite pegar a cor. Use o seletor de cor da lista.';
+      cgErro.classList.remove('hidden');
+    }
+  }
+  let arrastando = false;
+  cgCanvas.addEventListener('pointerdown', (e) => {
+    arrastando = true;
+    cgCanvas.setPointerCapture(e.pointerId);
+    escolherPonto(e);
+  });
+  cgCanvas.addEventListener('pointermove', (e) => { if (arrastando) escolherPonto(e); });
+  const soltar = () => { arrastando = false; cgLupa.classList.add('hidden'); };
+  cgCanvas.addEventListener('pointerup', soltar);
+  cgCanvas.addEventListener('pointercancel', soltar);
+
+  /** Cores dominantes da foto (corte pela mediana), sem tons quase iguais entre si. */
+  function paleta(): string[] {
+    const w = 96, h = Math.max(1, Math.round((base.height / base.width) * 96));
+    const t = document.createElement('canvas');
+    t.width = w; t.height = h;
+    const tc = t.getContext('2d', { willReadFrequently: true })!;
+    tc.drawImage(base, 0, 0, w, h);
+    const d = tc.getImageData(0, 0, w, h).data;
+    type P = [number, number, number];
+    const pts: P[] = [];
+    for (let i = 0; i < d.length; i += 4) pts.push([d[i], d[i + 1], d[i + 2]]);
+    let caixas: P[][] = [pts];
+    while (caixas.length < 10) {
+      let ai = 0, amp = -1, canal = 0;
+      caixas.forEach((c, i) => {
+        for (let k = 0; k < 3; k++) {
+          const v = c.map((p) => p[k]);
+          const dif = Math.max(...v) - Math.min(...v);
+          if (dif * Math.sqrt(c.length) > amp) { amp = dif * Math.sqrt(c.length); ai = i; canal = k; }
+        }
+      });
+      const c = caixas[ai];
+      if (c.length < 8) break;
+      c.sort((a, b) => a[canal] - b[canal]);
+      const meio = c.length >> 1;
+      caixas.splice(ai, 1, c.slice(0, meio), c.slice(meio));
+    }
+    const cores = caixas
+      .map((c) => ({ n: c.length, hex: hexDe(...(([0, 1, 2].map((k) => deLinear(c.reduce((s, p) => s + aLinear(p[k]), 0) / c.length))) as P)) }))
+      .sort((a, b) => b.n - a.n);
+    const saida: string[] = [];
+    for (const c of cores) if (saida.every((o) => distancia(o, c.hex) > 14)) saida.push(c.hex);
+    return saida.slice(0, 8);
+  }
+
   function carregarFoto(url: string) {
     cgErro.classList.add('hidden');
     cgEscolhida = '';
     cgUsar.disabled = true;
-    cgHex.textContent = '—';
-    cgAmostra.style.background = 'transparent';
+    cgHex.textContent = 'Toque na foto';
+    cgNome.textContent = '';
+    cgAmostra.style.background = '';
+    cgPaleta.replaceChildren();
+    cgLupa.classList.add('hidden');
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      const f = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
-      cgCanvas.width = Math.round(img.naturalWidth * f);
-      cgCanvas.height = Math.round(img.naturalHeight * f);
-      cgCanvas.getContext('2d')!.drawImage(img, 0, 0, cgCanvas.width, cgCanvas.height);
-      cgImagem = img;
+      const f = Math.min(1, 1100 / Math.max(img.naturalWidth, img.naturalHeight));
+      base.width = cgCanvas.width = Math.round(img.naturalWidth * f);
+      base.height = cgCanvas.height = Math.round(img.naturalHeight * f);
+      base.getContext('2d')!.drawImage(img, 0, 0, base.width, base.height);
+      cgCanvas.getContext('2d')!.drawImage(base, 0, 0);
+      try {
+        cgPaleta.replaceChildren(
+          ...paleta().map((hx) => {
+            const b = el('button', { type: 'button', className: 'size-11 border-[1.5px] border-tinta', ariaLabel: `Usar ${hx}`, title: `${hx} · ${nomeMaisProximo(hx).nome}` });
+            b.style.background = hx;
+            b.addEventListener('click', () => { mostrarEscolha(hx); cgCanvas.getContext('2d')!.drawImage(base, 0, 0); });
+            return b;
+          }),
+        );
+      } catch {
+        cgErro.textContent = 'Essa foto não permite ler as cores. Use o seletor de cor da lista.';
+        cgErro.classList.remove('hidden');
+      }
     };
     img.onerror = () => {
       cgErro.textContent = 'Não consegui abrir essa foto.';
@@ -378,50 +540,13 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
     };
     img.src = url;
   }
-  let cgImagem: HTMLImageElement | null = null;
-  const aLinear = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-  const deLinear = (v: number) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
-  cgCanvas.addEventListener('click', (e) => {
-    const r = cgCanvas.getBoundingClientRect();
-    const x = Math.round(((e.clientX - r.left) / r.width) * cgCanvas.width);
-    const y = Math.round(((e.clientY - r.top) / r.height) * cgCanvas.height);
-    const ctx = cgCanvas.getContext('2d', { willReadFrequently: true })!;
-    try {
-      // Área 15×15; descarta brilho e sombra (só o miolo de luminosidade) e faz a média em luz linear
-      const lado = 7;
-      const x0 = Math.max(0, x - lado), y0 = Math.max(0, y - lado);
-      const w = Math.min(cgCanvas.width - x0, lado * 2 + 1), h = Math.min(cgCanvas.height - y0, lado * 2 + 1);
-      const d = ctx.getImageData(x0, y0, w, h).data;
-      const px: { r: number; g: number; b: number; l: number }[] = [];
-      for (let i = 0; i < d.length; i += 4) px.push({ r: d[i], g: d[i + 1], b: d[i + 2], l: 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2] });
-      px.sort((a, b) => a.l - b.l);
-      const miolo = px.slice(Math.floor(px.length * 0.25), Math.ceil(px.length * 0.75));
-      const m = (k: 'r' | 'g' | 'b') => deLinear(miolo.reduce((s, p) => s + aLinear(p[k]), 0) / miolo.length);
-      cgEscolhida = '#' + [m('r'), m('g'), m('b')].map((v) => v.toString(16).padStart(2, '0')).join('');
-      // Redesenha a foto e marca o ponto, para ver exatamente onde foi
-      if (cgImagem) ctx.drawImage(cgImagem, 0, 0, cgCanvas.width, cgCanvas.height);
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#fff';
-      ctx.beginPath(); ctx.arc(x, y, lado + 4, 0, Math.PI * 2); ctx.stroke();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = '#000';
-      ctx.beginPath(); ctx.arc(x, y, lado + 4, 0, Math.PI * 2); ctx.stroke();
-      cgAmostra.style.background = cgEscolhida;
-      cgHex.textContent = `${cgEscolhida} · parece ${nomeMaisProximo(cgEscolhida).nome}`;
-      cgUsar.disabled = false;
-    } catch {
-      cgErro.textContent = 'Essa foto não permite pegar a cor. Use o seletor de cor ao lado.';
-      cgErro.classList.remove('hidden');
-    }
-  });
   function abrirContaGotas(aplicar: (h: string) => void) {
     if (!estado.imagens.length) return aviso('Envie uma foto da peça primeiro.', 'erro');
     cgAplicar = aplicar;
     cgFotos.replaceChildren(
       ...estado.imagens.map((u, i) => {
         const b = el('button', { type: 'button', className: 'h-16 w-14 shrink-0 border-[1.5px] border-tinta p-0.5' });
-        const im = el('img', { src: u, alt: `Foto ${i + 1}`, className: 'h-full w-full object-cover' });
-        b.append(im);
+        b.append(el('img', { src: u, alt: `Foto ${i + 1}`, className: 'h-full w-full object-cover' }));
         b.addEventListener('click', () => carregarFoto(u));
         return b;
       }),
