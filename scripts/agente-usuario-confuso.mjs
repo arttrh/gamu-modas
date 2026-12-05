@@ -487,10 +487,13 @@ async function adminConfuso(browser) {
     const falso = path.join(DIR_SAIDA, 'nao-e-foto.jpg');
     await writeFile(falso, 'isto não é uma imagem, é texto puro fingindo ser .jpg');
     await inputArquivo.setInputFiles(falso).catch(() => {});
-    await hesitar(1000);
-    const erroUpload = await page.locator('[role="alert"], .toast').first().innerText().catch(() => '');
+    // O navegador tenta decodificar a "foto" (createImageBitmap) antes de mandar pro
+    // servidor — isso é assíncrono e pode levar mais de 1s pra rejeitar.
+    await hesitar(3000);
+    const erroUpload = await page.locator('#toast').innerText().catch(() => '');
     if (!erroUpload) achar('bug', onde, 'Subi um arquivo de texto disfarçado de .jpg e nada reclamou na tela');
-    else if (!textoLegivel(erroUpload)) achar('confuso', onde, 'Erro de upload não está em linguagem simples', erroUpload.slice(0, 150));
+    else if (!textoLegivel(erroUpload) || /^the source image|could not be decoded/i.test(erroUpload))
+      achar('confuso', onde, 'Erro ao subir uma "foto" inválida aparece em inglês/técnico (mensagem do navegador vaza por não cair no aviso em português)', erroUpload.slice(0, 150));
     await print(page, '10-upload-arquivo-fake');
   }
 
