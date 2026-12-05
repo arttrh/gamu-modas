@@ -62,15 +62,31 @@
   }
   addEventListener('scroll', rolagem, { passive: true });
   rolagem();
+  var camadas = [], rotulos = [];
+  function rotulo(el) {
+    var a = el.closest && el.closest('button,a,[role=button],input,select,label,summary');
+    if (!a) return '';
+    var t = a.getAttribute('aria-label') || a.getAttribute('data-nome-clique') || (a.textContent || '').replace(/\s+/g, ' ').trim() || a.getAttribute('name') || a.tagName.toLowerCase();
+    return t.slice(0, 40);
+  }
   addEventListener('click', function (e) {
-    if (cliques.length < 40 && !(e.target.closest && e.target.closest('.aviso-dados')))
+    var t = e.target;
+    if (!t || !t.closest || t.closest('.aviso-dados')) return;
+    var cam = t.closest('dialog[open], #menu');
+    var r = rotulo(t);
+    var camada = cam ? (cam.id || 'camada') : '';
+    if (r && rotulos.length < 40) rotulos.push(camada + '|' + r);
+    if (cam) {
+      var b = cam.getBoundingClientRect();
+      if (camadas.length < 40 && b.width > 0) camadas.push([Math.round(((e.clientX - b.left) / b.width) * 1000), Math.round(e.clientY - b.top), camada, Math.round(b.height)]);
+    } else if (cliques.length < 40)
       cliques.push([Math.round((e.pageX / document.documentElement.clientWidth) * 1000), Math.round(e.pageY)]);
   }, { capture: true, passive: true });
   function fim() {
     if (mandou) return;
     mandou = true;
     rolagem();
-    enviar({ k: 'f', p: p, w: innerWidth, h: docH(), sc: Math.round(maxSc), tm: Math.round((Date.now() - inicio) / 1000), cl: cliques });
+    enviar({ k: 'f', p: p, w: innerWidth, h: docH(), sc: Math.round(maxSc), tm: Math.round((Date.now() - inicio) / 1000), cl: cliques, cc: camadas, el: rotulos });
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') fim(); });
   addEventListener('pagehide', fim);

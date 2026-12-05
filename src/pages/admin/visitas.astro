@@ -71,6 +71,7 @@ const vazio = r.visitas === 0;
     {
       [
         ['De onde chegam', r.origens, 'Instagram, WhatsApp e Google mostram onde vale divulgar.'],
+        ['Mais clicados', r.elementos, 'Botões e links mais tocados, inclusive dentro da Sacola, do Menu e do Finalizar.'],
         ['Páginas mais vistas', r.paginas.map((p) => ({ ...p, nome: nomePag(p.nome) })), ''],
         ['Peças mais vistas', r.produtos, 'O que chama mais atenção (nome interno da peça).'],
         ['Cidades', r.lugares, 'Região aproximada pelo provedor de internet.'],
@@ -124,6 +125,8 @@ const vazio = r.visitas === 0;
         <select class="campo" name="p">
           {paginasMapa.length === 0 && <option value="/">Início</option>}
           {paginasMapa.map((p) => <option value={p.nome}>{nomePag(p.nome)}</option>)}
+          <option value="@sacola">Sacola (carrinho aberto)</option>
+          <option value="@menu">Menu aberto</option>
         </select>
       </label>
       <label>
@@ -171,6 +174,7 @@ const vazio = r.visitas === 0;
 
   let pts: { x: number; y: number }[] = [];
   let alturaGravada = 0;
+  tela.style.left = '0px';
 
   function pintar(largura: number, altura: number) {
     tela.width = largura;
@@ -208,6 +212,12 @@ const vazio = r.visitas === 0;
     ctx.putImageData(img, 0, 0);
   }
 
+  function pintarCamada(largura: number, altura: number) {
+    const x0 = pts;
+    pts = x0;
+    pintar(Math.round(largura), Math.round(altura));
+  }
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const dados = new FormData(form);
@@ -229,9 +239,29 @@ const vazio = r.visitas === 0;
       palco.style.transform = `scale(${escala})`;
       palco.style.transformOrigin = 'top left';
       palco.style.margin = '0';
+      const camada = p.startsWith('@') ? p.slice(1) : '';
       frame.onload = () => {
         try {
           const doc = frame.contentDocument!;
+          if (camada) {
+            setTimeout(() => {
+              if (camada === 'sacola') (doc.getElementById('sacola') as HTMLDialogElement | null)?.showModal();
+              else (doc.querySelector('[data-abrir-menu], [aria-controls="menu"]') as HTMLElement | null)?.click();
+              setTimeout(() => {
+                const alvo = doc.getElementById(camada)!;
+                const b = alvo.querySelector('.painel-menu')?.getBoundingClientRect() ?? alvo.getBoundingClientRect();
+                frame.style.height = '844px';
+                palco.style.height = '844px';
+                caixa.style.height = Math.min(844 * escala, innerHeight * 0.8) + 'px';
+                alturaGravada = 0;
+                tela.style.left = b.left + 'px';
+                tela.style.top = b.top + 'px';
+                pintarCamada(b.width, b.height);
+                info.textContent = `${pts.length} toques gravados dentro de ${camada === 'sacola' ? 'a sacola' : 'o menu'}`;
+              }, 900);
+            }, 800);
+            return;
+          }
           // Deixa as animações de entrada terminarem e mostra tudo, depois mede a altura real
           setTimeout(() => {
             const alt = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);

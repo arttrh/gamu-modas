@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import {
-  aparelhoDe, caminhoValido, ehRobo, navegadorDe, origemDe, registrar, registrarCliques, sistemaDe, visitanteDe,
+  aparelhoDe, caminhoValido, ehRobo, navegadorDe, origemDe, registrar, registrarCamadas, registrarCliques, registrarElementos, sistemaDe, visitanteDe,
 } from '../../server/analitica';
 import { dentroDoLimite, ipDe } from '../../server/seguranca';
 
@@ -52,6 +52,9 @@ export const POST: APIRoute = async ({ request, locals, clientAddress, url }) =>
       const sc = Math.max(0, Math.min(100, Math.round(Number(b.sc) || 0)));
       const tm = Math.max(0, Math.min(3600, Math.round(Number(b.tm) || 0)));
       await registrar({ ...base, k: 'f', sc, tm });
+      const classe = largura < 700 ? 'm' : 'd';
+      if (Array.isArray(b.cc) && b.cc.length) await registrarCamadas(b.cc, classe);
+      if (Array.isArray(b.el) && b.el.length) await registrarElementos(b.el, classe);
       if (Array.isArray(b.cl) && b.cl.length)
         await registrarCliques(p, b.cl.map((c: any) => [Number(c?.[0]), Number(c?.[1])]), largura < 700 ? 'm' : 'd', Number(b.h) || 0);
     }

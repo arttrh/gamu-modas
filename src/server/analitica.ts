@@ -11,6 +11,7 @@ const CH_EVENTOS = 'gamu:an:ev';
 const chCliques = (p: string) => `gamu:an:cl:${p}`;
 const MAX_EVENTOS = 12000;
 const MAX_CLIQUES = 3000;
+const CH_ELEMENTOS = 'gamu:an:el';
 
 export interface Evento {
   t: number; // ms
@@ -114,6 +115,28 @@ export async function registrarCliques(caminho: string, cliques: [number, number
   }
 }
 
+/** Cliques dentro de camadas (sacola, menu, busca): posição relativa ao painel, não à página. */
+export async function registrarCamadas(cc: unknown[], classe: 'm' | 'd') {
+  for (const c of cc.slice(0, 20)) {
+    const [x, y, camada, h] = c as [number, number, string, number];
+    if (!/^[a-z0-9-]{1,20}$/.test(String(camada))) continue;
+    if (!(x >= 0 && x <= 1000 && y >= 0 && y <= 5000)) continue;
+    await kv.lpush(chCliques(`@${camada}`), `${Math.round(x)},${Math.round(y)},${classe},${Math.max(300, Math.min(5000, Math.round(Number(h) || 0)))}`, MAX_CLIQUES);
+  }
+}
+
+export async function registrarElementos(rotulos: unknown[], classe: 'm' | 'd') {
+  const t = Date.now();
+  for (const r of rotulos.slice(0, 20)) {
+    const txt = String(r).replace(/[|\n\r]/g, ' ').trim().slice(0, 50);
+    if (txt.length < 2) continue;
+    const [camada, ...resto] = String(r).split('|');
+    const nome = resto.join(' ').replace(/[\n\r]/g, ' ').trim().slice(0, 40);
+    if (!nome || !/^[a-z0-9-]{0,20}$/.test(camada)) continue;
+    await kv.lpush(CH_ELEMENTOS, `${t}|${camada}|${classe}|${nome}`, 6000);
+  }
+}
+
 export async function cliquesDe(caminho: string, classe: 'm' | 'd') {
   const bruto = await kv.lrange(chCliques(caminho), 0, MAX_CLIQUES - 1);
   const pts: { x: number; y: number }[] = [];
@@ -188,8 +211,17 @@ export async function resumo(dias: number) {
   const media = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0);
   const voltaram = [...porVisitante.values()].filter((n) => n > 1).length;
 
+  const elementos = new Map<string, number>();
+  const nomeCamada: Record<string, string> = { sacola: 'Sacola', menu: 'Menu', busca: 'Busca' };
+  for (const l of await kv.lrange(CH_ELEMENTOS, 0, 5999)) {
+    const [t, camada, , ...n] = l.split('|');
+    if (Number(t) < desde) continue;
+    soma(elementos, `${nomeCamada[camada] ?? (camada ? 'Janela' : 'Página')} › ${n.join('|')}`);
+  }
+
   return {
     dias,
+    elementos: top(elementos, 14),
     visitas: visitas.length,
     visitantes: unicos.size,
     paginasPorVisitante: unicos.size ? Math.round((visitas.length / unicos.size) * 10) / 10 : 0,

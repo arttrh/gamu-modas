@@ -8,7 +8,8 @@ export const GET: APIRoute = async ({ url, locals }) => {
   const negado = negarSeNaoAdmin(locals);
   if (negado) return negado;
   try {
-    const p = caminhoValido(url.searchParams.get('p'));
+    const bruto = url.searchParams.get('p') ?? '';
+    const p = /^@(sacola|menu|busca)$/.test(bruto) ? bruto : caminhoValido(bruto);
     if (!p) return json({ erro: 'Página inválida.' }, 400);
     const classe = url.searchParams.get('c') === 'm' ? 'm' : 'd';
     return json(await cliquesDe(p, classe));
