@@ -1,3 +1,4 @@
+import { conferirNomeTom } from '../lib/cores';
 import { produtosExemplo } from '../data/products';
 import { centavos, slugify } from '../lib/formato';
 import { registrar } from './auditoria';
@@ -116,7 +117,10 @@ export function validarProduto(entrada: any, existente?: Produto, todos: Produto
 
   const cores: Cor[] = (Array.isArray(entrada?.cores) ? entrada.cores : []).slice(0, 12).map((c: any) => {
     const hex = typeof c?.hex === 'string' && HEX.test(c.hex) ? c.hex.toLowerCase() : '#cccccc';
-    return { nome: txt(c?.nome, 'nome da cor', 30), hex };
+    const nome = txt(c?.nome, 'nome da cor', 30);
+    const erro = conferirNomeTom(nome, hex);
+    if (erro) throw new ErroValidacao(erro);
+    return { nome, hex };
   });
 
   const imagens: string[] = (Array.isArray(entrada?.imagens) ? entrada.imagens : [])

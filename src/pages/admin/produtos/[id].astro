@@ -135,7 +135,7 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
 
       <dialog class="m-auto w-[min(92vw,26rem)] border-[1.5px] border-tinta bg-linho p-4 text-tinta backdrop:bg-tinta/50" data-conta-gotas>
         <p class="rotulo mb-1">Pegar a cor da foto</p>
-        <p class="mb-3 text-sm text-cacau">Toque no tecido da peça. A cor escolhida aparece embaixo.</p>
+        <p class="mb-3 text-sm text-cacau">Toque num ponto liso e bem iluminado do tecido, longe de sombras e brilhos. A cor escolhida aparece embaixo.</p>
         <div class="mb-3 flex gap-2 overflow-x-auto" data-cg-fotos></div>
         <canvas class="max-h-[50dvh] w-full cursor-crosshair border-[1.5px] border-tinta bg-areia object-contain" data-cg-canvas></canvas>
         <div class="mt-3 flex items-center gap-3">
@@ -191,6 +191,7 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
 </AdminLayout>
 
 <script>
+  import { CORES_PRONTAS, conferirNomeTom, nomeMaisProximo, distancia } from '../../../lib/cores';
   import { upload as enviarBlob } from '@vercel/blob/client';
   import { api, aviso, iniciarPrecos, reduzirFoto } from '../../../lib/admin';
 
@@ -266,29 +267,38 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
         const nome = el('input', { className: input + ' min-w-0 flex-1', value: c.nome, maxLength: 30, placeholder: 'Nome da cor', ariaLabel: 'Nome da cor' });
         hex.addEventListener('input', () => (c.hex = hex.value));
         nome.addEventListener('input', () => {
+          // Vídeos ligados a esta cor acompanham o novo nome (senão o vínculo se perdia ao salvar)
+          const antes = c.nome;
           c.nome = nome.value;
+          for (const v of estado.videos) if (v.cor && v.cor === antes) v.cor = c.nome;
           desenharVideos();
         });
         const gota = el('button', { type: 'button', className: botaoIcone, ariaLabel: 'Pegar a cor da foto', title: 'Pegar a cor da foto' }, '◉');
-        gota.addEventListener('click', () => abrirContaGotas((h) => { c.hex = h; desenharCores(); }));
+        gota.addEventListener('click', () => abrirContaGotas((h) => { c.hex = h; if (!c.nome.trim()) c.nome = nomeMaisProximo(h).nome; desenharCores(); desenharVideos(); }));
         const rem = el('button', { type: 'button', className: botaoIcone, ariaLabel: 'Remover cor' }, '✕');
         rem.addEventListener('click', () => {
+          const saiu = estado.cores[i].nome;
           estado.cores.splice(i, 1);
+          for (const v of estado.videos) if (v.cor === saiu) delete v.cor;
           desenharCores();
           desenharVideos();
         });
-        return el('li', { className: 'flex items-center gap-2' }, hex, nome, gota, rem);
+        const dica = el('p', { className: 'codigo w-full text-xs text-cacau' });
+        const atualizarDica = () => {
+          const pr = nomeMaisProximo(c.hex);
+          const erro = conferirNomeTom(c.nome, c.hex);
+          dica.textContent = erro ?? `Esse tom é mais parecido com "${pr.nome}".`;
+          dica.style.color = erro ? '#9c1426' : '';
+        };
+        hex.addEventListener('input', atualizarDica);
+        nome.addEventListener('input', atualizarDica);
+        atualizarDica();
+        const caixa = el('li', { className: 'flex flex-wrap items-center gap-2' }, hex, nome, gota, rem, dica);
+        return caixa;
       }),
     );
   }
   // Cores prontas: escolhe na lista e já entra com nome e tom certos
-  const CORES_PRONTAS: [string, string][] = [
-    ['Preto', '#1b1b1b'], ['Branco', '#f7f5f2'], ['Off white', '#ece6da'], ['Bege', '#d8c3a5'], ['Marrom', '#6b4a35'],
-    ['Cinza', '#8c8c8c'], ['Rosé', '#d9a99a'], ['Rosa', '#e88fb0'], ['Pink', '#d6246e'], ['Vermelho', '#c1272d'],
-    ['Vinho', '#6d1f2f'], ['Laranja', '#e8803a'], ['Amarelo', '#f0c93b'], ['Verde', '#3f8a52'], ['Verde militar', '#5a6240'],
-    ['Azul', '#3c6fb4'], ['Azul marinho', '#1f2f55'], ['Azul claro', '#9cc3e6'], ['Jeans claro', '#9db7d3'], ['Jeans escuro', '#31486b'],
-    ['Lilás', '#b9a2d6'], ['Roxo', '#6b3f8f'], ['Dourado', '#c9a24a'], ['Prata', '#bfc3c7'], ['Estampado', '#b5835a'],
-  ];
   const seletorCor = $<HTMLSelectElement>('[data-cor-pronta]');
   for (const [n, h] of CORES_PRONTAS) seletorCor.append(el('option', { value: n, textContent: n }));
   seletorCor.addEventListener('change', () => {
@@ -325,6 +335,7 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
       cgCanvas.width = Math.round(img.naturalWidth * f);
       cgCanvas.height = Math.round(img.naturalHeight * f);
       cgCanvas.getContext('2d')!.drawImage(img, 0, 0, cgCanvas.width, cgCanvas.height);
+      cgImagem = img;
     };
     img.onerror = () => {
       cgErro.textContent = 'Não consegui abrir essa foto.';
@@ -332,19 +343,36 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
     };
     img.src = url;
   }
+  let cgImagem: HTMLImageElement | null = null;
+  const aLinear = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const deLinear = (v: number) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
   cgCanvas.addEventListener('click', (e) => {
     const r = cgCanvas.getBoundingClientRect();
-    const x = Math.floor(((e.clientX - r.left) / r.width) * cgCanvas.width);
-    const y = Math.floor(((e.clientY - r.top) / r.height) * cgCanvas.height);
+    const x = Math.round(((e.clientX - r.left) / r.width) * cgCanvas.width);
+    const y = Math.round(((e.clientY - r.top) / r.height) * cgCanvas.height);
+    const ctx = cgCanvas.getContext('2d', { willReadFrequently: true })!;
     try {
-      // Média de um quadradinho 7×7: pega o tom do tecido, não um pixel de ruído
-      const d = cgCanvas.getContext('2d')!.getImageData(Math.max(0, x - 3), Math.max(0, y - 3), 7, 7).data;
-      let R = 0, G = 0, B = 0;
-      const n = d.length / 4;
-      for (let i = 0; i < d.length; i += 4) { R += d[i]; G += d[i + 1]; B += d[i + 2]; }
-      cgEscolhida = '#' + [R, G, B].map((v) => Math.round(v / n).toString(16).padStart(2, '0')).join('');
+      // Área 15×15; descarta brilho e sombra (só o miolo de luminosidade) e faz a média em luz linear
+      const lado = 7;
+      const x0 = Math.max(0, x - lado), y0 = Math.max(0, y - lado);
+      const w = Math.min(cgCanvas.width - x0, lado * 2 + 1), h = Math.min(cgCanvas.height - y0, lado * 2 + 1);
+      const d = ctx.getImageData(x0, y0, w, h).data;
+      const px: { r: number; g: number; b: number; l: number }[] = [];
+      for (let i = 0; i < d.length; i += 4) px.push({ r: d[i], g: d[i + 1], b: d[i + 2], l: 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2] });
+      px.sort((a, b) => a.l - b.l);
+      const miolo = px.slice(Math.floor(px.length * 0.25), Math.ceil(px.length * 0.75));
+      const m = (k: 'r' | 'g' | 'b') => deLinear(miolo.reduce((s, p) => s + aLinear(p[k]), 0) / miolo.length);
+      cgEscolhida = '#' + [m('r'), m('g'), m('b')].map((v) => v.toString(16).padStart(2, '0')).join('');
+      // Redesenha a foto e marca o ponto, para ver exatamente onde foi
+      if (cgImagem) ctx.drawImage(cgImagem, 0, 0, cgCanvas.width, cgCanvas.height);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#fff';
+      ctx.beginPath(); ctx.arc(x, y, lado + 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#000';
+      ctx.beginPath(); ctx.arc(x, y, lado + 4, 0, Math.PI * 2); ctx.stroke();
       cgAmostra.style.background = cgEscolhida;
-      cgHex.textContent = cgEscolhida;
+      cgHex.textContent = `${cgEscolhida} · parece ${nomeMaisProximo(cgEscolhida).nome}`;
       cgUsar.disabled = false;
     } catch {
       cgErro.textContent = 'Essa foto não permite pegar a cor. Use o seletor de cor ao lado.';
