@@ -67,6 +67,28 @@ const vazio = r.visitas === 0;
     </div>
   </section>
 
+  <section class="cartao mb-6 p-4 sm:p-5" aria-label="Funil de compra">
+    <h2 class="codigo text-xs tracking-[0.08em] uppercase">Do clique ao pedido</h2>
+    <p class="codigo mt-1 mb-4 text-[0.7rem] text-cacau">Quantos visitantes chegam em cada etapa. Onde a barra encolhe muito é onde as pessoas desistem.</p>
+    <ol class="flex flex-col gap-2">
+      {
+        r.funil.map((f, i) => {
+          const topo = Math.max(1, r.funil[0].qtd);
+          const pct = Math.round((f.qtd / topo) * 100);
+          return (
+            <li class="relative">
+              <div class="absolute inset-y-0 left-0 bg-rose/30" style={`width:${Math.max(f.qtd ? 2 : 0, pct)}%`} aria-hidden="true" />
+              <div class="relative flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                <span>{i + 1}. {f.nome}</span>
+                <span class="codigo">{f.qtd}{i > 0 && r.funil[0].qtd ? ` · ${pct}%` : ''}</span>
+              </div>
+            </li>
+          );
+        })
+      }
+    </ol>
+  </section>
+
   <div class="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
     {
       [
@@ -147,6 +169,28 @@ const vazio = r.visitas === 0;
     </div>
   </section>
 
+  <section class="cartao mb-6 p-4 sm:p-5" aria-label="Links com origem">
+    <h2 class="codigo text-xs tracking-[0.08em] uppercase">Links para divulgar</h2>
+    <p class="mt-1 mb-4 text-sm">Use cada link onde indicado. Assim o painel mostra qual divulgação trouxe visitas, em vez de "Direto".</p>
+    <ul class="flex flex-col gap-3" data-links>
+      {
+        [
+          ['Bio do Instagram', 'instagram', '/'],
+          ['Stories e posts do Instagram', 'instagram', '/loja'],
+          ['Status e grupos do WhatsApp', 'whatsapp', '/loja'],
+          ['TikTok', 'tiktok', '/'],
+          ['Facebook', 'facebook', '/'],
+        ].map(([nome, fonte, caminho]) => (
+          <li class="flex flex-wrap items-center gap-2 border-t-[1.5px] border-tinta/15 pt-3 first:border-0 first:pt-0">
+            <span class="w-full text-sm font-semibold sm:w-56">{nome}</span>
+            <input class="campo codigo min-w-0 flex-1 text-xs" readonly value="" data-link data-caminho={caminho} data-fonte={fonte} aria-label={`Link: ${nome}`} />
+            <button type="button" class="botao botao-claro botao-sm" data-copiar>Copiar</button>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
   <section class="cartao p-4 sm:p-5">
     <h2 class="codigo text-xs tracking-[0.08em] uppercase">Gravações e mapa de calor completo (Microsoft Clarity)</h2>
     {
@@ -164,7 +208,22 @@ const vazio = r.visitas === 0;
 </AdminLayout>
 
 <script>
-  import { api } from '../../lib/admin';
+  import { api, aviso } from '../../lib/admin';
+  document.querySelectorAll<HTMLInputElement>('[data-link]').forEach((i) => {
+    i.value = `${location.origin}${i.dataset.caminho}?utm_source=${i.dataset.fonte}`;
+  });
+  document.querySelector('[data-links]')?.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest('[data-copiar]');
+    if (!b) return;
+    const campo = b.parentElement!.querySelector<HTMLInputElement>('[data-link]')!;
+    try {
+      await navigator.clipboard.writeText(campo.value);
+      aviso('Link copiado');
+    } catch {
+      campo.select();
+    }
+  });
+
   const form = document.querySelector<HTMLFormElement>('[data-mapa-form]')!;
   const caixa = document.querySelector<HTMLElement>('[data-mapa-caixa]')!;
   const palco = document.querySelector<HTMLElement>('[data-mapa-palco]')!;

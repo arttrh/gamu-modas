@@ -47,6 +47,7 @@ export function adicionarItem(novo: ItemSacola) {
     itens.push({ ...novo, quantidade: Math.min(QUANTIDADE_MAXIMA, novo.quantidade) });
   }
   salvar(itens);
+  window.dispatchEvent(new CustomEvent('gamu:evento', { detail: 'sacola' })); // medição de funil
 }
 
 export function alterarQuantidade(chave: string, quantidade: number) {

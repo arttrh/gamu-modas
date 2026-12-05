@@ -1,5 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getLoja } from '../../server/config';
+import { registrar, visitanteDe } from '../../server/analitica';
+import { avisarPedido } from '../../server/aviso';
 import { json, lerJson, tratarErro } from '../../server/http';
 import { criarPedido } from '../../server/pedidos';
 import { dentroDoLimite, dentroDoTetoGlobal, ipDe, turnstileOk } from '../../server/seguranca';
@@ -30,6 +32,12 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
     const pedido = await criarPedido({ itens: corpo?.itens, nome: corpo?.nome, cupom: corpo?.cupom });
     const loja = await getLoja();
+    // Funil e aviso ao dono nunca podem derrubar o pedido
+    const ua = request.headers.get('user-agent') ?? '';
+    await Promise.allSettled([
+      registrar({ t: Date.now(), k: 'e', e: 'pedido', v: visitanteDe(ip, ua), p: '/' }),
+      avisarPedido(pedido),
+    ]);
     return json({
       codigo: pedido.codigo,
       total: pedido.total,

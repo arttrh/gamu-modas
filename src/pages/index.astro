@@ -1,7 +1,6 @@
 ---
 import BotaoSeta from '../components/BotaoSeta.astro';
 import { Image } from 'astro:assets';
-import jeansGuia from '../assets/jeans-guide.jpg';
 import FotoProduto from '../components/FotoProduto.astro';
 import Mapa from '../components/Mapa.astro';
 import Provador from '../components/Provador.astro';
@@ -40,7 +39,6 @@ const pecasSecao = secaoVitrine
       .filter((p) => p.categoria === secaoVitrine.nome)
       .sort((a, b) => codigo(a.id).localeCompare(codigo(b.id), 'pt-BR', { numeric: true }))
   : [];
-const tiposJeans = ['Skinny', 'Reto', 'Mom', 'Wide leg', 'Pantalona', 'Flare', 'Bootcut', 'Cargo', 'Balloon'];
 const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
 ---
 
@@ -167,47 +165,6 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
       </section>
     )
   }
-
-  <!-- GUIA DE JEANS -->
-  <section class:list={[sec, 'pt-20 lg:pt-28']} aria-labelledby="t-guia">
-    <div class="quadro grid grid-cols-1 overflow-hidden bg-linho lg:grid-cols-[minmax(0,0.85fr)_1fr] [&>*]:min-w-0">
-      <div class="border-b-[1.5px] border-tinta bg-rose-po p-3 lg:border-r-[1.5px] lg:border-b-0">
-        <Image
-          src={jeansGuia}
-          alt="Guia GAMU Modas com os tipos de jeans: skinny, reto, mom, wide leg, pantalona, flare, bootcut, cargo e balloon"
-          widths={[400, 640, 900]}
-          sizes="(min-width: 1024px) 38vw, 95vw"
-          class="h-full w-full object-cover"
-        />
-      </div>
-      <div class="flex flex-col p-5 sm:p-8">
-        <h2 id="t-guia" class="titulo-secao">Qual jeans é a sua cara?</h2>
-        <p class="mt-4 max-w-[32rem] leading-relaxed text-cacau">
-          Cada modelagem veste de um jeito. Escolha o caimento pra procurar no catálogo, ou mande suas medidas que a gente indica o tamanho.
-        </p>
-        <ul class="mt-6 flex flex-wrap gap-2" aria-label="Tipos de jeans">
-          {
-            tiposJeans.map((t) => (
-              <li>
-                <a href={`/loja?busca=${encodeURIComponent(t)}`} class="botao botao-claro botao-sm">
-                  {t}
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-        <BotaoSeta
-          href={loja.linkWhatsapp('Oi! Quero ajuda pra escolher o tamanho do jeans.')}
-          target="_blank"
-          rel="noreferrer"
-          icone="whatsapp"
-          class="mt-8 self-start"
-        >
-          Pedir ajuda com o tamanho
-        </BotaoSeta>
-      </div>
-    </div>
-  </section>
 
   <!-- LOJA FÍSICA + MAPA -->
   <div class:list={[sec, 'pt-20 lg:pt-28']}>

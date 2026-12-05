@@ -48,6 +48,8 @@ export const POST: APIRoute = async ({ request, locals, clientAddress, url }) =>
         r: dec(request.headers.get('x-vercel-ip-country-region')),
         ci: dec(request.headers.get('x-vercel-ip-city')),
       });
+    } else if (b.k === 'e') {
+      if (b.e === 'sacola') await registrar({ ...base, k: 'e', e: 'sacola' });
     } else if (b.k === 'f') {
       const sc = Math.max(0, Math.min(100, Math.round(Number(b.sc) || 0)));
       const tm = Math.max(0, Math.min(3600, Math.round(Number(b.tm) || 0)));

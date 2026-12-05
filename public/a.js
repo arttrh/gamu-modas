@@ -53,6 +53,10 @@
   var q = new URLSearchParams(location.search);
   enviar({ k: 'v', p: p, r: document.referrer, w: innerWidth, u: q.get('utm_source') || '' });
 
+  var marcou = false;
+  window.addEventListener('gamu:evento', function (e) {
+    if (e.detail === 'sacola' && !marcou) { marcou = true; enviar({ k: 'e', e: 'sacola', p: p }); }
+  });
   var inicio = Date.now(), maxSc = 0, cliques = [], mandou = false;
   var docH = function () { return Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0); };
   function rolagem() {

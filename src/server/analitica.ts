@@ -15,7 +15,8 @@ const CH_ELEMENTOS = 'gamu:an:el';
 
 export interface Evento {
   t: number; // ms
-  k: 'v' | 'f'; // visita | fim da visita
+  k: 'v' | 'f' | 'e'; // visita | fim da visita | evento (sacola, pedido)
+  e?: 'sacola' | 'pedido';
   v: string; // visitante do dia
   p: string; // caminho
   o?: string; // origem (Instagram, Google…)
@@ -179,6 +180,7 @@ export async function resumo(dias: number) {
     } catch {}
   }
   const visitas = evs.filter((e) => e.k === 'v');
+  const marcos = evs.filter((e) => e.k === 'e');
   const fins = evs.filter((e) => e.k === 'f');
 
   const porDia = new Map<string, number>();
@@ -219,8 +221,20 @@ export async function resumo(dias: number) {
     soma(elementos, `${nomeCamada[camada] ?? (camada ? 'Janela' : 'Página')} › ${n.join('|')}`);
   }
 
+  const dv = (e: Evento) => `${diaBr(e.t)}|${e.v}`;
+  const viram = new Set(visitas.filter((e) => e.p.startsWith('/produto/')).map(dv));
+  const sacola = new Set(marcos.filter((e) => e.e === 'sacola').map(dv));
+  const pedido = new Set(marcos.filter((e) => e.e === 'pedido').map(dv));
+  const funil = [
+    { nome: 'Entraram na loja', qtd: unicos.size },
+    { nome: 'Abriram uma peça', qtd: viram.size },
+    { nome: 'Puseram na sacola', qtd: sacola.size },
+    { nome: 'Enviaram o pedido', qtd: pedido.size },
+  ];
+
   return {
     dias,
+    funil,
     elementos: top(elementos, 14),
     visitas: visitas.length,
     visitantes: unicos.size,
