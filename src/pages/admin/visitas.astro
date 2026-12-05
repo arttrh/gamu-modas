@@ -1,0 +1,253 @@
+---
+import Titulo from '../../components/admin/Titulo.astro';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { resumo } from '../../server/analitica';
+import { env } from '../../server/env';
+
+export const prerender = false;
+
+const dias = [7, 30, 90].includes(Number(Astro.url.searchParams.get('dias'))) ? Number(Astro.url.searchParams.get('dias')) : 30;
+const r = await resumo(dias);
+const maxDia = Math.max(1, ...r.serie.map((s) => s.qtd));
+const maxHora = Math.max(1, ...r.horas.map((h) => h.qtd));
+const dm = (iso: string) => iso.slice(8) + '/' + iso.slice(5, 7);
+const seg = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}min ${s % 60}s` : `${s}s`);
+const clarity = !!env('PUBLIC_CLARITY_ID');
+const paginasMapa = r.paginas.slice(0, 10);
+const nomePag = (p: string) => (p === '/' ? 'Início' : p);
+const vazio = r.visitas === 0;
+
+---
+
+<AdminLayout titulo="Visitas" ativo="visitas">
+  <Titulo titulo="Visitas" sub="Quem entra na loja, de onde vem e o que toca. Sem cookies e sem guardar o IP.">
+    <div class="flex" role="group" aria-label="Período">
+      {
+        [7, 30, 90].map((d) => (
+          <a href={`?dias=${d}`} class:list={['botao botao-sm', d === dias ? 'botao-escuro' : 'botao-claro']} aria-current={d === dias ? 'true' : undefined}>
+            {d} dias
+          </a>
+        ))
+      }
+    </div>
+  </Titulo>
+
+  <div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+    {
+      [
+        ['Visitas', String(r.visitas)],
+        ['Visitantes', String(r.visitantes)],
+        ['Voltaram no mesmo dia', String(r.voltaram)],
+        ['Tempo médio na página', r.tempoMedio ? seg(r.tempoMedio) : '—'],
+        ['Rolagem média', r.rolagemMedia ? `${r.rolagemMedia}%` : '—'],
+      ].map(([rot, val]) => (
+        <div class="cartao p-4">
+          <p class="codigo text-[0.7rem] tracking-[0.08em] text-cacau uppercase">{rot}</p>
+          <p class="mt-1 font-[family-name:var(--font-gotico)] text-3xl leading-none">{val}</p>
+        </div>
+      ))
+    }
+  </div>
+
+  {vazio && <p class="cartao mb-6 p-5 text-sm">Ainda sem visitas neste período. Elas aparecem aqui assim que alguém abrir a loja (suas visitas logada no painel não contam).</p>}
+
+  <section class="cartao mb-6 p-4 sm:p-5" aria-label="Visitas por dia">
+    <h2 class="codigo mb-3 text-xs tracking-[0.08em] uppercase">Visitas por dia</h2>
+    <div class="flex h-36 items-end gap-[2px] sm:gap-1" role="img" aria-label={`Visitas por dia nos últimos ${dias} dias`}>
+      {
+        r.serie.map((s) => (
+          <div class="group relative flex h-full min-w-0 flex-1 items-end" title={`${dm(s.dia)}: ${s.qtd}`}>
+            <div class="w-full bg-rose" style={`height:${Math.max(s.qtd ? 4 : 1, (s.qtd / maxDia) * 100)}%;${s.qtd ? '' : 'opacity:.25'}`} />
+          </div>
+        ))
+      }
+    </div>
+    <div class="codigo mt-2 flex justify-between text-[0.7rem] text-cacau">
+      <span>{dm(r.serie[0].dia)}</span><span>pico: {maxDia}/dia</span><span>{dm(r.serie[r.serie.length - 1].dia)}</span>
+    </div>
+  </section>
+
+  <div class="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    {
+      [
+        ['De onde chegam', r.origens, 'Instagram, WhatsApp e Google mostram onde vale divulgar.'],
+        ['Páginas mais vistas', r.paginas.map((p) => ({ ...p, nome: nomePag(p.nome) })), ''],
+        ['Peças mais vistas', r.produtos, 'O que chama mais atenção (nome interno da peça).'],
+        ['Cidades', r.lugares, 'Região aproximada pelo provedor de internet.'],
+        ['Países', r.paises, ''],
+        ['Aparelho', r.aparelhos, ''],
+        ['Navegador', r.navegadores, 'App do Instagram = abriram pelo link do perfil.'],
+        ['Sistema', r.sistemas, ''],
+      ].map(([titulo, itens, nota]) => {
+        const lista = itens as { nome: string; qtd: number }[];
+        const max = Math.max(1, ...lista.map((i) => i.qtd));
+        return (
+          <section class="cartao p-4 sm:p-5">
+            <h2 class="codigo text-xs tracking-[0.08em] uppercase">{titulo as string}</h2>
+            {nota && <p class="codigo mt-1 text-[0.7rem] text-cacau">{nota as string}</p>}
+            {lista.length === 0 ? (
+              <p class="mt-3 text-sm text-cacau">—</p>
+            ) : (
+              <ul class="mt-3 flex flex-col gap-2">
+                {lista.map((i) => (
+                  <li class="relative">
+                    <div class="absolute inset-y-0 left-0 bg-rose/25" style={`width:${(i.qtd / max) * 100}%`} aria-hidden="true" />
+                    <div class="relative flex items-center justify-between gap-3 px-2 py-1 text-sm">
+                      <span class="min-w-0 truncate">{i.nome}</span>
+                      <span class="codigo shrink-0">{i.qtd}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })
+    }
+  </div>
+
+  <section class="cartao mb-6 p-4 sm:p-5" aria-label="Horário das visitas">
+    <h2 class="codigo text-xs tracking-[0.08em] uppercase">Horário das visitas (Brasília)</h2>
+    <p class="codigo mt-1 mb-3 text-[0.7rem] text-cacau">Poste no Instagram um pouco antes dos horários mais fortes.</p>
+    <div class="flex h-24 items-end gap-[2px]" role="img" aria-label="Visitas por hora do dia">
+      {r.horas.map((h) => <div class="flex h-full flex-1 items-end" title={`${h.hora}h: ${h.qtd}`}><div class="w-full bg-tinta" style={`height:${Math.max(h.qtd ? 4 : 1, (h.qtd / maxHora) * 100)}%;${h.qtd ? '' : 'opacity:.2'}`} /></div>)}
+    </div>
+    <div class="codigo mt-1 flex justify-between text-[0.7rem] text-cacau"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
+  </section>
+
+  <section class="cartao mb-6 p-4 sm:p-5" aria-label="Mapa de toques">
+    <h2 class="codigo text-xs tracking-[0.08em] uppercase">Mapa de toques</h2>
+    <p class="mt-1 mb-4 text-sm">Onde as pessoas clicam e tocam em cada página. Quanto mais quente (vermelho), mais toques.</p>
+    <form class="mb-4 flex flex-wrap items-end gap-3" data-mapa-form>
+      <label>
+        <span class="rotulo-campo">Página</span>
+        <select class="campo" name="p">
+          {paginasMapa.length === 0 && <option value="/">Início</option>}
+          {paginasMapa.map((p) => <option value={p.nome}>{nomePag(p.nome)}</option>)}
+        </select>
+      </label>
+      <label>
+        <span class="rotulo-campo">Aparelho</span>
+        <select class="campo" name="c">
+          <option value="m">Celular</option>
+          <option value="d">Computador</option>
+        </select>
+      </label>
+      <button class="botao botao-escuro botao-sm" type="submit">Ver mapa</button>
+      <span class="codigo text-xs text-cacau" data-mapa-info></span>
+    </form>
+    <div class="overflow-auto border-[1.5px] border-tinta bg-linho" style="max-height:80dvh" data-mapa-caixa hidden>
+      <div class="relative mx-auto origin-top-left" data-mapa-palco>
+        <iframe title="Página" class="block border-0 bg-white" data-mapa-iframe tabindex="-1" aria-hidden="true"></iframe>
+        <canvas class="pointer-events-none absolute top-0 left-0" data-mapa-canvas></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section class="cartao p-4 sm:p-5">
+    <h2 class="codigo text-xs tracking-[0.08em] uppercase">Gravações e mapa de calor completo (Microsoft Clarity)</h2>
+    {
+      clarity ? (
+        <p class="mt-2 text-sm">
+          Ligado na loja (só para quem aceita o aviso). Veja gravações das sessões e mapas de rolagem em <a class="link-fio" href="https://clarity.microsoft.com" target="_blank" rel="noreferrer">clarity.microsoft.com</a>.
+        </p>
+      ) : (
+        <p class="mt-2 text-sm">
+          Desligado. Crie o projeto grátis em <a class="link-fio" href="https://clarity.microsoft.com" target="_blank" rel="noreferrer">clarity.microsoft.com</a>, copie o ID do projeto e crie na Vercel a variável <span class="codigo">PUBLIC_CLARITY_ID</span>. Depois faça um novo deploy.
+        </p>
+      )
+    }
+  </section>
+</AdminLayout>
+
+<script>
+  import { api } from '../../lib/admin';
+  const form = document.querySelector<HTMLFormElement>('[data-mapa-form]')!;
+  const caixa = document.querySelector<HTMLElement>('[data-mapa-caixa]')!;
+  const palco = document.querySelector<HTMLElement>('[data-mapa-palco]')!;
+  const frame = document.querySelector<HTMLIFrameElement>('[data-mapa-iframe]')!;
+  const tela = document.querySelector<HTMLCanvasElement>('[data-mapa-canvas]')!;
+  const info = document.querySelector<HTMLElement>('[data-mapa-info]')!;
+
+  let pts: { x: number; y: number }[] = [];
+  let alturaGravada = 0;
+
+  function pintar(largura: number, altura: number) {
+    tela.width = largura;
+    tela.height = altura;
+    const ctx = tela.getContext('2d')!;
+    ctx.clearRect(0, 0, largura, altura);
+    // Cliques gravados numa altura de página: reescala se a página hoje é de outro tamanho
+    const k = alturaGravada ? altura / alturaGravada : 1;
+    const raio = largura < 700 ? 34 : 48;
+    const sombra = document.createElement('canvas');
+    sombra.width = largura;
+    sombra.height = altura;
+    const s = sombra.getContext('2d')!;
+    for (const p of pts) {
+      const x = (p.x / 1000) * largura;
+      const y = p.y * (k > 0.5 && k < 2 ? k : 1);
+      const g = s.createRadialGradient(x, y, 0, x, y, raio);
+      g.addColorStop(0, 'rgba(0,0,0,0.22)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      s.fillStyle = g;
+      s.fillRect(x - raio, y - raio, raio * 2, raio * 2);
+    }
+    // Colore pelo acúmulo (azul → amarelo → vermelho)
+    const img = s.getImageData(0, 0, largura, altura);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const a = d[i + 3] / 255;
+      if (a < 0.02) continue;
+      const t = Math.min(1, a * 1.6);
+      let r: number, gg: number, b: number;
+      if (t < 0.5) { const u = t / 0.5; r = 40 + 215 * u; gg = 90 + 140 * u; b = 220 - 190 * u; }
+      else { const u = (t - 0.5) / 0.5; r = 255; gg = 230 - 200 * u; b = 30 - 10 * u; }
+      d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = Math.min(220, 70 + t * 190);
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const dados = new FormData(form);
+    const p = String(dados.get('p'));
+    const c = String(dados.get('c'));
+    info.textContent = 'Carregando…';
+    try {
+      const r = await api('GET', `/api/admin/mapa?p=${encodeURIComponent(p)}&c=${c}`);
+      pts = r.pts;
+      alturaGravada = r.altura;
+      const largura = c === 'm' ? 390 : 1280;
+      caixa.hidden = false;
+      // Celular: tamanho real. Computador: encolhe para caber na tela do painel.
+      const disp = caixa.clientWidth;
+      const escala = Math.min(1, disp / largura);
+      frame.style.width = largura + 'px';
+      frame.style.height = '900px';
+      palco.style.width = largura + 'px';
+      palco.style.transform = `scale(${escala})`;
+      palco.style.transformOrigin = 'top left';
+      palco.style.margin = '0';
+      frame.onload = () => {
+        try {
+          const doc = frame.contentDocument!;
+          // Deixa as animações de entrada terminarem e mostra tudo, depois mede a altura real
+          setTimeout(() => {
+            const alt = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+            frame.style.height = alt + 'px';
+            palco.style.height = alt + 'px';
+            caixa.style.height = Math.min(alt * escala, innerHeight * 0.8) + 'px';
+            pintar(largura, alt);
+            info.textContent = `${pts.length} toques gravados`;
+          }, 1500);
+        } catch {
+          info.textContent = 'Não foi possível abrir a página.';
+        }
+      };
+      frame.src = p;
+    } catch (err) {
+      info.textContent = (err as Error).message;
+    }
+  });
+</script>

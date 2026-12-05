@@ -2,10 +2,12 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import Wordmark from '../../components/Wordmark.astro';
 import { adminConfigurado, senhaPadraoDev } from '../../server/seguranca';
+import { doisFatoresAtivo } from '../../server/totp';
 
 export const prerender = false;
 if (Astro.locals.admin) return Astro.redirect('/admin');
 const configurado = adminConfigurado();
+const doisFatores = doisFatoresAtivo();
 ---
 
 <AdminLayout titulo="Entrar" semMenu>
@@ -27,6 +29,15 @@ const configurado = adminConfigurado();
         <span class="rotulo-campo">Senha</span>
         <input class="campo" type="password" name="senha" autocomplete="current-password" required autofocus disabled={!configurado} />
       </label>
+      {
+        doisFatores && (
+          <label>
+            <span class="rotulo-campo">Código do celular</span>
+            <input class="campo codigo tracking-[0.3em]" type="text" name="codigo" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" placeholder="000 000" required />
+            <span class="codigo mt-1 block text-xs text-cacau">6 números do app autenticador (Google Authenticator, Authy…).</span>
+          </label>
+        )
+      }
       <p class="hidden text-sm font-semibold text-[#9c1426]" role="alert" data-erro></p>
       <button class="botao botao-escuro w-full" type="submit" disabled={!configurado}>Entrar</button>
       {senhaPadraoDev() && <p class="codigo text-center text-xs text-cacau">Desenvolvimento: a senha é <b>gamu-dev</b></p>}
@@ -44,7 +55,7 @@ const configurado = adminConfigurado();
     botao.disabled = true;
     erro.classList.add('hidden');
     try {
-      await api('POST', '/api/admin/login', { senha: new FormData(form).get('senha') });
+      await api('POST', '/api/admin/login', { senha: new FormData(form).get('senha'), codigo: new FormData(form).get('codigo') ?? '' });
       location.href = '/admin';
     } catch (err) {
       erro.textContent = (err as Error).message;

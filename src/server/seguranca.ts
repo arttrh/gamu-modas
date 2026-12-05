@@ -38,7 +38,7 @@ export function senhaCorreta(tentativa: string): boolean {
 
 /** A chave de assinatura inclui a senha: trocar ADMIN_PASSWORD derruba todas as sessões já emitidas. */
 const assinar = (dados: string) =>
-  createHmac('sha256', `${segredoSessao()}|${sha(senhaAdmin() ?? '').toString('hex')}`).update(dados).digest('base64url');
+  createHmac('sha256', `${segredoSessao()}|${sha(senhaAdmin() ?? '').toString('hex')}|${env('ADMIN_TOTP_SECRET') ?? ''}`).update(dados).digest('base64url');
 
 export function criarSessao(): { valor: string; maxAge: number } {
   const exp = Math.floor(Date.now() / 1000) + DURACAO_SESSAO_S;

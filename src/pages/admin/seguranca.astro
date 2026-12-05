@@ -1,0 +1,98 @@
+---
+import Titulo from '../../components/admin/Titulo.astro';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { doisFatoresAtivo, gerarSegredo, urlOtpauth } from '../../server/totp';
+
+export const prerender = false;
+
+const ativo = doisFatoresAtivo();
+const segredo = gerarSegredo();
+const grupos = segredo.match(/.{1,4}/g)!.join(' ');
+---
+
+<AdminLayout titulo="Segurança" ativo="seguranca">
+  <Titulo titulo="Segurança" sub="Duas travas para entrar no painel: a senha e um código que muda a cada 30 segundos no seu celular." />
+
+  <div class="cartao mb-6 flex items-center gap-3 p-5">
+    <span class:list={['inline-block size-3 rounded-full', ativo ? 'bg-[#2f6b3a]' : 'bg-[#9c1426]']} aria-hidden="true"></span>
+    <p class="text-sm">
+      {
+        ativo ? (
+          <>
+            <b>Código do celular ativo.</b> Sem o código do app ninguém entra, mesmo sabendo a senha.
+          </>
+        ) : (
+          <>
+            <b>Código do celular desligado.</b> Hoje só a senha protege o painel. Ative em 3 passos abaixo.
+          </>
+        )
+      }
+    </p>
+  </div>
+
+  {
+    !ativo && (
+      <ol class="grid gap-4 md:grid-cols-3">
+        <li class="cartao flex flex-col gap-3 p-5">
+          <span class="codigo text-xs tracking-[0.08em] text-cacau uppercase">Passo 1</span>
+          <h2 class="font-semibold">Coloque no app do celular</h2>
+          <p class="text-sm">
+            No Google Authenticator (ou Authy, Microsoft Authenticator) toque em <b>+</b> › <b>Inserir chave de configuração</b>. Nome: <b>GAMU</b>.
+          </p>
+          <p class="codigo border-[1.5px] border-tinta bg-linho p-3 text-center text-lg tracking-[0.12em] break-all select-all" data-segredo={segredo}>{grupos}</p>
+          <a class="botao botao-claro botao-sm self-start" href={urlOtpauth(segredo)}>Abrir direto no app</a>
+        </li>
+        <li class="cartao flex flex-col gap-3 p-5">
+          <span class="codigo text-xs tracking-[0.08em] text-cacau uppercase">Passo 2</span>
+          <h2 class="font-semibold">Confira o código</h2>
+          <p class="text-sm">Digite os 6 números que o app mostra, para ver se deu certo.</p>
+          <form class="flex gap-2" data-testar>
+            <input class="campo codigo" name="codigo" inputmode="numeric" maxlength="7" placeholder="000 000" autocomplete="off" required />
+            <button class="botao botao-escuro botao-sm" type="submit">Testar</button>
+          </form>
+          <p class="hidden text-sm font-semibold" data-resultado role="status"></p>
+        </li>
+        <li class="cartao flex flex-col gap-3 p-5">
+          <span class="codigo text-xs tracking-[0.08em] text-cacau uppercase">Passo 3</span>
+          <h2 class="font-semibold">Ligue na Vercel</h2>
+          <p class="text-sm">
+            Em <b>Settings › Environment Variables</b> crie <span class="codigo">ADMIN_TOTP_SECRET</span> com a chave do passo 1 (sem espaços), marque <b>Sensitive</b> e faça um novo deploy.
+          </p>
+          <p class="codigo text-xs text-cacau">Depois disso o login pede senha + código. Guarde a chave num cofre: se perder o celular, ela recupera o acesso.</p>
+        </li>
+      </ol>
+    )
+  }
+
+  {
+    ativo && (
+      <div class="cartao p-5 text-sm">
+        <p>
+          Para trocar de celular ou gerar outra chave, crie uma nova em outro momento: apague <span class="codigo">ADMIN_TOTP_SECRET</span> na Vercel, faça deploy, abra esta página e refaça os 3 passos.
+          Se perder o celular, entre na Vercel e troque ou apague a variável.
+        </p>
+      </div>
+    )
+  }
+</AdminLayout>
+
+<script>
+  import { api } from '../../lib/admin';
+  const form = document.querySelector<HTMLFormElement>('[data-testar]');
+  if (form) {
+    const seg = document.querySelector<HTMLElement>('[data-segredo]')!.dataset.segredo;
+    const res = document.querySelector<HTMLElement>('[data-resultado]')!;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      res.classList.remove('hidden');
+      try {
+        const r = await api('POST', '/api/admin/totp-teste', { segredo: seg, codigo: new FormData(form).get('codigo') });
+        res.textContent = r.ok ? '✓ Funcionou. Pode seguir para o passo 3.' : '✗ Código não confere. Confira a chave e a hora do celular.';
+        res.style.color = r.ok ? '#2f6b3a' : '#9c1426';
+      } catch (err) {
+        res.textContent = (err as Error).message;
+        res.style.color = '#9c1426';
+      }
+    });
+  }
+</script>

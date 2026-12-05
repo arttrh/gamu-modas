@@ -3,24 +3,25 @@ import { env } from './server/env';
 import { COOKIE_ADMIN, caminhoNormalizado, mesmaOrigem, rotaDoPainel, sessaoValida } from './server/seguranca';
 
 const turnstile = !!env('PUBLIC_TURNSTILE_SITE_KEY');
+const clarity = !!env('PUBLIC_CLARITY_ID');
 
 const CSP = [
   "default-src 'self'",
   // Astro injeta pequenos scripts/estilos inline; o resto só do próprio domínio.
-  `script-src 'self' 'unsafe-inline'${turnstile ? ' https://challenges.cloudflare.com' : ''}`,
+  `script-src 'self' 'unsafe-inline'${turnstile ? ' https://challenges.cloudflare.com' : ''}${clarity ? ' https://www.clarity.ms https://scripts.clarity.ms' : ''}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
+  `img-src 'self' data: blob: https://*.public.blob.vercel-storage.com${clarity ? ' https://*.clarity.ms https://c.bing.com' : ''}`,
   "media-src 'self' blob: https://*.public.blob.vercel-storage.com",
   // Envio direto de vídeo ao Blob (painel)
-  "connect-src 'self' https://blob.vercel-storage.com https://*.public.blob.vercel-storage.com",
+  `connect-src 'self' https://blob.vercel-storage.com https://*.public.blob.vercel-storage.com${clarity ? ' https://*.clarity.ms https://c.bing.com' : ''}`,
 
   // Google Maps (mapa da loja física) e, se ligado, o captcha.
-  `frame-src https://www.google.com https://maps.google.com${turnstile ? ' https://challenges.cloudflare.com' : ''}`,
+  `frame-src 'self' https://www.google.com https://maps.google.com${turnstile ? ' https://challenges.cloudflare.com' : ''}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  "frame-ancestors 'none'",
+  "frame-ancestors 'self'",
 ].join('; ');
 
 const json = (corpo: unknown, status: number) =>
@@ -31,7 +32,7 @@ function protegerResposta(resposta: Response, ehAdmin: boolean) {
   const h = resposta.headers;
   h.set('Content-Security-Policy', CSP);
   h.set('X-Content-Type-Options', 'nosniff');
-  h.set('X-Frame-Options', 'DENY');
+  h.set('X-Frame-Options', 'SAMEORIGIN'); // o mapa de calor do painel abre a loja num iframe do mesmo site
   h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
   h.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');

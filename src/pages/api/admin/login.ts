@@ -9,6 +9,7 @@ import {
   opcoesCookie,
   senhaCorreta,
 } from '../../../server/seguranca';
+import { conferirCodigoLogin } from '../../../server/totp';
 
 export const prerender = false;
 
@@ -20,10 +21,13 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
     if (!(await dentroDoLimite('login', ip, 6, 900)) || !(await dentroDoLimite('login-1h', 'todos', 30, 3600)))
       return json({ erro: 'Muitas tentativas. Aguarde 15 minutos.' }, 429);
 
-    const { senha } = await lerJson(request, 1000);
-    if (!senhaCorreta(String(senha ?? ''))) {
+    const { senha, codigo } = await lerJson(request, 1000);
+    // Senha E código do celular são conferidos sempre (sem revelar qual errou).
+    const senhaOk = senhaCorreta(String(senha ?? ''));
+    const codigoOk = await conferirCodigoLogin(String(codigo ?? ''));
+    if (!senhaOk || !codigoOk) {
       await new Promise((r) => setTimeout(r, 700)); // freia tentativas em série
-      return json({ erro: 'Senha incorreta.' }, 401);
+      return json({ erro: 'Senha ou código incorretos.' }, 401);
     }
     const s = criarSessao();
     cookies.set(COOKIE_ADMIN, s.valor, opcoesCookie(s.maxAge));
