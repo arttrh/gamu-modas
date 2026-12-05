@@ -17,7 +17,7 @@ export async function avisarPedido(p: Pedido): Promise<void> {
   const linhas = p.itens
     .map((i: any) => `<li>${esc(String(i.quantidade ?? 1))}× ${esc(String(i.nome ?? 'Peça'))}${i.tamanho ? ` · ${esc(String(i.tamanho))}` : ''}${i.cor ? ` · ${esc(String(i.cor))}` : ''}</li>`)
     .join('');
-  const html = `<p><b>Pedido ${esc(p.codigo)}</b>${p.nomeCliente ? ` de ${esc(p.nomeCliente)}` : ''}</p><ul>${linhas}</ul><p>Total: <b>${real(p.total)}</b></p>${p.entrega?.tipo === 'entrega' ? `<p>📍 ${esc(p.entrega.rua)}, ${esc(p.entrega.numero)}${p.entrega.complemento ? ` – ${esc(p.entrega.complemento)}` : ''}<br>${esc(p.entrega.bairro)} · ${esc(p.entrega.cidade)}/${esc(p.entrega.uf)} · CEP ${esc(p.entrega.cep)}</p>` : p.entrega?.tipo === 'retirada' ? '<p>🏬 Retirada na loja</p>' : ''}<p>O cliente vai te chamar no WhatsApp. Veja em /admin/pedidos.</p>`;
+  const html = `<p><b>Pedido ${esc(p.codigo)}</b>${p.nomeCliente ? ` de ${esc(p.nomeCliente)}` : ''}</p><ul>${linhas}</ul><p>Total: <b>${real(p.total)}</b></p>${p.entrega?.tipo === 'entrega' ? `<p>${esc(p.entrega.rua)}, ${esc(p.entrega.numero)}${p.entrega.complemento ? ` – ${esc(p.entrega.complemento)}` : ''}<br>${esc(p.entrega.bairro)} · ${esc(p.entrega.cidade)}/${esc(p.entrega.uf)} · CEP ${esc(p.entrega.cep)}</p>` : p.entrega?.tipo === 'retirada' ? '<p>Retirada na loja</p>' : ''}<p>O cliente vai te chamar no WhatsApp. Veja em /admin/pedidos.</p>`;
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 3500);
   try {

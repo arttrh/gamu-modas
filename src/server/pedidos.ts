@@ -159,28 +159,28 @@ export function montarMensagem(
   const local =
     entrega?.tipo === 'entrega'
       ? [
-          '📍 *Entrega*',
+          '*Entrega*',
           `${entrega.rua}, ${entrega.numero}${entrega.complemento ? ` – ${entrega.complemento}` : ''}`,
           `${entrega.bairro} · ${entrega.cidade}/${entrega.uf}`,
           `CEP ${formatarCep(entrega.cep)}`,
         ]
       : entrega?.tipo === 'retirada'
-        ? ['🏬 *Retirada na loja*']
+        ? ['*Retirada na loja*']
         : [];
   return [
-    `🛍️ *Pedido ${codigo}* · ${nomeLoja}`,
+    `*Pedido ${codigo}* · ${nomeLoja}`,
     nome ? `Olá! Sou ${nome} e quero finalizar meu pedido.` : 'Olá! Quero finalizar meu pedido.',
     '',
     '*Peças*',
     ...pecas,
     '',
-    ...(cupom ? [`🏷️ Cupom ${cupom.codigo}: −${formatarPreco(cupom.desconto)}`] : []),
-    `💰 *Total: ${formatarPreco(total)}*`,
+    ...(cupom ? [`Cupom ${cupom.codigo}: −${formatarPreco(cupom.desconto)}`] : []),
+    `*Total: ${formatarPreco(total)}*`,
     '',
     ...(local.length ? [...local, ''] : []),
     entrega?.tipo === 'retirada'
-      ? 'Pode me confirmar o horário para retirar e as formas de pagamento? 🙏'
-      : 'Pode me passar o frete e as formas de pagamento? 🙏',
+      ? 'Pode me confirmar o horário para retirar e as formas de pagamento?'
+      : 'Pode me passar o frete e as formas de pagamento?',
   ].join('\n');
 }
 

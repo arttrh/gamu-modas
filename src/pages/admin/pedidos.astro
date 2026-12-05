@@ -44,10 +44,10 @@ const cor = { novo: 'bg-creme text-ouro-texto', confirmado: 'bg-[#e3f3e6] text-[
             p.entrega && (
               <p class="mt-3 border-[1.5px] border-tinta/30 bg-linho px-3 py-2 text-sm">
                 {p.entrega.tipo === 'retirada' ? (
-                  <b>🏬 Retirada na loja</b>
+                  <b>Retirada na loja</b>
                 ) : (
                   <>
-                    <b>📍 Entrega:</b> {p.entrega.rua}, {p.entrega.numero}
+                    <b>Entrega:</b> {p.entrega.rua}, {p.entrega.numero}
                     {p.entrega.complemento && ` – ${p.entrega.complemento}`} · {p.entrega.bairro} · {p.entrega.cidade}/{p.entrega.uf} · CEP {p.entrega.cep.slice(0, 5)}-{p.entrega.cep.slice(5)}
                   </>
                 )}
