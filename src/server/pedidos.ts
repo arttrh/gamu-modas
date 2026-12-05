@@ -9,7 +9,7 @@ import { centavos, formatarPreco, precoFinal } from '../lib/formato';
 import { registrar } from './auditoria';
 import { ajustarUsos, aplicarCupom, normalizarCodigo } from './cupons';
 import { kv } from './kv';
-import type { ItemPedido, Pedido, StatusPedido } from './tipos';
+import type { Entrega, ItemPedido, Pedido, StatusPedido } from './tipos';
 
 export const MAX_LINHAS = 15;
 export const MAX_POR_LINHA = 10;
@@ -45,7 +45,28 @@ interface EntradaItem {
   quantidade?: unknown;
 }
 
-export async function criarPedido(entrada: { itens?: unknown; nome?: unknown; cupom?: unknown }): Promise<Pedido> {
+const limparTexto = (v: unknown, max: number) =>
+  typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f*_~`<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max) : '';
+
+/** Endereço de entrega: tudo conferido no servidor (o navegador só sugere). */
+export function lerEntrega(v: any): Entrega {
+  if (v?.tipo === 'retirada') return { tipo: 'retirada' };
+  const cep = String(v?.cep ?? '').replace(/\D/g, '');
+  const rua = limparTexto(v?.rua, 80);
+  const numero = limparTexto(v?.numero, 12);
+  const bairro = limparTexto(v?.bairro, 60);
+  const cidade = limparTexto(v?.cidade, 60);
+  const uf = limparTexto(v?.uf, 2).toUpperCase();
+  const complemento = limparTexto(v?.complemento, 40) || undefined;
+  if (cep.length !== 8) throw new ErroValidacao('Confira o CEP (8 números).');
+  if (!rua || !bairro || !cidade || !/^[A-Z]{2}$/.test(uf)) throw new ErroValidacao('Preencha rua, bairro, cidade e estado.');
+  if (!numero) throw new ErroValidacao('Informe o número (ou "s/n").');
+  return { tipo: 'entrega', cep, rua, numero, complemento, bairro, cidade, uf };
+}
+
+export const formatarCep = (c: string) => `${c.slice(0, 5)}-${c.slice(5)}`;
+
+export async function criarPedido(entrada: { itens?: unknown; nome?: unknown; cupom?: unknown; entrega?: unknown }): Promise<Pedido> {
   const bruto = Array.isArray(entrada.itens) ? (entrada.itens as EntradaItem[]) : [];
   if (!bruto.length) throw new ErroValidacao('Sua sacola está vazia.');
   if (bruto.length > MAX_LINHAS) throw new ErroValidacao('Muitos itens diferentes na sacola.');
@@ -99,6 +120,7 @@ export async function criarPedido(entrada: { itens?: unknown; nome?: unknown; cu
   }
   const total = centavos(subtotal - (cupom?.desconto ?? 0));
 
+  const entrega = lerEntrega(entrada.entrega);
   const codigo = await novoCodigo();
   const nomeCliente = limparNome(entrada.nome);
   const loja = await getLoja();
@@ -112,7 +134,8 @@ export async function criarPedido(entrada: { itens?: unknown; nome?: unknown; cu
     status: 'novo',
     estoqueBaixado: false,
     cupom,
-    mensagem: montarMensagem(codigo, itens, total, nomeCliente, loja.nome, cupom),
+    mensagem: montarMensagem(codigo, itens, total, nomeCliente, loja.nome, cupom, entrega),
+    entrega,
   };
   await kv.set(chavePedido(codigo), JSON.stringify(pedido));
   await kv.lpush(LISTA, codigo, 500);
@@ -127,20 +150,37 @@ export function montarMensagem(
   nome: string | undefined,
   nomeLoja: string,
   cupom?: Pedido['cupom'],
+  entrega?: Entrega,
 ) {
-  const linhas = itens.map((i) => {
+  const pecas = itens.flatMap((i, n) => {
     const det = [`Tam ${i.tamanho}`, i.cor && `Cor ${i.cor}`].filter(Boolean).join(' · ');
-    return `• ${i.quantidade}x ${i.nome} (${det}) — ${formatarPreco(i.precoUnit * i.quantidade)}`;
+    return [`${n + 1}. *${i.nome}*`, `    ${det} · ${i.quantidade}x · ${formatarPreco(i.precoUnit * i.quantidade)}`];
   });
+  const local =
+    entrega?.tipo === 'entrega'
+      ? [
+          '📍 *Entrega*',
+          `${entrega.rua}, ${entrega.numero}${entrega.complemento ? ` – ${entrega.complemento}` : ''}`,
+          `${entrega.bairro} · ${entrega.cidade}/${entrega.uf}`,
+          `CEP ${formatarCep(entrega.cep)}`,
+        ]
+      : entrega?.tipo === 'retirada'
+        ? ['🏬 *Retirada na loja*']
+        : [];
   return [
-    `Olá, ${nomeLoja}! Quero finalizar o pedido *${codigo}*${nome ? ` (${nome})` : ''}:`,
+    `🛍️ *Pedido ${codigo}* · ${nomeLoja}`,
+    nome ? `Olá! Sou ${nome} e quero finalizar meu pedido.` : 'Olá! Quero finalizar meu pedido.',
     '',
-    ...linhas,
+    '*Peças*',
+    ...pecas,
     '',
-    ...(cupom ? [`Cupom ${cupom.codigo}: −${formatarPreco(cupom.desconto)}`, ''] : []),
-    `*Total: ${formatarPreco(total)}*`,
+    ...(cupom ? [`🏷️ Cupom ${cupom.codigo}: −${formatarPreco(cupom.desconto)}`] : []),
+    `💰 *Total: ${formatarPreco(total)}*`,
     '',
-    'Pode me passar o frete e as formas de pagamento?',
+    ...(local.length ? [...local, ''] : []),
+    entrega?.tipo === 'retirada'
+      ? 'Pode me confirmar o horário para retirar e as formas de pagamento? 🙏'
+      : 'Pode me passar o frete e as formas de pagamento? 🙏',
   ].join('\n');
 }
 

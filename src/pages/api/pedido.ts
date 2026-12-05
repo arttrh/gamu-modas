@@ -30,7 +30,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
     if (!(await turnstileOk(corpo?.captcha, ip))) return json({ erro: 'Não conseguimos confirmar que você é uma pessoa. Tente de novo.' }, 400);
 
-    const pedido = await criarPedido({ itens: corpo?.itens, nome: corpo?.nome, cupom: corpo?.cupom });
+    const pedido = await criarPedido({ itens: corpo?.itens, nome: corpo?.nome, cupom: corpo?.cupom, entrega: corpo?.entrega });
     const loja = await getLoja();
     // Funil e aviso ao dono nunca podem derrubar o pedido
     const ua = request.headers.get('user-agent') ?? '';

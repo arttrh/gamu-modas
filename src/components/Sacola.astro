@@ -61,9 +61,58 @@ const quadrado = 'codigo flex h-11 w-11 items-center justify-center rounded-[3px
           </div>
         </dl>
         <label class="flex flex-col gap-2">
-          <span class="rotulo text-cacau">Seu nome (opcional)</span>
+          <span class="rotulo text-cacau">Seu nome</span>
           <input type="text" name="nome" autocomplete="given-name" maxlength="60" placeholder="Como podemos te chamar?" class="campo" data-sacola-nome />
         </label>
+        <fieldset class="flex flex-col gap-3 border-0 p-0" data-entrega>
+          <legend class="rotulo mb-2 text-cacau">Como você quer receber?</legend>
+          <div class="grid grid-cols-2 gap-2" role="radiogroup">
+            <label class="entrega-op">
+              <input type="radio" name="tipo-entrega" value="entrega" class="peer sr-only" checked data-tipo-entrega />
+              <span>Entrega</span>
+            </label>
+            <label class="entrega-op">
+              <input type="radio" name="tipo-entrega" value="retirada" class="peer sr-only" data-tipo-entrega />
+              <span>Retirar na loja</span>
+            </label>
+          </div>
+          <div class="flex flex-col gap-3" data-endereco>
+            <p class="codigo text-xs text-cacau">Usamos o endereço só para entregar este pedido. Ele fica salvo neste aparelho para a próxima compra.</p>
+            <label class="flex flex-col gap-1.5">
+              <span class="rotulo text-cacau">CEP</span>
+              <input class="campo" name="cep" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000" data-end="cep" />
+              <span class="codigo min-h-4 text-xs text-cacau" data-cep-aviso aria-live="polite"></span>
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="rotulo text-cacau">Rua</span>
+              <input class="campo" name="rua" autocomplete="address-line1" maxlength="80" data-end="rua" />
+            </label>
+            <div class="grid grid-cols-[6rem_1fr] gap-3">
+              <label class="flex flex-col gap-1.5">
+                <span class="rotulo text-cacau">Número</span>
+                <input class="campo" name="numero" autocomplete="address-line2" maxlength="12" inputmode="numeric" data-end="numero" />
+              </label>
+              <label class="flex flex-col gap-1.5">
+                <span class="rotulo text-cacau">Complemento</span>
+                <input class="campo" name="complemento" maxlength="40" placeholder="Apto, bloco…" data-end="complemento" />
+              </label>
+            </div>
+            <label class="flex flex-col gap-1.5">
+              <span class="rotulo text-cacau">Bairro</span>
+              <input class="campo" name="bairro" autocomplete="address-level3" maxlength="60" data-end="bairro" />
+            </label>
+            <div class="grid grid-cols-[1fr_4.5rem] gap-3">
+              <label class="flex flex-col gap-1.5">
+                <span class="rotulo text-cacau">Cidade</span>
+                <input class="campo" name="cidade" autocomplete="address-level2" maxlength="60" data-end="cidade" />
+              </label>
+              <label class="flex flex-col gap-1.5">
+                <span class="rotulo text-cacau">UF</span>
+                <input class="campo uppercase" name="uf" autocomplete="address-level1" maxlength="2" data-end="uf" />
+              </label>
+            </div>
+          </div>
+        </fieldset>
         <!-- Armadilha para robôs (humanos não veem nem preenchem) -->
         <input type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] h-0 w-0 opacity-0" data-sacola-isca />
         <div data-sacola-captcha></div>
@@ -361,6 +410,54 @@ const quadrado = 'codigo flex h-11 w-11 items-center justify-center rounded-[3px
     }
   });
 
+  // ── Entrega: endereço guardado só neste aparelho para o próximo pedido ──
+  const CHAVE_END = 'gamu:endereco';
+  const camposEnd = [...document.querySelectorAll<HTMLInputElement>('[data-end]')];
+  const campoEnd = (n: string) => camposEnd.find((c) => c.dataset.end === n)!;
+  const blocoEnd = $('[data-endereco]');
+  const tipos = [...document.querySelectorAll<HTMLInputElement>('[data-tipo-entrega]')];
+  const avisoCep = $('[data-cep-aviso]');
+  const tipoAtual = () => (tipos.find((t) => t.checked)?.value ?? 'entrega') as 'entrega' | 'retirada';
+  const lerEndereco = () => Object.fromEntries(camposEnd.map((c) => [c.dataset.end!, c.value.trim()]));
+  function guardarEndereco() {
+    try {
+      localStorage.setItem(CHAVE_END, JSON.stringify({ tipo: tipoAtual(), ...lerEndereco() }));
+    } catch {}
+  }
+  try {
+    const salvo = JSON.parse(localStorage.getItem(CHAVE_END) ?? 'null');
+    if (salvo) {
+      camposEnd.forEach((c) => (c.value = salvo[c.dataset.end!] ?? ''));
+      tipos.forEach((t) => (t.checked = t.value === (salvo.tipo ?? 'entrega')));
+    }
+  } catch {}
+  const mostrarTipo = () => blocoEnd.classList.toggle('hidden', tipoAtual() === 'retirada');
+  mostrarTipo();
+  tipos.forEach((t) => t.addEventListener('change', () => { mostrarTipo(); guardarEndereco(); }));
+  camposEnd.forEach((c) => c.addEventListener('input', guardarEndereco));
+  const cepCampo = campoEnd('cep');
+  cepCampo.addEventListener('input', async () => {
+    const d = cepCampo.value.replace(/\D/g, '').slice(0, 8);
+    cepCampo.value = d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+    avisoCep.textContent = '';
+    if (d.length !== 8) return;
+    avisoCep.textContent = 'Buscando endereço…';
+    try {
+      const r = await fetch(`/api/cep?cep=${d}`);
+      const e = await r.json();
+      if (!r.ok) {
+        avisoCep.textContent = e.erro ?? 'Preencha à mão.';
+        return;
+      }
+      for (const k of ['rua', 'bairro', 'cidade', 'uf']) if (e[k]) campoEnd(k).value = e[k];
+      avisoCep.textContent = 'Endereço encontrado. Falta o número.';
+      guardarEndereco();
+      campoEnd('numero').focus({ preventScroll: false });
+    } catch {
+      avisoCep.textContent = 'Sem conexão. Preencha à mão.';
+    }
+  });
+
   async function concluirPedido() {
     erro.dataset.tipo = '';
     mostrarErro('');
@@ -375,6 +472,7 @@ const quadrado = 'codigo flex h-11 w-11 items-center justify-center rounded-[3px
           // Só o que a pessoa escolheu — preço e total o servidor refaz.
           itens: lerSacola().map(({ id, tamanho, cor, quantidade }) => ({ id, tamanho, cor, quantidade })),
           nome: campoNome.value,
+          entrega: tipoAtual() === 'retirada' ? { tipo: 'retirada' } : { tipo: 'entrega', ...lerEndereco() },
           cupom: cupomAplicado?.codigo ?? '',
           site: $<HTMLInputElement>('[data-sacola-isca]').value,
           captcha: tokenCaptcha,

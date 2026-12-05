@@ -89,7 +89,20 @@ export interface Pedido {
   /** Cupom aplicado e o desconto em reais (o total já vem descontado) */
   cupom?: { codigo: string; desconto: number };
   mensagem: string;
+  /** Como o pedido chega: entrega no endereço ou retirada na loja */
+  entrega?: Entrega;
 }
+
+export interface Endereco {
+  cep: string; // só dígitos
+  rua: string;
+  numero: string;
+  complemento?: string;
+  bairro: string;
+  cidade: string;
+  uf: string;
+}
+export type Entrega = { tipo: 'retirada' } | ({ tipo: 'entrega' } & Endereco);
 
 export interface ConfigLoja {
   whatsapp: string;
