@@ -54,8 +54,13 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
         </label>
         <label>
           <span class="rotulo-campo">Seção</span>
-          <input class="campo" name="categoria" maxlength="24" list="categorias" required placeholder="Jeans, Vestidos…" autocomplete="off" data-secoes={JSON.stringify(categorias)} />
-          <datalist id="categorias">{categorias.map((c) => <option value={c} />)}</datalist>
+          <select class="campo" data-secao-select aria-label="Seção da peça">
+            <option value="" disabled>Escolha a seção</option>
+            {categorias.map((c) => <option value={c}>{c}</option>)}
+            <option value="__nova__">+ Criar nova seção…</option>
+          </select>
+          <input class="campo mt-2 hidden" maxlength="24" placeholder="Nome da nova seção (ex.: Moda praia)" autocomplete="off" data-secao-nova />
+          <input type="hidden" name="categoria" data-secoes={JSON.stringify(categorias)} />
           <span class="codigo mt-1 block min-h-4 text-xs text-cacau" data-aviso-secao aria-live="polite"></span>
         </label>
         <label>
@@ -412,28 +417,54 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
     });
   }
 
-  // ───── Seção: avisa se vai criar uma nova ─────
+  // ───── Seção: escolhe numa lista; criar uma nova é uma ação à parte ─────
   const campoSecao = campo('categoria');
+  const seletor = $<HTMLSelectElement>('[data-secao-select]');
+  const campoNova = $<HTMLInputElement>('[data-secao-nova]');
   const avisoSecao = $('[data-aviso-secao]');
   const secoesExistentes: string[] = JSON.parse(campoSecao.dataset.secoes ?? '[]');
   const chaveSecao = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '').replace(/s$/, '');
-  function avisarSecao() {
-    const t = campoSecao.value.replace(/\s+/g, ' ').trim();
-    if (!t) return void (avisoSecao.textContent = '');
+  function sincronizarSecao() {
+    const criando = seletor.value === '__nova__';
+    campoNova.classList.toggle('hidden', !criando);
+    if (!criando) {
+      campoSecao.value = seletor.value;
+      avisoSecao.textContent = seletor.value ? `Entra na seção "${seletor.value}".` : '';
+      avisoSecao.style.color = '';
+      return;
+    }
+    const t = campoNova.value.replace(/\s+/g, ' ').trim();
+    campoSecao.value = t;
     const igual = secoesExistentes.find((c) => chaveSecao(c) && chaveSecao(c) === chaveSecao(t));
-    if (igual) {
-      avisoSecao.textContent = `Entra na seção "${igual}".`;
+    if (!t) {
+      avisoSecao.textContent = 'Digite o nome da nova seção.';
+      avisoSecao.style.color = '';
+    } else if (igual) {
+      avisoSecao.textContent = `Essa seção já existe: vai entrar em "${igual}".`;
       avisoSecao.style.color = '';
     } else if (t.length < 3 || !/^[\p{L} ]+$/u.test(t)) {
       avisoSecao.textContent = 'Só letras, de 3 a 24 caracteres. Números e símbolos não.';
       avisoSecao.style.color = '#9c1426';
     } else {
-      avisoSecao.textContent = `Atenção: vai criar a seção nova "${t.charAt(0).toUpperCase() + t.slice(1).toLowerCase()}" no menu e no rodapé da loja.`;
+      avisoSecao.textContent = `Vai criar a seção "${t.charAt(0).toUpperCase() + t.slice(1).toLowerCase()}" no menu e no rodapé da loja.`;
       avisoSecao.style.color = '#8a5a00';
     }
   }
-  campoSecao.addEventListener('input', avisarSecao);
-  avisarSecao();
+  // Valor inicial (peça já salva ou nova)
+  if (campoSecao.value) {
+    const ja = secoesExistentes.find((c) => c === campoSecao.value);
+    if (ja) seletor.value = ja;
+    else {
+      seletor.value = '__nova__';
+      campoNova.value = campoSecao.value;
+    }
+  } else seletor.value = '';
+  seletor.addEventListener('change', () => {
+    sincronizarSecao();
+    if (seletor.value === '__nova__') campoNova.focus();
+  });
+  campoNova.addEventListener('input', sincronizarSecao);
+  sincronizarSecao();
 
   // ───── Prévia do preço ─────
   const num = (v: string) => Number(v.replace(/\./g, '').replace(',', '.')) || 0;
