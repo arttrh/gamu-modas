@@ -41,7 +41,7 @@ export function caminhoValido(p: unknown): string | null {
     return null;
   }
   d = d.toLowerCase().replace(/\/{2,}/g, '/').replace(/(.)\/$/, '$1');
-  if (d === '/admin' || d.startsWith('/admin/') || d.startsWith('/api')) return null;
+  if (d.split('/').some((seg) => seg === 'admin' || seg === 'api')) return null;
   return d;
 }
 
@@ -175,7 +175,7 @@ export async function resumo(dias: number) {
   for (const b of brutos) {
     try {
       const e = JSON.parse(b) as Evento;
-      if (e.t >= desde) evs.push(e);
+      if (e.t >= desde && caminhoValido(e.p)) evs.push(e);
     } catch {}
   }
   const visitas = evs.filter((e) => e.k === 'v');

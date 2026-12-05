@@ -2,7 +2,7 @@
 (function () {
   if (window.top !== window.self) return; // ignora o painel em iframe (mapa de calor)
   var p = location.pathname;
-  if (/^\/(admin|api)(\/|$)/i.test(p)) return;
+  if (/(^|\/)(admin|api)(\/|$)/i.test(p)) return;
   var cfg = document.currentScript || {};
   var clarity = cfg.getAttribute && cfg.getAttribute('data-clarity');
 
@@ -63,10 +63,15 @@
   addEventListener('scroll', rolagem, { passive: true });
   rolagem();
   var camadas = [], rotulos = [];
+  function texto(el) {
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n, out = [];
+    while ((n = w.nextNode())) out.push(n.nodeValue);
+    return out.join(' ').replace(/\s+/g, ' ').trim();
+  }
   function rotulo(el) {
     var a = el.closest && el.closest('button,a,[role=button],input,select,label,summary');
     if (!a) return '';
-    var t = a.getAttribute('aria-label') || a.getAttribute('data-nome-clique') || (a.textContent || '').replace(/\s+/g, ' ').trim() || a.getAttribute('name') || a.tagName.toLowerCase();
+    var t = a.getAttribute('aria-label') || a.getAttribute('data-nome-clique') || texto(a) || a.getAttribute('name') || a.tagName.toLowerCase();
     return t.slice(0, 40);
   }
   addEventListener('click', function (e) {
