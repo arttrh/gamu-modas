@@ -200,13 +200,31 @@ async function clienteConfuso(browser) {
   await page.goto(`${BASE}/loja`, { waitUntil: 'load' }).catch(() => {});
   await hesitar();
 
-  // Entra numa peça — só entre as visíveis (o grid guarda cards escondidos no DOM)
-  const primeiraPeca = page.locator('a[href^="/produto/"]:visible').first();
-  if (await primeiraPeca.count()) {
-    await primeiraPeca.click().catch(() => {});
+  // Entra numa peça — só entre as visíveis (o grid guarda cards escondidos no DOM).
+  // Algumas peças de exemplo vêm esgotadas de propósito (mostram "Avise-me quando
+  // voltar" em vez do provador), então tenta algumas até achar uma com estoque.
+  const linksPeca = page.locator('a[href^="/produto/"]:visible');
+  const totalLinks = await linksPeca.count();
+  let formProvador = null;
+  let botaoProvador = null;
+  for (let i = 0; i < Math.min(totalLinks, 6); i++) {
+    await linksPeca
+      .nth(i)
+      .click()
+      .catch(() => {});
     await page.waitForLoadState('load').catch(() => {});
-  } else {
-    achar('bug', onde, 'Não achei nenhuma peça pra clicar no catálogo');
+    await hesitar(300);
+    const forma = page.locator('[data-provador]').first();
+    if (await forma.count()) {
+      formProvador = forma;
+      botaoProvador = forma.locator('[data-botao-provador]').first();
+      break;
+    }
+    await page.goBack({ waitUntil: 'load' }).catch(() => {});
+    await hesitar(300);
+  }
+  if (!formProvador) {
+    achar('nota', onde, 'Não achei nenhuma peça com estoque entre as primeiras do catálogo (pode ser só coincidência dos dados de exemplo)');
   }
   await hesitar();
   await print(page, '05-pagina-produto');
@@ -214,9 +232,7 @@ async function clienteConfuso(browser) {
   // Tenta pôr na sacola SEM escolher tamanho (erro clássico de usuário leigo) —
   // Provador.astro mostra um alerta visível ("Escolha um tamanho primeiro."), então
   // isso só é um achado real se o alerta não aparecer de verdade.
-  const formProvador = page.locator('[data-provador]').first();
-  const botaoProvador = formProvador.locator('[data-botao-provador]').first();
-  if (await botaoProvador.count()) {
+  if (botaoProvador && (await botaoProvador.count())) {
     await botaoProvador.click({ timeout: 3000 }).catch(() => {});
     await hesitar(300);
     const campoTamanho = formProvador.locator('[data-campo-tamanho]').first();
@@ -225,25 +241,27 @@ async function clienteConfuso(browser) {
     if (!temErroVisivel) achar('bug', onde, 'Cliquei em "Pôr na sacola" sem escolher tamanho e o aviso visual não apareceu');
     else if (mensagem && !textoLegivel(mensagem)) achar('confuso', onde, 'Aviso de "escolha o tamanho" não está em linguagem simples', mensagem.slice(0, 150));
     await print(page, '06-sem-tamanho');
-  } else {
-    achar('bug', onde, 'Não achei o botão "Pôr na sacola" na página do produto');
+  } else if (formProvador) {
+    achar('bug', onde, 'Achei a peça mas não achei o botão "Pôr na sacola" dentro do provador');
   }
 
-  // Agora escolhe tamanho e cor certinho, mas clica ADICIONAR várias vezes seguidas (duplo-clique nervoso)
-  const tamanhoDisponivel = formProvador.locator('input[name="tamanho"]:not(:disabled)').first();
-  if (await tamanhoDisponivel.count()) {
-    await tamanhoDisponivel.click({ timeout: 3000, force: true }).catch(() => {});
-  } else {
-    achar('nota', onde, 'Nenhum tamanho com estoque disponível nessa peça pra testar a adição');
+  if (formProvador) {
+    // Agora escolhe tamanho e cor certinho, mas clica ADICIONAR várias vezes seguidas (duplo-clique nervoso)
+    const tamanhoDisponivel = formProvador.locator('input[name="tamanho"]:not(:disabled)').first();
+    if (await tamanhoDisponivel.count()) {
+      await tamanhoDisponivel.click({ timeout: 3000, force: true }).catch(() => {});
+    } else {
+      achar('nota', onde, 'Nenhum tamanho com estoque disponível nessa peça pra testar a adição');
+    }
+    const corDisponivel = formProvador.locator('input[name="cor"]').first();
+    if (await corDisponivel.count()) await corDisponivel.click({ timeout: 3000, force: true }).catch(() => {});
+    await hesitar();
+    for (let i = 0; i < 6; i++) {
+      await botaoProvador.click({ timeout: 2000, force: true }).catch(() => {});
+      await hesitar(80);
+    }
+    await print(page, '07-depois-de-clicar-varias-vezes');
   }
-  const corDisponivel = formProvador.locator('input[name="cor"]').first();
-  if (await corDisponivel.count()) await corDisponivel.click({ timeout: 3000, force: true }).catch(() => {});
-  await hesitar();
-  for (let i = 0; i < 6; i++) {
-    await botaoProvador.click({ timeout: 2000, force: true }).catch(() => {});
-    await hesitar(80);
-  }
-  await print(page, '07-depois-de-clicar-varias-vezes');
 
   // Abre a sacola e tenta aumentar a quantidade usando os botões de + repetidamente
   await tentarClicar(page, '[data-abrir-sacola]', { onde });
@@ -335,14 +353,17 @@ async function adminConfuso(browser) {
   if (!/\/admin\/login/.test(page.url())) achar('bug', onde, 'Entrei em /admin sem estar logada e não caiu no login');
   await print(page, '01-tela-login');
 
-  // Erra a senha umas 3 vezes de propósito (gente esquece senha) — 401 aqui é esperado.
+  // Erra a senha 2 vezes de propósito (gente esquece senha) — 401 aqui é esperado.
+  // Só 2 pra não bater sozinho no limite de 6 tentativas/15min que o painel já impõe
+  // (esse limite é testado de verdade logo abaixo, não precisa gastar tentativas aqui).
+  let erroUltimaTentativa = '';
   await esperandoErro(estado, async () => {
-    for (const tentativa of ['123456', 'senha', 'gamumodas']) {
+    for (const tentativa of ['123456', 'senha']) {
       await page.locator('input[name="senha"]').fill(tentativa).catch(() => {});
       await page.locator('button[type="submit"]').click({ timeout: 4000 }).catch(() => {});
       await hesitar(600);
-      const erro = await page.locator('[data-erro]:visible').innerText().catch(() => '');
-      if (erro && !textoLegivel(erro)) achar('confuso', onde, 'Mensagem de senha errada usa termo técnico', erro);
+      erroUltimaTentativa = await page.locator('[data-erro]:visible').innerText().catch(() => '');
+      if (erroUltimaTentativa && !textoLegivel(erroUltimaTentativa)) achar('confuso', onde, 'Mensagem de senha errada usa termo técnico', erroUltimaTentativa);
     }
   });
   await print(page, '02-senha-errada-varias-vezes');
@@ -353,7 +374,12 @@ async function adminConfuso(browser) {
   await page.waitForLoadState('load').catch(() => {});
   await hesitar();
   if (!/\/admin\/?$/.test(new URL(page.url()).pathname)) {
-    achar('bug', onde, 'Mesmo com a senha certa não entrou no painel', page.url());
+    const erroFinal = await page.locator('[data-erro]:visible').innerText().catch(() => '');
+    if (/muitas tentativas/i.test(erroFinal)) {
+      achar('nota', onde, 'Limite de tentativas de login (6/15min) bloqueou o teste — isso é o limitador de força bruta funcionando, não um bug. Espere 15min ou reinicie o `astro dev` antes de rodar de novo.');
+    } else {
+      achar('bug', onde, 'Mesmo com a senha certa não entrou no painel', erroFinal || page.url());
+    }
     await ctx.close();
     return;
   }
