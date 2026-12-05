@@ -14,10 +14,10 @@ export const GET: APIRoute = async ({ url, request, clientAddress }) => {
   try {
     const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`, { signal: ctl.signal });
     const d: any = await r.json();
-    if (!r.ok || d?.erro) return json({ erro: 'CEP não encontrado. Preencha à mão.' }, 404);
+    if (!r.ok || d?.erro) return json({ erro: 'CEP não encontrado. Preencha à mão.' });
     return json({ rua: d.logradouro ?? '', bairro: d.bairro ?? '', cidade: d.localidade ?? '', uf: d.uf ?? '' });
   } catch {
-    return json({ erro: 'Não deu para buscar o CEP. Preencha à mão.' }, 502);
+    return json({ erro: 'Não deu para buscar o CEP. Preencha à mão.' }); // 200: não é falha do site, só o serviço de CEP fora do ar
   } finally {
     clearTimeout(t);
   }

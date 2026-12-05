@@ -137,10 +137,13 @@ async function clienteConfuso(browser) {
   }
   await hesitar();
 
-  // Abre o menu do celular e fecha sem escolher nada (gente confusa faz isso)
+  // Abre o menu do celular e fecha sem escolher nada (gente confusa faz isso).
+  // Recarrega antes: a varredura acima pode ter deixado outra janela aberta por cima.
+  await page.goto(BASE + '/', { waitUntil: 'load' }).catch(() => {});
+  await hesitar();
   await tentarClicar(page, '[data-abrir-menu]', { onde });
   await hesitar();
-  const menuAberto = await page.locator('#menu[open]').count();
+  const menuAberto = await page.locator('#menu:not([data-estado="fechado"]), #menu[open]').count(); // o menu agora é um painel (não <dialog>)
   if (!menuAberto) achar('confuso', onde, 'Toquei no menu e não vi nada abrir');
   else {
     await print(page, '02-menu-aberto');
@@ -436,8 +439,11 @@ async function adminConfuso(browser) {
       // Agora acerta a senha de preços pra poder testar o campo de verdade.
       await page.locator('#dialogo-precos input[name="senha"]').fill(SENHA_PRECOS).catch(() => {});
       await page.locator('#dialogo-precos button[type="submit"]').click({ timeout: 3000 }).catch(() => {});
-      await hesitar(500);
-      const liberou = await campoPreco.isEnabled().catch(() => false);
+      let liberou = false;
+      for (let i = 0; i < 16 && !liberou; i++) {
+        liberou = await campoPreco.isEnabled().catch(() => false);
+        if (!liberou) await hesitar(250);
+      }
       if (!liberou) achar('bug', onde, 'Digitei a senha de preços certa e o campo de preço continuou bloqueado');
       await print(page, '07-precos-liberados');
     } else {

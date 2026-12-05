@@ -31,7 +31,9 @@ export function aviso(texto: string, tipo: 'ok' | 'erro' = 'ok') {
 /** Reduz a foto no navegador (máx. 1400px, JPEG) antes de enviar: upload rápido e sem estourar limites. */
 export async function reduzirFoto(arquivo: File, lado = 1400, qualidade = 0.86): Promise<File> {
   if (!/^image\/(jpeg|png|webp)$/.test(arquivo.type)) throw new Error('Use fotos JPG, PNG ou WebP.');
-  const bmp = await createImageBitmap(arquivo);
+  const bmp = await createImageBitmap(arquivo).catch(() => {
+    throw new Error('Não consegui abrir essa foto. Use uma foto JPG, PNG ou WebP.');
+  });
   const fator = Math.min(1, lado / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * fator);

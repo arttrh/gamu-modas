@@ -445,7 +445,7 @@ const quadrado = 'codigo flex h-11 w-11 items-center justify-center rounded-[3px
     try {
       const r = await fetch(`/api/cep?cep=${d}`);
       const e = await r.json();
-      if (!r.ok) {
+      if (!r.ok || e.erro) {
         avisoCep.textContent = e.erro ?? 'Preencha à mão.';
         return;
       }
