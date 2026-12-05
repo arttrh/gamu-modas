@@ -131,8 +131,8 @@ export default function Painel({ dados }: { dados: DadosPainel }) {
         {kpis.map((k) => (
           <a key={k.rotulo} href={k.href} className="group rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2">
             <Card className="flex h-full flex-col transition-colors group-hover:border-[#221a18]">
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-sm text-[#6e5a55]">{k.rotulo}</p>
+              <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                <p className="min-w-0 text-sm text-[#6e5a55]">{k.rotulo}</p>
                 {k.tom && k.tom !== 'neutro' && <Badge variant={tomBadge[k.tom]}>{k.tom === 'alerta' ? 'ver' : 'ok'}</Badge>}
               </div>
               <p className="mt-2 whitespace-nowrap text-2xl font-semibold tracking-[-0.03em] text-[#221a18] tabular-nums sm:text-3xl xl:text-[1.65rem]">{k.valor}</p>

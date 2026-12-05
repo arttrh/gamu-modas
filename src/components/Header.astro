@@ -16,7 +16,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
 
 <header class="cabecalho sticky top-0 z-40 bg-areia" data-cabecalho>
   <div class="mx-auto flex h-[60px] max-w-[1400px] items-center gap-3 px-4 sm:h-16 sm:px-6 lg:h-[72px] lg:px-10">
-    <a href="/" class="min-w-0 shrink text-[1.3rem] sm:text-[1.45rem] lg:text-[1.65rem]" aria-label="GAMU Modas, página inicial">
+    <a href="/" class="min-w-0 shrink text-[1.3rem] max-[350px]:text-[1.05rem] sm:text-[1.45rem] lg:text-[1.65rem]" aria-label="GAMU Modas, página inicial">
       <Wordmark />
     </a>
 
@@ -96,7 +96,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
       <a href="/#loja-fisica" class="item-barra" data-item-barra="1" data-astro-prefetch="viewport"><Icone nome="conversa" tamanho={22} /><span>Loja</span></a>
     </li>
     <li>
-      <button type="button" class="item-barra item-sacola w-full" aria-haspopup="dialog" data-abrir-sacola data-item-barra="2">
+      <button type="button" class="item-barra item-sacola" aria-haspopup="dialog" data-abrir-sacola data-item-barra="2">
         <span class="relative">
           <Icone nome="sacola" tamanho={22} />
           <span class="t-badge" data-open="false" data-contador-sacola aria-hidden="true">
@@ -255,6 +255,7 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   /* Sacola em destaque: bloco de tinta, como o botão principal */
   .item-sacola {
     margin: 0.35rem 0.3rem;
+    width: calc(100% - 0.6rem); /* a margem não pode empurrar o botão para fora da barra */
     height: calc(3.6rem - 0.7rem);
     border-radius: 4px;
     background: var(--color-tinta);

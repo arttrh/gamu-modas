@@ -41,7 +41,7 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
 
   <BarraPrecos />
 
-  <form class="grid gap-4 pb-28 lg:grid-cols-[1.4fr_1fr]" data-form novalidate>
+  <form class="grid gap-4 pb-28 lg:grid-cols-[1.4fr_1fr] [&>*]:min-w-0" data-form novalidate>
     <script is:inline type="application/json" id="dados-produto" set:html={jsonParaScript(inicial)} />
     <script is:inline type="application/json" id="config-admin" set:html={jsonParaScript({ blob })} />
 
@@ -196,8 +196,8 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
       <div class="mx-auto flex max-w-6xl items-center justify-between gap-3">
         <p class="hidden text-sm font-semibold text-[#9c1426] sm:block" role="alert" data-erro></p>
         <div class="ml-auto flex w-full gap-2 sm:w-auto">
-          <a href="/admin/produtos" class="botao botao-claro flex-1 sm:flex-none">Cancelar</a>
-          <button type="submit" class="botao botao-escuro flex-1 sm:flex-none" data-salvar>Salvar produto</button>
+          <a href="/admin/produtos" class="botao botao-claro min-w-0 flex-1 px-3 sm:flex-none sm:px-5">Cancelar</a>
+          <button type="submit" class="botao botao-escuro min-w-0 flex-1 px-3 sm:flex-none sm:px-5" data-salvar>Salvar produto</button>
         </div>
       </div>
     </div>
@@ -253,8 +253,8 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
   function desenharTamanhos() {
     $('[data-tamanhos]').replaceChildren(
       ...estado.tamanhos.map((t, i) => {
-        const nome = el('input', { className: input + ' w-24 uppercase', value: t.nome, maxLength: 8, ariaLabel: 'Tamanho' });
-        const qtd = el('input', { className: input + ' w-24 text-center codigo', type: 'number', min: '0', max: '9999', value: String(t.estoque), ariaLabel: `Estoque do tamanho ${t.nome}` });
+        const nome = el('input', { className: input + ' w-full min-w-0 uppercase', value: t.nome, maxLength: 8, ariaLabel: 'Tamanho' });
+        const qtd = el('input', { className: input + ' w-full min-w-0 text-center codigo', type: 'number', min: '0', max: '9999', value: String(t.estoque), ariaLabel: `Estoque do tamanho ${t.nome}` });
         nome.addEventListener('input', () => (t.nome = nome.value.trim().toUpperCase()));
         qtd.addEventListener('input', () => (t.estoque = Math.max(0, Math.floor(Number(qtd.value) || 0))));
         const rem = el('button', { type: 'button', className: botaoIcone, ariaLabel: `Remover tamanho ${t.nome}` }, '✕');
@@ -262,7 +262,7 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
           estado.tamanhos.splice(i, 1);
           desenharTamanhos();
         });
-        return el('li', { className: 'flex items-center gap-2' }, nome, el('span', { className: 'codigo text-xs text-cacau' }, 'estoque'), qtd, rem);
+        return el('li', { className: 'grid grid-cols-[minmax(0,6rem)_auto_minmax(0,6rem)_auto] items-center gap-2' }, nome, el('span', { className: 'codigo text-xs text-cacau' }, 'estoque'), qtd, rem);
       }),
     );
     form.querySelectorAll<HTMLButtonElement>('[data-add-tamanho]').forEach((b) => (b.hidden = estado.tamanhos.some((t) => t.nome === b.dataset.addTamanho!.toUpperCase())));
@@ -282,7 +282,7 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
     $('[data-cores]').replaceChildren(
       ...estado.cores.map((c, i) => {
         const hex = el('input', { type: 'color', value: c.hex, className: 'h-11 w-14 shrink-0 cursor-pointer border-[1.5px] border-tinta bg-linho p-1', ariaLabel: 'Cor' });
-        const nome = el('input', { className: input + ' min-w-0 flex-1', value: c.nome, maxLength: 30, placeholder: 'Nome da cor', ariaLabel: 'Nome da cor' });
+        const nome = el('input', { className: input + ' w-full min-w-0', value: c.nome, maxLength: 30, placeholder: 'Nome da cor', ariaLabel: 'Nome da cor' });
         hex.addEventListener('input', () => (c.hex = hex.value));
         nome.addEventListener('input', () => {
           // Vídeos ligados a esta cor acompanham o novo nome (senão o vínculo se perdia ao salvar)
@@ -301,7 +301,7 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
           desenharCores();
           desenharVideos();
         });
-        const dica = el('p', { className: 'codigo w-full text-xs text-cacau' });
+        const dica = el('p', { className: 'codigo col-span-full text-xs text-cacau' });
         const atualizarDica = () => {
           const pr = nomeMaisProximo(c.hex);
           const erro = conferirNomeTom(c.nome, c.hex);
@@ -311,7 +311,7 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
         hex.addEventListener('input', atualizarDica);
         nome.addEventListener('input', atualizarDica);
         atualizarDica();
-        const caixa = el('li', { className: 'flex flex-wrap items-center gap-2' }, hex, nome, gota, rem, dica);
+        const caixa = el('li', { className: 'grid grid-cols-[3.5rem_minmax(0,1fr)_auto_auto] items-center gap-2' }, hex, nome, gota, rem, dica);
         return caixa;
       }),
     );
@@ -589,9 +589,10 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
           estado.imagens.splice(i + d, 0, x);
           desenharFotos();
         };
-        const esq = el('button', { type: 'button', className: botaoIcone, ariaLabel: 'Mover para antes', disabled: i === 0 }, '←');
-        const dir = el('button', { type: 'button', className: botaoIcone, ariaLabel: 'Mover para depois', disabled: i === estado.imagens.length - 1 }, '→');
-        const rem = el('button', { type: 'button', className: botaoIcone + ' text-[#9c1426]', ariaLabel: 'Remover foto' }, '✕');
+        const mini = botaoIcone.replace('w-10 shrink-0', 'w-full min-w-0');
+        const esq = el('button', { type: 'button', className: mini, ariaLabel: 'Mover para antes', disabled: i === 0 }, '←');
+        const dir = el('button', { type: 'button', className: mini, ariaLabel: 'Mover para depois', disabled: i === estado.imagens.length - 1 }, '→');
+        const rem = el('button', { type: 'button', className: mini + ' text-[#9c1426]', ariaLabel: 'Remover foto' }, '✕');
         esq.addEventListener('click', () => mover(-1));
         dir.addEventListener('click', () => mover(1));
         rem.addEventListener('click', () => {
@@ -600,14 +601,14 @@ const blob = !!env('BLOB_READ_WRITE_TOKEN');
         });
         return el(
           'li',
-          { className: 'flex flex-col gap-1.5' },
+          { className: 'flex min-w-0 flex-col gap-1.5' },
           el(
             'div',
             { className: 'relative aspect-[4/5] overflow-hidden border-[1.5px] border-tinta bg-areia p-[3px]' },
             el('div', { className: 'h-full w-full overflow-hidden' }, el('img', { src: url, alt: `Foto ${i + 1}`, className: 'h-full w-full object-cover' })),
             ...(i === 0 ? [el('span', { className: 'codigo absolute top-1.5 left-1.5 bg-tinta px-1.5 py-0.5 text-[0.7rem] text-linho' }, 'Capa')] : []),
           ),
-          el('div', { className: 'flex justify-between' }, esq, rem, dir),
+          el('div', { className: 'grid grid-cols-3 gap-1' }, esq, rem, dir),
         );
       }),
     );
