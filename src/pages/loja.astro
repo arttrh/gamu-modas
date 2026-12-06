@@ -6,6 +6,7 @@ import Selo from '../components/Selo.astro';
 import Layout from '../layouts/Layout.astro';
 import { catalogoPublico } from '../server/catalogo';
 import { getLoja } from '../server/config';
+import { disponivel } from '../lib/formato';
 
 export const prerender = false;
 
@@ -17,6 +18,26 @@ const emOrdem = [...produtos].sort(
     (ordemSecao.get(codigo(a.id)[0]) ?? 0) - (ordemSecao.get(codigo(b.id)[0]) ?? 0) ||
     codigo(a.id).localeCompare(codigo(b.id), 'pt-BR', { numeric: true }),
 );
+// Opções dos filtros: só o que existe no catálogo (tamanhos com estoque, cores sem repetir)
+const ordemTamanho = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'U', 'ÚNICO'];
+const tamanhosOpcoes = [...new Set(produtos.flatMap((p) => p.tamanhos.filter((t) => t.estoque > 0).map((t) => t.nome)))].sort((a, b) => {
+  const ia = ordemTamanho.indexOf(a.toUpperCase());
+  const ib = ordemTamanho.indexOf(b.toUpperCase());
+  if (ia >= 0 || ib >= 0) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  return a.localeCompare(b, 'pt-BR', { numeric: true });
+});
+const coresMapa = new Map<string, string>();
+for (const p of produtos) for (const c of p.cores) if (!coresMapa.has(c.nome.toLowerCase())) coresMapa.set(c.nome.toLowerCase(), c.hex);
+const coresOpcoes = produtos
+  .flatMap((p) => p.cores)
+  .filter((c, i, l) => l.findIndex((x) => x.nome.toLowerCase() === c.nome.toLowerCase()) === i)
+  .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+const precos = produtos.map((p) => Math.floor(p.precoPromocional && p.precoPromocional < p.preco ? p.precoPromocional : p.preco));
+const precoMin = precos.length ? Math.min(...precos) : 0;
+const precoMax = precos.length ? Math.ceil(Math.max(...precos)) : 0;
+const temEsgotado = produtos.some((p) => !disponivel(p));
+const chip =
+  'inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-[3px] border-[1.5px] border-tinta px-3 text-sm transition-colors hover:bg-linho aria-pressed:bg-tinta aria-pressed:text-linho';
 const temPromo = produtos.some((p) => p.precoPromocional && p.precoPromocional < p.preco);
 const filtro =
   'flex min-h-12 w-full items-center gap-3 border-b border-dashed border-tinta/30 text-left transition-colors hover:bg-linho aria-pressed:bg-tinta aria-pressed:text-linho';
@@ -58,7 +79,58 @@ const filtro =
           </div>
         </div>
 
+        {
+          tamanhosOpcoes.length > 0 && (
+            <div role="group" aria-label="Filtrar por tamanho">
+              <p class="rotulo border-b-[1.5px] border-tinta pb-2">Tamanho</p>
+              <div class="flex flex-wrap gap-2 pt-3">
+                {tamanhosOpcoes.map((t) => (
+                  <button type="button" data-tamanho={t} aria-pressed="false" class={chip}>
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
+        }
+
+        {
+          coresOpcoes.length > 0 && (
+            <div role="group" aria-label="Filtrar por cor">
+              <p class="rotulo border-b-[1.5px] border-tinta pb-2">Cor</p>
+              <div class="flex flex-wrap gap-2 pt-3">
+                {coresOpcoes.map((c) => (
+                  <button type="button" data-cor={c.nome} aria-pressed="false" title={c.nome} class={chip + ' max-w-full !px-2.5'}>
+                    <span class="size-4 shrink-0 rounded-full border border-tinta/50" style={`background:${c.hex}`} aria-hidden="true" />
+                    <span class="min-w-0 truncate">{c.nome}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
+        }
+
+        {
+          precoMax > precoMin && (
+            <div role="group" aria-label="Faixa de preço">
+              <p class="rotulo border-b-[1.5px] border-tinta pb-2">Preço (R$)</p>
+              <div class="flex items-center gap-2 pt-3">
+                <input type="number" inputmode="numeric" min="0" step="1" data-preco-min placeholder={String(precoMin)} aria-label="Preço mínimo" class="campo min-w-0 text-center" />
+                <span class="codigo" aria-hidden="true">–</span>
+                <input type="number" inputmode="numeric" min="0" step="1" data-preco-max placeholder={String(precoMax)} aria-label="Preço máximo" class="campo min-w-0 text-center" />
+              </div>
+            </div>
+          )
+        }
+
         <div class="flex flex-wrap items-end gap-3 lg:flex-col lg:items-stretch">
+          {
+            temEsgotado && (
+              <button type="button" data-so-disponivel aria-pressed="false" class="botao botao-claro botao-sm aria-pressed:bg-tinta aria-pressed:text-linho">
+                Só o que tem em estoque
+              </button>
+            )
+          }
           {
             temPromo && (
               <button type="button" data-promo aria-pressed="false" class="botao botao-claro botao-sm aria-pressed:bg-tinta aria-pressed:text-linho">
@@ -85,7 +157,7 @@ const filtro =
 
         <div class="quadro mt-4 hidden flex-col items-start gap-3 bg-linho p-6 sm:p-8" data-sem-resultado>
           <p class="gotico text-[2.4rem] leading-none">Nada por aqui ainda</p>
-          <p class="max-w-md text-cacau">Tente outra palavra (calça, vestido, preto…) ou o código, ou fale com a gente: às vezes a peça está chegando.</p>
+          <p class="max-w-md text-cacau">Tente outra palavra (calça, vestido, preto…), tire algum filtro ou use o código, ou fale com a gente: às vezes a peça está chegando.</p>
           <button type="button" class="botao botao-claro botao-sm mt-2" data-limpar>Limpar filtros</button>
         </div>
 
@@ -134,6 +206,11 @@ const filtro =
   const chips = [...form.querySelectorAll<HTMLButtonElement>('button[data-categoria]')];
   const botaoPromo = form.querySelector<HTMLButtonElement>('[data-promo]');
   const ordem = form.querySelector<HTMLSelectElement>('[data-ordem]')!;
+  const botoesTam = [...form.querySelectorAll<HTMLButtonElement>('button[data-tamanho]')];
+  const botoesCor = [...form.querySelectorAll<HTMLButtonElement>('button[data-cor]')];
+  const campoMin = form.querySelector<HTMLInputElement>('[data-preco-min]');
+  const campoMax = form.querySelector<HTMLInputElement>('[data-preco-max]');
+  const botaoEstoque = form.querySelector<HTMLButtonElement>('[data-so-disponivel]');
   const grade = document.querySelector<HTMLElement>('[data-grade]')!;
   const cards = [...grade.querySelectorAll<HTMLElement>('[data-produto]')];
   cards.forEach((c, i) => (c.dataset.pos = String(i)));
@@ -155,16 +232,32 @@ const filtro =
   let categoria = params.get('categoria') ?? '';
   if (!chips.some((c) => c.dataset.categoria === categoria)) categoria = '';
   let soPromo = params.get('promo') === '1' && !!botaoPromo;
+  const lista = (k: string, validos: string[]) => (params.get(k) ?? '').split(',').filter((v) => validos.includes(v));
+  const tamanhosSel = new Set(lista('tamanho', botoesTam.map((b) => b.dataset.tamanho ?? '')));
+  const coresSel = new Set(lista('cor', botoesCor.map((b) => b.dataset.cor ?? '')));
+  let soEstoque = params.get('estoque') === '1' && !!botaoEstoque;
+  if (campoMin) campoMin.value = /^\d+$/.test(params.get('min') ?? '') ? params.get('min')! : '';
+  if (campoMax) campoMax.value = /^\d+$/.test(params.get('max') ?? '') ? params.get('max')! : '';
   busca.value = params.get('busca') ?? '';
   ordem.value = ['catalogo', 'novos', 'menor', 'maior'].includes(params.get('ordem') ?? '') ? params.get('ordem')! : 'catalogo';
 
   function aplicar() {
     const relevancia = indice.buscar(busca.value);
     let visiveis = 0;
+    const min = campoMin?.value ? Number(campoMin.value) : 0;
+    const max = campoMax?.value ? Number(campoMax.value) : Infinity;
     for (const card of cards) {
+      const tams = (card.dataset.tamanhos ?? '').split('|');
+      const cors = (card.dataset.coresLista ?? '').split('|');
+      const preco = Number(card.dataset.preco);
       const ok =
         (!categoria || card.dataset.categoria === categoria) &&
         (!soPromo || card.dataset.promo === '1') &&
+        (!soEstoque || card.dataset.disponivel === '1') &&
+        (!tamanhosSel.size || [...tamanhosSel].some((t) => tams.includes(t))) &&
+        (!coresSel.size || [...coresSel].some((c) => cors.includes(c))) &&
+        preco >= min &&
+        preco <= max &&
         (!relevancia || relevancia.has(card.dataset.id ?? ''));
       card.hidden = !ok;
       if (ok) visiveis++;
@@ -185,6 +278,9 @@ const filtro =
 
     chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.categoria === categoria)));
     botaoPromo?.setAttribute('aria-pressed', String(soPromo));
+    botaoEstoque?.setAttribute('aria-pressed', String(soEstoque));
+    botoesTam.forEach((b) => b.setAttribute('aria-pressed', String(tamanhosSel.has(b.dataset.tamanho ?? ''))));
+    botoesCor.forEach((b) => b.setAttribute('aria-pressed', String(coresSel.has(b.dataset.cor ?? ''))));
     contagem.textContent = `${visiveis} ${visiveis === 1 ? 'peça' : 'peças'}`;
     semResultado.classList.toggle('hidden', visiveis > 0);
     semResultado.classList.toggle('flex', visiveis === 0);
@@ -196,6 +292,11 @@ const filtro =
     def('busca', busca.value, !busca.value);
     def('promo', '1', !soPromo);
     def('ordem', ordem.value, ordem.value === 'catalogo');
+    def('tamanho', [...tamanhosSel].join(','), !tamanhosSel.size);
+    def('cor', [...coresSel].join(','), !coresSel.size);
+    def('estoque', '1', !soEstoque);
+    def('min', campoMin?.value ?? '', !campoMin?.value);
+    def('max', campoMax?.value ?? '', !campoMax?.value);
     history.replaceState(null, '', url);
   }
 
@@ -209,6 +310,15 @@ const filtro =
     soPromo = !soPromo;
     aplicar();
   });
+  const alternar = (set: Set<string>, v: string) => (set.has(v) ? set.delete(v) : set.add(v));
+  botoesTam.forEach((b) => b.addEventListener('click', () => (alternar(tamanhosSel, b.dataset.tamanho ?? ''), aplicar())));
+  botoesCor.forEach((b) => b.addEventListener('click', () => (alternar(coresSel, b.dataset.cor ?? ''), aplicar())));
+  botaoEstoque?.addEventListener('click', () => {
+    soEstoque = !soEstoque;
+    aplicar();
+  });
+  campoMin?.addEventListener('input', aplicar);
+  campoMax?.addEventListener('input', aplicar);
   busca.addEventListener('input', aplicar);
   ordem.addEventListener('change', aplicar);
   form.addEventListener('submit', (e) => {
@@ -218,6 +328,11 @@ const filtro =
   document.querySelector('[data-limpar]')!.addEventListener('click', () => {
     categoria = '';
     soPromo = false;
+    soEstoque = false;
+    tamanhosSel.clear();
+    coresSel.clear();
+    if (campoMin) campoMin.value = '';
+    if (campoMax) campoMax.value = '';
     busca.value = '';
     aplicar();
   });
