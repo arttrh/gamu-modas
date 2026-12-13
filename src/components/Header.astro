@@ -556,15 +556,6 @@ const ativoInicial = Math.max(0, indice.findIndex((i) => i.atual));
     right: -12px;
   }
 
-  .cabecalho {
-    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  /* só no celular a barra sai da frente ao descer */
-  @media (max-width: 767px) {
-    .cabecalho[data-escondido='true'] {
-      transform: translateY(-100%);
-    }
-  }
   .menu {
     position: fixed;
     inset: 0;
@@ -680,6 +671,39 @@ const ativoInicial = Math.max(0, indice.findIndex((i) => i.atual));
     transition: opacity 0.18s ease-in;
   }
 
+  /* Celular: o quadro é uma janela que desce. Só usa transform, que o aparelho anima sem redesenhar
+     a tela (o recorte com clip-path engasgava). A janela sobe e o conteúdo desce na mesma medida,
+     então o que está dentro fica parado. */
+  @media (max-width: 639px) {
+    .menu-caixa {
+      overflow: clip;
+      transform: translate3d(0, calc(-100% + var(--alt, 60px)), 0);
+    }
+    .menu .painel-menu {
+      clip-path: none;
+      transform: translate3d(0, calc(100% - var(--alt, 60px)), 0);
+    }
+    .menu .moldura {
+      background: none;
+      border-bottom: 1.5px solid var(--color-tinta);
+      clip-path: none;
+    }
+    .menu[data-estado='aberto'] .menu-caixa,
+    .menu[data-estado='aberto'] .painel-menu {
+      transform: translate3d(0, 0, 0);
+      transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .menu[data-estado='fechando'] .menu-caixa,
+    .menu[data-estado='fechando'] .painel-menu {
+      transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .menu[data-estado='aberto'] .rev {
+      transition:
+        opacity 0.3s ease-out calc(var(--i, 0) * 22ms + 60ms),
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 22ms + 60ms);
+    }
+  }
+
   /* Busca: a camada cobre a barra do cabeçalho e entra deslizando da lupa */
   .busca-cab {
     display: none;
@@ -708,13 +732,13 @@ const ativoInicial = Math.max(0, indice.findIndex((i) => i.atual));
     display: none;
   }
   @media (prefers-reduced-motion: reduce) {
-    .cabecalho,
     .capsula,
     .celula,
     .loja-fisica,
     .indice-item,
     .botao-menu-linhas span,
     .menu .menu-fundo,
+    .menu .menu-caixa,
     .menu .painel-menu,
     .menu .moldura,
     .menu .rev {
@@ -756,8 +780,10 @@ const ativoInicial = Math.max(0, indice.findIndex((i) => i.atual));
       img.removeAttribute('data-src');
     });
   // As fotos chegam antes de abrir: decodificar no meio da animação dava tranco
+  const telaLarga = window.matchMedia('(min-width: 768px)');
   function aquecer() {
-    previas.filter((p) => !p.hidden).forEach(carregar);
+    // no celular as prévias grandes não aparecem: baixar as fotos delas só pesava
+    if (telaLarga.matches) previas.filter((p) => !p.hidden).forEach(carregar);
     entradas.forEach(carregar);
   }
   gatilho.addEventListener('pointerenter', aquecer);
@@ -782,6 +808,7 @@ const ativoInicial = Math.max(0, indice.findIndex((i) => i.atual));
   function medirBarra() {
     const c = capsula.getBoundingClientRect();
     menu.style.setProperty('--topo', `${Math.max(0, c.top)}px`);
+    menu.style.setProperty('--alt', `${c.height}px`);
     const q = caixaMenu.getBoundingClientRect();
     menu.style.setProperty('--l', `${Math.max(0, c.left - q.left)}px`);
     menu.style.setProperty('--r', `${Math.max(0, q.right - c.right)}px`);
@@ -904,7 +931,6 @@ const ativoInicial = Math.max(0, indice.findIndex((i) => i.atual));
   let tempoBusca = 0;
   function abrirBusca() {
     clearTimeout(tempoBusca);
-    cab0.dataset.escondido = 'false';
     cab0.dataset.busca = 'abrindo';
     lupa.setAttribute('aria-expanded', 'true');
     campoBusca.focus({ preventScroll: true });
@@ -928,7 +954,7 @@ const ativoInicial = Math.max(0, indice.findIndex((i) => i.atual));
     if (buscaAberta() && !cab0.contains(e.target as Node)) fecharBusca();
   });
 
-  // Rolou: a cápsula recolhe. No celular ela também some ao descer e volta ao subir.
+  // Rolou: a cápsula recolhe, mas continua à vista (no celular também)
   const cab = document.querySelector<HTMLElement>('[data-cabecalho]')!;
   // folga entre recolher (80px) e abrir (24px): parado na divisa, a barra não fica piscando
   const recolher = () => {
@@ -938,16 +964,6 @@ const ativoInicial = Math.max(0, indice.findIndex((i) => i.atual));
   };
   window.addEventListener('scroll', recolher, { passive: true });
   recolher();
-  let ultimoY = window.scrollY;
-  window.addEventListener(
-    'scroll',
-    () => {
-      const y = window.scrollY;
-      if (Math.abs(y - ultimoY) > 6) cab.dataset.escondido = String(y > ultimoY && y > 240 && !document.querySelector('dialog[open]') && !menuAberto() && !(cab.dataset.busca === 'aberta' || cab.dataset.busca === 'abrindo'));
-      ultimoY = y;
-    },
-    { passive: true },
-  );
 
   // Contador (notification badge) + círculo de caneta nas peças que estão na sacola
   let anterior = -1;
