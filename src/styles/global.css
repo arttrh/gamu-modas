@@ -58,6 +58,7 @@
 
 @layer base {
   html {
+    scrollbar-gutter: stable;
     scroll-behavior: smooth;
     overflow-x: clip;
     -webkit-text-size-adjust: 100%;
@@ -575,35 +576,6 @@
   background-size: 100% 1.5px;
 }
 
-/* cortina de "voltar ao início" */
-.cortina {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-tinta);
-  color: var(--color-linho);
-  will-change: transform;
-}
-.cortina-marca {
-  font-size: clamp(2.4rem, 9vw, 5rem);
-  line-height: 1;
-  white-space: nowrap;
-}
-.cortina-marca b {
-  font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-.cortina-marca i {
-  font-family: var(--font-jost);
-  font-style: normal;
-  font-weight: 300;
-  letter-spacing: 0.18em;
-}
-
 /* botões flutuantes */
 .flutuante {
   position: fixed;
@@ -1092,3 +1064,38 @@
 }
 .entrega-op input:checked + span { background: var(--color-tinta, #2a1a17); color: var(--color-linho, #fbf6f2); }
 .entrega-op input:focus-visible + span { outline: 2px solid var(--color-rose, #d9a99a); outline-offset: 2px; }
+
+/* Célula que completa a última linha da grade (ver FimGrade.astro) */
+.sobra { grid-column: span var(--s1); }
+@media (min-width: 640px) { .sobra { grid-column: span var(--s2); } }
+@media (min-width: 1024px) { .sobra { grid-column: span var(--s3); } }
+@media (min-width: 1280px) { .sobra { grid-column: span var(--s4); } }
+@media (min-width: 1536px) { .sobra { grid-column: span var(--s5); } }
+
+/* transição da logo: só o nome da loja, grande e numa linha, com as letras do logotipo */
+.transicao-titulo.marca {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.28em;
+  font-size: clamp(2.2rem, 10vw, 5.5rem);
+  line-height: 1;
+  white-space: nowrap;
+}
+.transicao-titulo.marca .t-l1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.transicao-titulo.marca .t-l1 .alt {
+  font-family: var(--font-gotico);
+  font-weight: 800;
+}
+.transicao-titulo.marca .t-l2 {
+  font-family: var(--font-jost);
+  font-weight: 300;
+  letter-spacing: 0.18em;
+}
+.transicao-foto[hidden] {
+  display: none;
+}

@@ -1,0 +1,141 @@
+---
+import { disponivel, emPromocao, formatarPreco, precoFinal } from '../lib/formato';
+import type { Produto } from '../server/tipos';
+import BotaoSeta from './BotaoSeta.astro';
+import FotoProduto from './FotoProduto.astro';
+import Icone from './Icone.astro';
+
+/**
+ * Página de uma seção, como uma folha do catálogo: foto grande de um lado e o índice das peças
+ * do outro. Funciona com 1 ou 30 peças, sem célula sobrando.
+ */
+type Props = {
+  letra: string;
+  nome: string;
+  pecas: Produto[];
+  codigo: (id: string) => string;
+};
+
+const { letra, nome, pecas, codigo } = Astro.props;
+// à venda primeiro; esgotadas descem para o fim
+const ordenadas = [...pecas].sort((a, b) => Number(disponivel(b)) - Number(disponivel(a)));
+const lista = ordenadas.slice(0, 5);
+const capa = ordenadas.find((p) => disponivel(p) && p.imagens.length) ?? ordenadas.find((p) => p.imagens.length);
+---
+
+<div class:list={['quadro overflow-hidden', capa && 'lg:grid lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]']} data-secao-lista>
+  {
+    capa && (
+      <a
+        href={`/produto/${capa.slug}`}
+        class="group relative block aspect-[4/5] border-b-[1.5px] border-tinta sm:aspect-[5/4] lg:aspect-auto lg:min-h-[36rem] lg:border-r-[1.5px] lg:border-b-0"
+        tabindex="-1"
+        aria-hidden="true"
+        data-capa
+      >
+        <img
+          src={capa.imagens[0]}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          class="absolute inset-0 h-full w-full object-cover object-[50%_25%] transition-opacity duration-200 motion-reduce:transition-none"
+          data-capa-foto
+        />
+        <span class="absolute bottom-3 left-3 flex max-w-[calc(100%-1.5rem)] items-center gap-3 rounded-[3px] border-[1.5px] border-tinta bg-linho px-3 py-2 text-sm">
+          <span class="codigo shrink-0" data-capa-codigo>{codigo(capa.id)}</span>
+          <span class="truncate uppercase" data-capa-nome>{capa.nome}</span>
+        </span>
+      </a>
+    )
+  }
+
+  <div class="flex min-w-0 flex-col">
+    <div class="flex items-center gap-4 border-b-[1.5px] border-tinta bg-rose px-4 py-3 sm:px-6">
+      <span class="chave bg-tinta text-linho" aria-hidden="true">{letra}</span>
+      <h2 id="t-secao" class="titulo-secao min-w-0 flex-1">Seção {nome}</h2>
+      <span class="codigo shrink-0 text-sm max-sm:hidden">{pecas.length} {pecas.length === 1 ? 'peça' : 'peças'}</span>
+    </div>
+
+    <ul class="flex flex-1 flex-col">
+      {
+        lista.map((p) => {
+          const ok = disponivel(p);
+          return (
+            <li class="flex flex-1 border-b-[1.5px] border-tinta">
+              <a
+                href={`/produto/${p.slug}`}
+                class="group/linha flex min-h-24 w-full items-center gap-4 px-4 py-4 transition-colors -outline-offset-4 hover:bg-linho sm:gap-6 sm:px-6"
+                data-foto={p.imagens[0]}
+                data-codigo={codigo(p.id)}
+                data-nome={p.nome}
+              >
+                <span class:list={['h-24 w-[4.5rem] shrink-0 overflow-hidden rounded-[3px] border-[1.5px] border-tinta', capa && 'lg:hidden', !ok && 'opacity-55 grayscale']}>
+                  <FotoProduto src={p.imagens[0]} alt="" decorativa class="[&>span]:hidden" />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class:list={['codigo block text-[0.95rem] text-cacau', !ok && 'line-through']}>{codigo(p.id)}</span>
+                  <span class:list={['gotico mt-1 block text-[1.35rem] leading-tight text-balance sm:text-[1.9rem]', !ok && 'text-cacau line-through decoration-[1.5px]']}>{p.nome}</span>
+                  {ok && (
+                    <span class="codigo mt-2 flex flex-wrap gap-x-3 text-[0.8rem] font-medium text-cacau">
+                      <span class="sr-only">Tamanhos</span>
+                      {p.tamanhos.filter((t) => t.estoque > 0).map((t) => <span>{t.nome}</span>)}
+                    </span>
+                  )}
+                  <span class="codigo mt-2 flex flex-wrap items-baseline gap-x-2 text-base sm:hidden">
+                    {ok ? formatarPreco(precoFinal(p)) : <span class="text-cacau">Esgotado</span>}
+                  </span>
+                </span>
+                <span class="codigo flex shrink-0 flex-col items-end text-lg max-sm:hidden">
+                  {ok ? (
+                    <>
+                      {emPromocao(p) && <s class="text-sm font-medium text-cacau">{formatarPreco(p.preco)}</s>}
+                      <span>{formatarPreco(precoFinal(p))}</span>
+                    </>
+                  ) : (
+                    <span class="text-cacau">Esgotado</span>
+                  )}
+                </span>
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-[3px] border-[1.5px] border-tinta transition-colors group-hover/linha:bg-tinta group-hover/linha:text-linho max-[359px]:hidden" aria-hidden="true">
+                  <Icone nome="seta" tamanho={17} />
+                </span>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+
+    <div class="p-4 sm:p-6">
+      <BotaoSeta href={`/loja?categoria=${encodeURIComponent(nome)}`} variante="claro" class="max-sm:w-full">
+        Ver a seção {letra} inteira
+      </BotaoSeta>
+    </div>
+  </div>
+</div>
+
+<script>
+  // No computador, passar o mouse (ou focar) numa peça troca a foto grande
+  for (const caixa of document.querySelectorAll<HTMLElement>('[data-secao-lista]')) {
+    const capa = caixa.querySelector<HTMLAnchorElement>('[data-capa]');
+    if (!capa) continue;
+    const foto = capa.querySelector<HTMLImageElement>('[data-capa-foto]')!;
+    for (const linha of caixa.querySelectorAll<HTMLAnchorElement>('a[data-foto]')) {
+      const trocar = () => {
+        const nova = linha.dataset.foto!;
+        if (!nova || foto.getAttribute('src') === nova) return;
+        const prox = new Image();
+        prox.src = nova;
+        foto.style.opacity = '0.35';
+        prox.decode().finally(() => {
+          foto.src = nova;
+          foto.style.opacity = '';
+          capa.href = linha.href;
+          capa.querySelector('[data-capa-codigo]')!.textContent = linha.dataset.codigo!;
+          capa.querySelector('[data-capa-nome]')!.textContent = linha.dataset.nome!;
+        });
+      };
+      linha.addEventListener('pointerenter', trocar);
+      linha.addEventListener('focus', trocar);
+    }
+  }
+</script>

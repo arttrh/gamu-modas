@@ -1,0 +1,29 @@
+---
+import Icone from './Icone.astro';
+
+/** Célula que fecha a grade da capa: ocupa o que sobrar da última linha e leva ao catálogo. */
+type Props = {
+  /** quantas peças há na grade */
+  pecas: number;
+  /** total de peças no catálogo */
+  total: number;
+  /** colunas da grade em cada tela: celular, sm, lg, xl, 2xl */
+  colunas: [number, number, number, number, number];
+};
+
+const { pecas, total, colunas } = Astro.props;
+// sobra zero = linha inteira
+const estilo = colunas.map((c, i) => `--s${i + 1}:${c - (pecas % c)}`).join(';');
+---
+
+<li class="sobra @container flex !p-0" style={estilo}>
+  <a href="/loja" class="group/fim flex min-h-28 w-full flex-col justify-between gap-4 bg-rose p-3 transition-colors -outline-offset-4 hover:bg-tinta hover:text-linho sm:p-4">
+    <span class="gotico text-[clamp(1.1rem,17cqi,2rem)] leading-none">Ver o catálogo</span>
+    <span class="flex flex-wrap items-end justify-between gap-2">
+      <span class="codigo text-[0.85rem]">{total} {total === 1 ? 'peça' : 'peças'}</span>
+      <span class="flex size-11 shrink-0 items-center justify-center rounded-[3px] border-[1.5px] border-current" aria-hidden="true">
+        <Icone nome="seta" tamanho={17} />
+      </span>
+    </span>
+  </a>
+</li>

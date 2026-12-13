@@ -9,7 +9,7 @@
  *  - magnético: botões pequenos seguem o cursor de leve
  *  - pressão: todo botão afunda (escala) ao toque, no mouse e no celular
  *  - link-roll: o texto do link rola e revela uma cópia por baixo, letra a letra
- *  - cortina: voltar ao início cobre a tela, rola e descobre (transição de página)
+ *  - logo: cortina rosé com o nome da loja, de qualquer página até o início
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -141,40 +141,10 @@ function dividirLink(el: HTMLElement) {
   });
 }
 
-/* ---------- Cortina: voltar ao início ---------- */
-let cortina: HTMLElement | null = null;
+/* ---------- Voltar ao topo: só a rolagem suave, sem cortina ---------- */
 let ocupado = false;
-function criarCortina() {
-  if (cortina) return cortina;
-  cortina = document.createElement('div');
-  cortina.className = 'cortina';
-  cortina.setAttribute('aria-hidden', 'true');
-  cortina.innerHTML = '<span class="cortina-marca"><b>GAMU</b> <i>MODAS</i></span>';
-  document.body.append(cortina);
-  return cortina;
-}
 export function voltarAoInicio() {
-  if (ocupado) return;
-  if (calmo() || window.scrollY < 40) {
-    window.scrollTo({ top: 0, behavior: calmo() ? 'auto' : 'smooth' });
-    return;
-  }
-  ocupado = true;
-  const c = criarCortina();
-  const marca = c.querySelector('.cortina-marca')!;
-  c.style.display = 'flex';
-  gsap
-    .timeline({
-      onComplete: () => {
-        c.style.display = 'none';
-        ocupado = false;
-      },
-    })
-    .fromTo(c, { yPercent: 100 }, { yPercent: 0, duration: 0.55, ease: 'power4.inOut' })
-    .fromTo(marca, { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.4, ease: mov.saida }, '-=0.25')
-    .add(() => window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }))
-    .to(marca, { yPercent: -40, opacity: 0, duration: 0.3, ease: mov.entrada }, '+=0.12')
-    .to(c, { yPercent: -100, duration: 0.6, ease: 'power4.inOut' }, '-=0.1');
+  window.scrollTo({ top: 0, behavior: calmo() ? 'auto' : 'smooth' });
 }
 
 /* ---------- Embaralhar: letras trocam até se fixar ---------- */
@@ -262,6 +232,7 @@ interface DadosTransicao {
   nome: string;
   foto: string;
   ar?: number;
+  marca?: boolean;
 }
 const partes = () => {
   const t = document.querySelector<HTMLElement>('[data-transicao]');
@@ -275,6 +246,64 @@ const partes = () => {
     cont: t.querySelector<HTMLElement>('[data-t-cont]')!,
   };
 };
+
+function limparTransicao() {
+  document.documentElement.classList.remove('trans-ativa');
+  const x = partes();
+  if (!x) return;
+  x.t.classList.remove('ativa');
+  x.titulo.classList.remove('marca');
+  x.foto.hidden = false;
+  gsap.set([x.cortina, x.foto, x.titulo, x.cont], { clearProps: 'all' });
+}
+
+/** Segunda metade: o miolo sobe e some, a cortina desce e revela a página. */
+function abrirCortina(x: NonNullable<ReturnType<typeof partes>>, fim: () => void) {
+  gsap
+    .timeline({ onComplete: fim })
+    .to([x.foto, x.titulo, x.cont], { y: -28, opacity: 0, duration: 0.35, ease: 'power2.in' }, 0)
+    .to(x.cortina, { y: '150vh', duration: 0.95, ease: 'power4.inOut' }, 0.12);
+}
+
+/** Clique na logo: cortina rosé com o nome da loja. Na primeira tela do início só sobe ao topo (sem cortina). */
+function irPelaLogo() {
+  const x = partes();
+  const noInicio = location.pathname === '/' && !location.search;
+  if (!x) return location.assign('/');
+  if (ocupado) return;
+  ocupado = true;
+  if (!noInicio) fetch('/', { credentials: 'same-origin', priority: 'low' } as RequestInit).catch(() => {});
+  x.foto.hidden = true;
+  x.titulo.classList.add('marca');
+  x.t.classList.add('ativa');
+  gsap.set(x.cortina, { y: '130vh' });
+  gsap.set([x.titulo, x.cont], { opacity: 0 });
+  const cont = { v: 0 };
+  x.cont.textContent = '000';
+  gsap
+    .timeline({
+      onComplete: () => {
+        if (noInicio) {
+          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+          abrirCortina(x, () => {
+            limparTransicao();
+            ocupado = false;
+          });
+          return;
+        }
+        try {
+          sessionStorage.setItem('gamu-trans', JSON.stringify({ nome: 'GAMU MODAS', foto: '', marca: true } satisfies DadosTransicao));
+        } catch {}
+        location.assign('/');
+      },
+    })
+    .to(x.cortina, { y: 0, duration: 0.65, ease: 'power3.inOut' }, 0)
+    .add(() => embaralharTitulo(x.titulo, 'GAMU MODAS', 0.7), 0.4)
+    .fromTo(x.titulo, { y: 32, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: mov.saida, immediateRender: false }, 0.4)
+    .set(x.cont, { opacity: 1 }, 0.4)
+    .to(cont, { v: 100, duration: 0.75, ease: 'power1.inOut', onUpdate: () => (x.cont.textContent = String(Math.round(cont.v)).padStart(3, '0')) }, 0.4)
+    .to({}, { duration: 0.2 });
+}
 
 async function sairParaPeca(a: HTMLAnchorElement) {
   const x = partes();
@@ -333,32 +362,29 @@ function chegadaTransicao() {
     raiz.classList.remove('trans-ativa');
     return;
   }
-  const limpar = () => {
-    raiz.classList.remove('trans-ativa');
-    x.t.classList.remove('ativa');
-    gsap.set([x.cortina, x.foto, x.titulo, x.cont], { clearProps: 'all' });
-  };
+  x.titulo.classList.toggle('marca', !!dados.marca);
+  x.foto.hidden = !!dados.marca && !dados.foto;
   x.foto.style.setProperty('--ar', String(dados.ar ?? 0.75));
   x.img.src = dados.foto;
   x.cont.textContent = '100';
   embaralharTitulo(x.titulo, dados.nome, 0, true);
-  if (calmo()) return limpar();
+  if (calmo()) return limparTransicao();
   const pronto = new Promise<void>((ok) => {
     if (document.readyState === 'complete') ok();
     else window.addEventListener('load', () => ok(), { once: true });
   });
   const espera = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
-  setTimeout(limpar, 5000); // rede de segurança: nunca deixa a tela coberta
+  // enquanto abre, a logo não dispara outra cortina por cima
+  ocupado = true;
+  const fim = () => {
+    clearTimeout(rede);
+    ocupado = false;
+    limparTransicao();
+  };
+  const rede = setTimeout(fim, 5000); // rede de segurança: nunca deixa a tela coberta
   Promise.race([pronto, espera(1800)])
     .then(() => espera(250))
-    .then(() => {
-      gsap
-        .timeline({ onComplete: limpar })
-        .to([x.foto, x.titulo, x.cont], { y: -28, opacity: 0, duration: 0.35, ease: 'power2.in' }, 0)
-        .to(x.cortina, { y: '150vh', duration: 0.95, ease: 'power4.inOut' }, 0.12);
-    });
-  // voltar pelo botão do navegador não pode reabrir a cortina
-  window.addEventListener('pageshow', (e) => e.persisted && limpar());
+    .then(() => abrirCortina(x, fim));
 }
 
 interface PecaFila {
@@ -536,14 +562,33 @@ export function iniciarMovimento() {
     if (el.classList.contains('chip-rod') && window.innerWidth >= 640) return;
     prepararPreenchimento(el);
   });
-  document.querySelectorAll<HTMLElement>('[data-abrir-busca], .botao-menu').forEach((b) => magnetico(b, 0.25));
+  document.querySelectorAll<HTMLElement>('[data-abrir-busca]:not(.celula), .botao-menu').forEach((b) => magnetico(b, 0.25));
   if (mouse.matches) document.querySelectorAll<HTMLElement>('[data-roll]').forEach(dividirLink);
   iniciarPressao();
   iniciarRodape();
   iniciarWhatsapp();
-  // Logo na página inicial: volta ao hero com a cortina
+  // voltar pelo botão do navegador não pode reabrir a cortina
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    ocupado = false;
+    limparTransicao();
+  });
+  // Logo: cortina rosé. Outros links para o início, já estando nele: só rolam até o topo
   document.querySelectorAll<HTMLAnchorElement>('a[href="/"]').forEach((a) =>
     a.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      // ainda na primeira tela do início: nada de cortina, só sobe ao topo
+      const noTopoDoInicio = location.pathname === '/' && !location.search && window.scrollY < window.innerHeight;
+      if (a.hasAttribute('data-logo') && noTopoDoInicio) {
+        e.preventDefault();
+        voltarAoInicio();
+        return;
+      }
+      if (a.hasAttribute('data-logo') && !calmo()) {
+        e.preventDefault();
+        irPelaLogo();
+        return;
+      }
       if (location.pathname === '/' && !location.search) {
         e.preventDefault();
         voltarAoInicio();

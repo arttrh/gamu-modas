@@ -5,6 +5,8 @@ import FotoProduto from '../components/FotoProduto.astro';
 import Mapa from '../components/Mapa.astro';
 import Provador from '../components/Provador.astro';
 import Selo from '../components/Selo.astro';
+import FimGrade from '../components/FimGrade.astro';
+import SecaoLista from '../components/SecaoLista.astro';
 import Layout from '../layouts/Layout.astro';
 import { disponivel } from '../lib/formato';
 import { catalogoPublico } from '../server/catalogo';
@@ -39,7 +41,8 @@ const pecasSecao = secaoVitrine
       .filter((p) => p.categoria === secaoVitrine.nome)
       .sort((a, b) => codigo(a.id).localeCompare(codigo(b.id), 'pt-BR', { numeric: true }))
   : [];
-const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
+const colunasCapa = grade.length <= 9 ? 3 : 4;
+const sec = 'mx-auto max-w-[1760px] px-4 sm:px-6 lg:px-10';
 ---
 
 <Layout>
@@ -47,8 +50,8 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
   <section class:list={[sec, 'pt-6 lg:pt-8']} aria-labelledby="capa-titulo">
     <div class="grid gap-y-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.45fr)_minmax(0,0.95fr)]">
       <!-- 1. Título + seções -->
-      <div class="flex flex-col lg:pr-8">
-        <h1 id="capa-titulo" class="gotico capa-titulo text-[clamp(4.2rem,20vw,8.6rem)] lg:text-[clamp(5rem,7.2vw,8.4rem)]">
+      <div class="@container flex flex-col lg:pr-8">
+        <h1 id="capa-titulo" class="gotico capa-titulo">
           Catálogo
         </h1>
         <p class="mt-5 max-w-[30rem] text-[1.05rem] leading-relaxed text-cacau">
@@ -59,15 +62,15 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
           <BotaoSeta href="#loja-fisica" variante="claro" icone="cabide">Como chegar</BotaoSeta>
         </div>
 
-        <div class="mt-10 hidden lg:block">
+        <div class="mt-10 hidden lg:flex lg:flex-1 lg:flex-col">
           <h2 class="rotulo border-b-[1.5px] border-tinta pb-2">Seções</h2>
-          <ul class="mt-1">
+          <ul class="mt-1 flex flex-1 flex-col">
             {
               secoes.map((s) => (
-                <li>
+                <li class="flex max-h-24 flex-1">
                   <a
                     href={`/loja?categoria=${encodeURIComponent(s.nome)}`}
-                    class="flex min-h-12 items-center gap-3 border-b border-dashed border-tinta/30 transition-colors hover:bg-linho"
+                    class="flex min-h-12 w-full items-center gap-3 border-b border-dashed border-tinta/30 transition-colors hover:bg-linho"
                   >
                     <span class="chave" aria-hidden="true">
                       {s.letra}
@@ -100,7 +103,7 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
           )
         }
 
-        <section class="quadro p-4 sm:p-5" aria-labelledby="folha-titulo" data-folha>
+        <section class="quadro flex-1 p-4 sm:p-5" aria-labelledby="folha-titulo" data-folha>
           <h2 id="folha-titulo" class="rotulo flex items-center justify-between border-b-[1.5px] border-tinta pb-2">
             Sua folha de pedido
             <span class="codigo text-[0.85rem] tracking-normal normal-case" data-folha-qtd></span>
@@ -118,11 +121,11 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
       </aside>
 
       <!-- 2. A grade de selos -->
-      <section class="lg:order-2 lg:border-l-[1.5px] lg:border-tinta lg:px-8" aria-labelledby="grade-titulo">
+      <section class="flex flex-col lg:order-2 lg:border-l-[1.5px] lg:border-tinta lg:px-8" aria-labelledby="grade-titulo">
         <h2 id="grade-titulo" class="rotulo flex items-center justify-between border-b-[1.5px] border-tinta pb-2">
           Catálogo
         </h2>
-        <ul class="grade-selos grade-catalogo grade-miuda mt-5 [--cols:3] sm:[--cols:4]">
+        <ul class:list={['grade-selos grade-catalogo grade-miuda mt-5 flex-1 [--cols:3]', colunasCapa === 4 ? 'sm:[--cols:4]' : 'sm:[--cols:3]']}>
           {
             grade.map((p) => (
               <li>
@@ -130,6 +133,7 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
               </li>
             ))
           }
+          <FimGrade pecas={grade.length} total={produtos.length} colunas={[3, colunasCapa, colunasCapa, colunasCapa, colunasCapa]} />
         </ul>
         {
           produtos.length > grade.length && (
@@ -142,26 +146,11 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
     </div>
   </section>
 
-  <!-- PÁGINA DE SEÇÃO: faixa rosé + selos da seção, como uma página do catálogo impresso -->
+  <!-- PÁGINA DE SEÇÃO: foto grande + índice das peças, como uma folha do catálogo impresso -->
   {
     secaoVitrine && pecasSecao.length > 0 && (
       <section class:list={[sec, 'pt-20 lg:pt-28']} aria-labelledby="t-secao">
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-y-[1.5px] border-tinta bg-rose px-3 py-2">
-          <span class="chave bg-tinta text-linho" aria-hidden="true">
-            {secaoVitrine.letra}
-          </span>
-          <h2 id="t-secao" class="titulo-secao">
-            Seção {secaoVitrine.nome}
-          </h2>
-        </div>
-        <div class="grade-catalogo mt-6 [--cols:2] sm:[--cols:3] lg:[--cols:5]">
-          {pecasSecao.slice(0, 10).map((p) => (
-            <Selo produto={p} codigo={codigo(p.id)} tamanho="grande" />
-          ))}
-        </div>
-        <BotaoSeta href={`/loja?categoria=${encodeURIComponent(secaoVitrine.nome)}`} variante="claro" class="mt-8">
-          Ver a seção {secaoVitrine.letra} inteira
-        </BotaoSeta>
+        <SecaoLista letra={secaoVitrine.letra} nome={secaoVitrine.nome} pecas={pecasSecao} codigo={codigo} />
       </section>
     )
   }
@@ -174,7 +163,7 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
   <!-- FECHAMENTO -->
   <section class:list={[sec, 'pt-20 pb-16 lg:pt-28 lg:pb-24']} aria-labelledby="t-insta">
     <div class="flex flex-col gap-6 border-t-[1.5px] border-tinta pt-8 lg:flex-row lg:items-end lg:justify-between">
-      <h2 id="t-insta" class="titulo-secao max-w-[14ch]">Peça nova sai primeiro no Instagram</h2>
+      <h2 id="t-insta" class="titulo-secao max-w-[14ch]">Vem ver o que acabou de chegar</h2>
       <div class="flex flex-wrap gap-3">
         <BotaoSeta href={loja.linkInstagram} target="_blank" rel="noreferrer" variante="claro" icone="instagram">@{loja.instagram}</BotaoSeta>
         <BotaoSeta href="/loja">Ver o catálogo</BotaoSeta>
@@ -184,9 +173,11 @@ const sec = 'mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10';
 </Layout>
 
 <style>
+  /* o título mede a coluna (cqi): enche a largura sem passar do fio */
   .capa-titulo {
-    text-wrap: balance;
+    font-size: 30.5cqi;
     line-height: 0.84;
+    white-space: nowrap;
   }
 </style>
 

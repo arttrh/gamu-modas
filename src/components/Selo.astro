@@ -1,5 +1,5 @@
 ---
-import { disponivel, emPromocao, formatarPreco, precoFinal } from '../lib/formato';
+import { disponivel, emPromocao, formatarPreco, percentualDesconto, precoFinal } from '../lib/formato';
 import type { Produto } from '../server/tipos';
 import Caneta from './Caneta.astro';
 import FotoProduto from './FotoProduto.astro';
@@ -38,6 +38,7 @@ const promo = emPromocao(produto);
   data-tamanhos={produto.tamanhos.filter((t) => t.estoque > 0).map((t) => t.nome).join('|')}
   data-preco={precoFinal(produto)}
   data-promo={promo ? '1' : '0'}
+  data-desconto={percentualDesconto(produto)}
   data-ordem={produto.criadoEm}
   data-codigo={codigo}
   data-disponivel={ok ? '1' : '0'}

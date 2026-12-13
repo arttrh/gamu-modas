@@ -4,6 +4,7 @@ import logo from '../assets/logo.jpg';
 import { disponivel, formatarPreco, precoFinal } from '../lib/formato';
 import { catalogoPublico } from '../server/catalogo';
 import { getLoja } from '../server/config';
+import BotaoSeta from './BotaoSeta.astro';
 import Icone from './Icone.astro';
 import Wordmark from './Wordmark.astro';
 
@@ -29,7 +30,7 @@ const chip = 'chip-rod max-sm:rounded-[3px] max-sm:border-[1.5px] max-sm:border-
   <div class="h-[3px] bg-rose" aria-hidden="true"></div>
   {
     colagem.length >= 3 && (
-      <div class="colagem mx-auto max-w-[1400px] px-4 pt-8 sm:px-6 lg:px-10 lg:pt-12" data-colagem-caixa>
+      <div class="colagem mx-auto max-w-[1760px] px-4 pt-8 sm:px-6 lg:px-10 lg:pt-12" data-colagem-caixa>
         <div class="colagem-linha">
           {colunas.map((fila, i) => { const p = fila[0]; return (
             <a
@@ -58,13 +59,27 @@ const chip = 'chip-rod max-sm:rounded-[3px] max-sm:border-[1.5px] max-sm:border-
       </div>
     )
   }
-  <div class="mx-auto max-w-[1400px] px-4 pt-8 sm:px-6 sm:pt-12 lg:px-10 lg:pt-16">
+  <div class="mx-auto max-w-[1760px] px-4 pt-8 sm:px-6 sm:pt-12 lg:px-10 lg:pt-16">
     <div class="grid gap-8 sm:grid-cols-2 sm:gap-10 lg:grid-cols-[1.3fr_1fr_1fr_1fr] lg:gap-8">
       <div class="flex flex-col items-start gap-4 sm:col-span-2 lg:col-span-1">
         <div class="flex items-center gap-3">
           <Image src={logo} alt="" width={56} height={56} class="h-14 w-14 rounded-full border-[1.5px] border-tinta" />
           <Wordmark class="text-2xl" />
         </div>
+        <div class="w-full max-w-[26rem]">
+          <p class="rotulo border-b-[1.5px] border-tinta pb-2">Como comprar</p>
+          <ol>
+            {
+              ['Escolha a peça e o tamanho', 'Ponha na sacola', 'Envie o pedido pelo WhatsApp'].map((passo, i) => (
+                <li class="flex min-h-12 items-center gap-3 border-b border-dashed border-tinta/30">
+                  <span class="chave h-7 min-w-7 text-[1.05rem]" aria-hidden="true">{i + 1}</span>
+                  {passo}
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+        <BotaoSeta href="/loja" tamanho="sm">Começar pelo catálogo</BotaoSeta>
       </div>
 
       <nav class="grid grid-cols-2 gap-2 sm:flex sm:flex-col sm:gap-0" aria-label="Seções do catálogo">

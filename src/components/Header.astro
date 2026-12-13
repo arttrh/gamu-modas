@@ -1,86 +1,88 @@
 ---
 import { catalogoPublico } from '../server/catalogo';
+import { disponivel, formatarPreco, precoFinal } from '../lib/formato';
 import { getLoja } from '../server/config';
 import BotaoSeta from './BotaoSeta.astro';
+import FotoProduto from './FotoProduto.astro';
 import Icone from './Icone.astro';
 import Wordmark from './Wordmark.astro';
 
 const loja = await getLoja();
-const { secoes } = await catalogoPublico();
+const { secoes, produtos, codigo } = await catalogoPublico();
 const atual = Astro.url.pathname.replace(/\/$/, '') || '/';
 const categoriaAtual = Astro.url.searchParams.get('categoria');
-const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] border-[1.5px] border-tinta bg-linho';
+// Fotos de cada entrada do índice: com foto e em estoque primeiro
+const peso = (p: (typeof produtos)[number]) => (p.imagens[0] ? 0 : 2) + (disponivel(p) ? 0 : 1);
+const melhores = (lista: typeof produtos) => [...lista].sort((a, b) => peso(a) - peso(b)).slice(0, 5);
+const indice = [
+  { nome: 'Tudo', letra: null, chamada: 'Ver o catálogo', href: '/loja', quantidade: produtos.length, pecas: melhores(produtos), atual: atual === '/loja' && !categoriaAtual },
+  ...secoes.map((s) => ({
+    nome: s.nome,
+    letra: s.letra,
+    chamada: `Ver ${s.nome}`,
+    href: `/loja?categoria=${encodeURIComponent(s.nome)}`,
+    quantidade: s.quantidade,
+    pecas: melhores(produtos.filter((p) => p.categoria === s.nome)),
+    atual: atual === '/loja' && categoriaAtual === s.nome,
+  })),
+];
+const ativoInicial = Math.max(0, indice.findIndex((i) => i.atual));
 ---
 
 <p class="codigo truncate bg-tinta px-4 py-1.5 text-center text-[0.7rem] font-medium tracking-[0.04em] text-linho uppercase sm:text-[0.72rem]">{loja.faixa}</p>
 
-<header class="cabecalho sticky top-0 z-40 bg-areia" data-cabecalho>
-  <div class="mx-auto flex h-[60px] max-w-[1400px] items-center gap-3 px-4 sm:h-16 sm:px-6 lg:h-[72px] lg:px-10">
-    <a href="/" class="min-w-0 shrink text-[1.3rem] max-[350px]:text-[1.05rem] sm:text-[1.45rem] lg:text-[1.65rem]" aria-label="GAMU Modas, página inicial">
+<!-- Barra flutuante no traço do site: quadro de tinta com células. Recolhe ao rolar e se abre no índice -->
+<header class="cabecalho pointer-events-none sticky top-0 z-40 h-[68px] px-4 pt-2 sm:h-[76px] sm:px-6 sm:pt-3 lg:px-10" data-cabecalho data-compacto="false">
+  <div class="capsula pointer-events-auto relative mx-auto grid h-[60px] grid-cols-[1fr_auto_1fr] sm:h-16" data-capsula>
+    <div class="flex">
+      <button type="button" class="celula-menu" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu" data-abrir-menu>
+        <span class="botao-menu-linhas" aria-hidden="true"><span></span><span></span></span>
+        <span class="max-sm:hidden" data-roll>Menu</span>
+      </button>
+    </div>
+
+    <a href="/" class="flex min-h-11 items-center self-center text-[1.3rem] max-[350px]:text-[1.1rem] sm:text-[1.55rem]" aria-label="GAMU Modas, página inicial" data-logo>
       <Wordmark />
     </a>
 
-    <nav class="ml-auto hidden items-center gap-0.5 xl:flex" aria-label="Seções do catálogo">
-      {
-        secoes.map((s) => (
-          <a
-            href={`/loja?categoria=${encodeURIComponent(s.nome)}`}
-            aria-current={atual === '/loja' && categoriaAtual === s.nome ? 'page' : undefined}
-            class="secao-link group flex h-11 items-center gap-2 rounded-[3px] px-2"
-          >
-            <span class="chave h-7 min-w-7 text-[1.25rem] transition-colors group-hover:bg-tinta group-hover:text-linho group-aria-[current=page]:bg-tinta group-aria-[current=page]:text-linho" aria-hidden="true">
-              {s.letra}
-            </span>
-            <span class="gotico text-[1.3rem] tracking-[0.03em]" data-roll>{s.nome}</span>
-          </a>
-        ))
-      }
-      <a href="/#loja-fisica" class="secao-link gotico flex h-11 items-center px-2 text-[1.3rem] tracking-[0.03em] whitespace-nowrap">
+    <div class="flex justify-self-end">
+      <a href="/#loja-fisica" class="celula loja-fisica hidden px-5 whitespace-nowrap lg:flex">
         <span data-roll>Loja física</span>
       </a>
-    </nav>
-
-    <div class="ml-auto flex shrink-0 items-center gap-2 xl:ml-4">
-      <button type="button" class={quadrado} aria-label="Buscar peças" aria-expanded="false" aria-controls="busca-cabecalho" data-abrir-busca>
-        <Icone nome="busca" tamanho={19} />
+      <button type="button" class="celula flex w-14 sm:w-16" aria-label="Buscar peças" aria-expanded="false" aria-controls="busca-cabecalho" data-abrir-busca>
+        <Icone nome="busca" tamanho={21} />
       </button>
-      <button type="button" class="botao botao-escuro botao-sm relative hidden lg:inline-flex" aria-haspopup="dialog" data-abrir-sacola>
+      <button type="button" class="celula celula-sacola relative hidden w-16 lg:flex" aria-haspopup="dialog" data-abrir-sacola>
         <span class="sr-only">Abrir minha sacola, <span data-contador-sacola-texto>0 peças</span></span>
-        <span aria-hidden="true">Sacola</span>
+        <Icone nome="sacola" tamanho={22} />
         <span class="t-badge" data-open="false" data-contador-sacola aria-hidden="true">
           <span class="t-badge-dot">
-            <span class="codigo flex h-5 min-w-5 items-center justify-center rounded-full bg-ouro-claro px-1 text-[0.72rem] text-tinta ring-2 ring-areia" data-contador-numero>0</span>
+            <span class="codigo flex h-5 min-w-5 items-center justify-center rounded-[2px] border-[1.5px] border-tinta bg-linho px-1 text-[0.72rem] text-tinta" data-contador-numero>0</span>
           </span>
         </span>
       </button>
-      <button type="button" class="botao-menu xl:hidden" aria-haspopup="dialog" aria-controls="menu" data-abrir-menu>
-        <span class="gotico text-[1.2rem]">Menu</span>
-        <span class="botao-menu-linhas" aria-hidden="true"><span></span><span></span></span>
-      </button>
     </div>
+
+    <form action="/loja" method="get" role="search" id="busca-cabecalho" class="busca-cab absolute inset-0 bg-linho" data-busca-cab>
+      <div class="flex h-full items-stretch">
+        <label for="cab-busca" class="sr-only">Buscar peças</label>
+        <span class="flex shrink-0 items-center pr-3 pl-4 text-cacau sm:pl-6"><Icone nome="busca" tamanho={20} /></span>
+        <input
+          id="cab-busca"
+          type="search"
+          name="busca"
+          placeholder="Nome ou código (J-01)"
+          autocomplete="off"
+          enterkeyhint="search"
+          class="busca-campo min-w-0 flex-1 bg-transparent text-[1.05rem] outline-none placeholder:text-cacau"
+          data-busca-campo
+        />
+        <button type="button" class="celula flex w-14 sm:w-16" aria-label="Fechar busca" data-fechar-busca>
+          <Icone nome="fechar" tamanho={18} />
+        </button>
+      </div>
+    </form>
   </div>
-  <form action="/loja" method="get" role="search" id="busca-cabecalho" class="busca-cab absolute inset-x-0 top-0 h-[60px] bg-areia sm:h-16 lg:h-[72px]" data-busca-cab>
-    <div class="mx-auto flex h-full max-w-[1400px] items-center gap-3 px-4 sm:px-6 lg:px-10">
-      <label for="cab-busca" class="sr-only">Buscar peças</label>
-      <span class="shrink-0 text-cacau"><Icone nome="busca" tamanho={20} /></span>
-      <input
-        id="cab-busca"
-        type="search"
-        name="busca"
-        placeholder="Buscar por nome ou código (J-01)"
-        autocomplete="off"
-        enterkeyhint="search"
-        class="busca-campo min-w-0 flex-1 bg-transparent text-[1.05rem] outline-none placeholder:text-cacau/70 sm:text-[1.2rem]"
-       
-        data-busca-campo
-      />
-      <button type="button" class="botao-menu shrink-0" data-fechar-busca>
-        <span class="gotico text-[1.2rem]">Fechar</span>
-        <Icone nome="fechar" tamanho={16} />
-      </button>
-    </div>
-  </form>
-  <div class="h-[3px] bg-rose" aria-hidden="true"></div>
 </header>
 
 <!-- Barra do celular: as quatro ações de sempre ao alcance do polegar -->
@@ -112,89 +114,223 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   </ul>
 </nav>
 
-<!-- Menu: camada fixa (não <dialog>) que fica sempre pronta e fora da tela; abrir é só deslizar uma
-     camada já pintada, sem refazer layout nem pintura no momento do toque (era a causa da trava no iPhone). -->
+<!-- Índice da loja: a barra se abre num quadro grande. Camada fixa (não <dialog>) sempre pronta,
+     para o primeiro toque não travar no celular. -->
 <div id="menu" class="menu" role="dialog" aria-modal="true" aria-label="Menu" data-estado="fechado" inert>
   <div class="menu-fundo" data-fechar-menu aria-hidden="true" data-fundo-menu></div>
-  <div class="painel-menu flex flex-col overflow-y-auto overscroll-contain bg-areia text-tinta" data-painel-menu>
-    <div class="sticky top-0 z-10 bg-areia px-5">
-      <div class="flex h-[60px] items-center justify-between sm:h-16">
-        <Wordmark class="text-[1.3rem]" />
-        <button type="button" class="botao-menu" aria-label="Fechar menu" data-fechar-menu autofocus>
-          <span class="gotico text-[1.2rem]" aria-hidden="true">Fechar</span>
-          <Icone nome="fechar" tamanho={18} />
-        </button>
+  <div class="menu-caixa" data-caixa-menu>
+    <div class="painel-menu flex flex-col overflow-x-hidden overflow-y-auto overscroll-contain bg-linho text-tinta" data-painel-menu>
+      <div class="sticky top-0 z-10 grid h-[58.5px] shrink-0 grid-cols-[1fr_auto_1fr] border-b-[1.5px] border-tinta bg-linho sm:h-[62.5px]">
+        <div class="flex">
+          <button type="button" class="celula-menu" aria-label="Fechar menu" data-fechar-menu data-foco-menu>
+            <Icone nome="fechar" tamanho={18} />
+            <span class="max-sm:hidden" data-roll>Fechar</span>
+          </button>
+        </div>
+        <a href="/" class="flex min-h-11 items-center self-center text-[1.3rem] max-[350px]:text-[1.1rem] sm:text-[1.55rem]" aria-label="GAMU Modas, página inicial" data-logo data-fechar-menu>
+          <Wordmark />
+        </a>
+        <div class="flex justify-self-end">
+          <button type="button" class="celula flex w-14 sm:w-16" aria-label="Buscar peças" data-menu-busca>
+            <Icone nome="busca" tamanho={21} />
+          </button>
+          <button type="button" class="celula celula-sacola hidden w-16 lg:flex" aria-label="Abrir minha sacola" aria-haspopup="dialog" data-abrir-sacola data-fechar-menu>
+            <Icone nome="sacola" tamanho={22} />
+          </button>
+        </div>
       </div>
-      <div class="-mx-5 h-[3px] bg-rose" aria-hidden="true"></div>
-    </div>
 
-    <div class="flex flex-1 flex-col px-5 pt-5 pb-8">
-      <form action="/loja" method="get" role="search" class="rev relative" style="--i:0">
-        <label for="menu-busca" class="sr-only">Buscar peças</label>
-        <Icone nome="busca" tamanho={18} class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-cacau" />
-        <input id="menu-busca" type="search" name="busca" placeholder="Nome ou código (J-01)" autocomplete="off" class="campo pl-10" />
-      </form>
+      <nav aria-label="Seções do catálogo" class="flex shrink-0 grow flex-col overflow-hidden md:grow-0">
+        <ul class="indice" style={`--colunas:${indice.length}`}>
+          {
+            indice.map((item, i) => (
+              <li class="rev" style={`--i:${i}`}>
+                <a
+                  href={item.href}
+                  class="indice-item"
+                  aria-current={item.atual ? 'page' : undefined}
+                  data-previa={i}
+                  data-ativo={String(i === ativoInicial)}
+                  data-fechar-menu
+                >
+                  <span class="chave indice-chave" aria-hidden="true">{item.letra ?? <Icone nome="cabide" tamanho={20} />}</span>
+                  <span class="indice-nome gotico">{item.nome}</span>
+                  <span class="indice-qtd codigo">({item.quantidade})</span>
+                  <span class="indice-foto md:hidden" aria-hidden="true">
+                    {item.pecas[0]?.imagens[0] ? <img data-src={item.pecas[0].imagens[0]} alt="" decoding="async" class="h-full w-full object-cover" /> : <FotoProduto alt="" decorativa class="[&>span]:hidden" />}
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
 
-      <h2 class="rotulo rev mt-7 border-b-[1.5px] border-tinta pb-2" style="--i:1">Seções</h2>
-      <ul class="flex flex-col">
-        <li class="rev border-b border-dashed border-tinta/30" style="--i:2">
-          <a href="/loja" class="item-menu" data-fechar-menu>
-            <span class="chave bg-linho" aria-hidden="true">*</span>
-            <span class="gotico flex-1 text-[1.9rem] leading-none" data-roll>Catálogo completo</span>
-          </a>
-        </li>
+      <!-- Prévia das peças da entrada em destaque (tablet e computador) -->
+      <div class="rev hidden shrink-0 overflow-hidden md:block" style={`--i:${indice.length}`}>
         {
-          secoes.map((s, i) => (
-            <li class="rev border-b border-dashed border-tinta/30" style={`--i:${i + 3}`}>
-              <a href={`/loja?categoria=${encodeURIComponent(s.nome)}`} class="item-menu" data-fechar-menu>
-                <span class="chave" aria-hidden="true">
-                  {s.letra}
+          indice.map((item, i) => (
+            <div
+              class="previa"
+              style={`--colunas:${indice.length};--sobra-md:${3 - Math.min(item.pecas.length, 2)};--sobra-xl:${indice.length - Math.min(item.pecas.length, indice.length - 1)}`}
+              data-previa-painel={i}
+              hidden={i !== ativoInicial}
+            >
+              <ul class="contents">
+                {item.pecas.map((p, n) => (
+                  <li class:list={['previa-peca min-w-0 border-r-[1.5px] border-tinta p-3 lg:p-4', n > 1 && 'max-xl:hidden', n >= indice.length - 1 && 'hidden']}>
+                    <a href={`/produto/${p.slug}`} class="group/peca block" data-fechar-menu>
+                      <span class="selo-foto">
+                        <span class="selo-janela block">
+                          {p.imagens[0] ? (
+                            <img data-src={p.imagens[0]} alt="" decoding="async" class:list={['h-full w-full object-cover transition-transform duration-500 group-hover/peca:scale-[1.05] motion-reduce:transition-none', !disponivel(p) && 'opacity-55 grayscale']} />
+                          ) : (
+                            <FotoProduto alt="" decorativa />
+                          )}
+                        </span>
+                      </span>
+                      <span class="mt-2.5 block truncate text-[0.9rem]">{p.nome}</span>
+                      <span class="codigo block text-[0.78rem] text-cacau">{disponivel(p) ? formatarPreco(precoFinal(p)) : 'Esgotado'}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <a href={item.href} class="previa-chamada group/ver flex min-w-0 flex-col justify-between gap-4 bg-rose p-5 lg:p-7" data-fechar-menu>
+                <span class="previa-titulo gotico text-balance">{item.chamada}</span>
+                <span class="flex items-end justify-between gap-3">
+                  <span class="codigo text-[0.8rem] whitespace-nowrap">{item.quantidade} {item.quantidade === 1 ? 'peça' : 'peças'}</span>
+                  <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-[4px] bg-tinta text-linho" aria-hidden="true">
+                    <Icone nome="seta-diagonal" tamanho={22} class="transition-transform duration-300 group-hover/ver:rotate-45 motion-reduce:transition-none" />
+                  </span>
                 </span>
-                <span class="gotico flex-1 text-[1.9rem] leading-none" data-roll>{s.nome}</span>
               </a>
-            </li>
+            </div>
           ))
         }
-      </ul>
-
-      <div class="rev mt-6" style={`--i:${secoes.length + 3}`}>
-        <a href="/#loja-fisica" class="quadro flex min-h-14 items-center justify-center bg-linho px-3 text-center gotico text-[1.3rem] leading-none" data-fechar-menu>Loja e mapa</a>
       </div>
 
-      <div class="quadro rev mt-3 bg-linho p-4" style={`--i:${secoes.length + 4}`}>
-        <p class="rotulo text-cacau">Loja física</p>
-        <p class="mt-1 leading-snug">{loja.enderecoDefinido ? <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(loja.endereco)}`} target="_blank" rel="noreferrer" class="link-fio">{loja.endereco}</a> : 'Endereço em breve'}</p>
-        <p class="text-sm text-cacau">{loja.horario}</p>
-      </div>
-
-      <div class="rev mt-auto flex flex-col gap-3 pt-8" style={`--i:${secoes.length + 5}`}>
-        <BotaoSeta href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" cheio icone="whatsapp">Falar com a gente</BotaoSeta>
-        <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class="codigo flex min-h-11 items-center justify-center gap-2 text-sm" data-roll>
-          <Icone nome="instagram" tamanho={18} /> @{loja.instagram}
+      <div class="rev mt-auto grid shrink-0 gap-x-8 gap-y-3 border-t-[1.5px] border-tinta px-4 py-4 md:grid-cols-[1fr_auto_auto] md:items-center lg:px-5 [@media(max-height:760px)]:py-2" style={`--i:${indice.length + 1}`}>
+        <p class="text-[0.95rem] leading-snug">
+          <a href="/#loja-fisica" class="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" data-fechar-menu>Loja e mapa</a>
+          <span class="codigo block text-[0.75rem] font-medium text-cacau">
+            {loja.enderecoDefinido ? <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(loja.endereco)}`} target="_blank" rel="noreferrer" class="link-fio inline-flex min-h-11 items-center pointer-fine:min-h-0">{loja.endereco}</a> : 'Endereço em breve'} <span class="block">{loja.horario}</span>
+          </span>
+        </p>
+        <a href={loja.linkInstagram} target="_blank" rel="noreferrer" class="codigo flex min-h-11 items-center gap-2 text-sm max-md:justify-center">
+          <Icone nome="instagram" tamanho={18} /> <span data-roll>@{loja.instagram}</span>
         </a>
+        <BotaoSeta href={loja.linkWhatsapp()} target="_blank" rel="noreferrer" iconeTexto="whatsapp" class="max-md:flex max-md:w-full max-md:justify-center">Falar com a gente</BotaoSeta>
       </div>
     </div>
+    <div class="moldura" aria-hidden="true"></div>
   </div>
 </div>
 
 <style>
-  /* Botão "Menu": rótulo + duas linhas que viram um traço ao passar o mouse */
-  .botao-menu {
-    display: inline-flex;
-    height: 2.75rem;
-    align-items: center;
-    gap: 0.6rem;
+  /* A barra: quadro de tinta como os blocos do site; larga no topo e compacta depois de rolar */
+  .capsula {
+    width: min(100%, 1680px);
     border: 1.5px solid var(--color-tinta);
     border-radius: 3px;
     background: var(--color-linho);
-    padding: 0 0.85rem;
+    transition:
+      width 0.55s cubic-bezier(0.45, 0, 0.15, 1),
+      height 0.55s cubic-bezier(0.45, 0, 0.15, 1),
+      box-shadow 0.4s;
+  }
+  [data-compacto='true'] .capsula {
+    width: min(100%, 560px);
+    box-shadow: 3px 3px 0 var(--color-tinta);
+  }
+  @media (min-width: 640px) {
+    [data-compacto='true'] .capsula {
+      height: 54px;
+    }
+  }
+  /* a célula da loja se fecha junto, em vez de sumir de uma vez */
+  .loja-fisica {
+    max-width: 11rem;
+    overflow: hidden;
+    transition:
+      max-width 0.55s cubic-bezier(0.45, 0, 0.15, 1),
+      padding 0.55s cubic-bezier(0.45, 0, 0.15, 1),
+      border-width 0.55s,
+      opacity 0.25s 0.15s,
+      visibility 0s,
+      background-color 0.2s;
+  }
+  [data-compacto='true'] .loja-fisica {
+    max-width: 0;
+    padding-inline: 0;
+    border-left-width: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      max-width 0.55s cubic-bezier(0.45, 0, 0.15, 1),
+      padding 0.55s cubic-bezier(0.45, 0, 0.15, 1),
+      border-width 0.55s,
+      opacity 0.2s,
+      visibility 0s 0.55s;
+  }
+
+  /* Células divididas por fio de tinta */
+  .celula {
+    align-items: center;
+    justify-content: center;
+    border-left: 1.5px solid var(--color-tinta);
+    font-family: var(--font-gotico);
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .celula:hover {
+    background-color: var(--color-areia);
+  }
+  .celula-sacola,
+  .celula-sacola:hover {
+    background-color: var(--color-rose);
+  }
+  .celula-sacola:hover {
+    background-color: var(--color-rose-po);
+  }
+  .celula-sacola .t-badge {
+    top: 8px;
+    right: 8px;
+  }
+  .celula:focus-visible,
+  .celula-menu:focus-visible {
+    outline-offset: -5px;
+  }
+  .celula-menu {
+    display: inline-flex;
+    min-width: 3.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7rem;
+    background: var(--color-tinta);
+    padding: 0 1.1rem;
+    color: var(--color-linho);
+    font-family: var(--font-gotico);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .celula-menu:focus-visible {
+    outline-color: var(--color-linho);
+  }
+  @media (min-width: 640px) {
+    .celula-menu {
+      padding: 0 1.6rem 0 1.4rem;
+    }
   }
   .botao-menu-linhas {
     display: flex;
     width: 18px;
     flex-direction: column;
     gap: 5px;
-    margin-top: -0.15rem;
   }
   .botao-menu-linhas span {
     display: block;
@@ -208,19 +344,170 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   .botao-menu-linhas span:last-child {
     width: 62%;
   }
-  .botao-menu:hover .botao-menu-linhas span:last-child {
+  .celula-menu:hover .botao-menu-linhas span:last-child {
     width: 100%;
   }
 
-  /* Links de seção no desktop: sublinhado de tinta que cresce */
-  .secao-nome {
-    background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1.5px;
-    padding-bottom: 1px;
-    transition: background-size 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  /* Índice: no celular uma linha por seção; no computador, células como a grade do catálogo */
+  .indice {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
   }
-  .secao-link:hover .secao-nome,
-  .secao-link[aria-current='page'] .secao-nome {
-    background-size: 100% 1.5px;
+  .indice > li {
+    display: flex;
+    border-bottom: 1.5px solid var(--color-tinta);
+  }
+  /* celular: as linhas esticam para a tela alta não ficar com um buraco antes do rodapé */
+  @media (max-width: 767px) {
+    .indice > li {
+      max-height: 7rem;
+      flex: 1 0 auto;
+    }
+    .indice > li:last-child {
+      border-bottom: 0;
+    }
+  }
+  .indice-item {
+    display: grid;
+    width: 100%;
+    min-height: 4.5rem;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'chave nome qtd foto';
+    align-items: center;
+    column-gap: 0.85rem;
+    padding: 0.45rem 1rem;
+    transition: background-color 0.25s;
+  }
+  .indice-item:focus-visible {
+    outline-offset: -5px;
+  }
+  .indice-item[aria-current='page'] {
+    background: var(--color-rose);
+  }
+  .indice-item[aria-current='page'] .indice-chave {
+    background: var(--color-tinta);
+    color: var(--color-linho);
+  }
+  .indice-chave {
+    grid-area: chave;
+  }
+  .indice-nome {
+    grid-area: nome;
+    /* encolhe em telas muito estreitas: "Conjuntos" não pode empurrar a foto */
+    font-size: clamp(2.1rem, 11vw, 2.7rem);
+  }
+  .indice-qtd {
+    grid-area: qtd;
+    font-size: 0.78rem;
+    color: var(--color-cacau);
+  }
+  .indice-item[aria-current='page'] .indice-qtd {
+    color: var(--color-tinta);
+  }
+  .indice-foto {
+    grid-area: foto;
+    height: 3.6rem;
+    width: 3rem;
+    overflow: hidden;
+    border: 1.5px solid var(--color-tinta);
+    border-radius: 3px;
+    background: var(--color-areia);
+  }
+  @media (min-width: 768px) {
+    .indice {
+      flex-direction: row;
+      flex-wrap: wrap;
+      margin-right: -1.5px;
+    }
+    .indice > li {
+      min-width: 0;
+      flex: 1 0 33.333%;
+      border-right: 1.5px solid var(--color-tinta);
+    }
+    .indice-item {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        'chave qtd'
+        'nome nome';
+      align-content: space-between;
+      row-gap: 1.25rem;
+      padding: 1rem 1rem 0.9rem;
+    }
+    .indice-chave {
+      justify-self: start;
+    }
+    .indice-qtd {
+      align-self: start;
+    }
+    .indice-nome {
+      font-size: clamp(2.4rem, 3.1vw, 3.6rem);
+    }
+    /* a entrada em destaque é a que está na prévia */
+    .indice-item[data-ativo='false'] {
+      background: transparent;
+    }
+    .indice-item[data-ativo='false'][aria-current='page'] {
+      background: var(--color-rose-po);
+    }
+    .indice-item[data-ativo='true'] {
+      background: var(--color-rose);
+    }
+    .indice-item[data-ativo='true'] .indice-chave {
+      background: var(--color-tinta);
+      color: var(--color-linho);
+    }
+    .indice-item[data-ativo='true'] .indice-qtd {
+      color: var(--color-tinta);
+    }
+  }
+  @media (min-width: 1280px) {
+    .indice > li {
+      flex: 1 1 0;
+    }
+  }
+
+  /* Prévia: as mesmas colunas do índice de cima, para os fios ficarem em linha */
+  .previa {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-right: -1.5px;
+  }
+  .previa[hidden] {
+    display: none;
+  }
+  /* em tela baixa a foto encurta (a largura continua a da coluna) */
+  .previa-peca .selo-foto {
+    width: 100%;
+    max-height: 28dvh;
+  }
+  .previa-chamada {
+    grid-column: span var(--sobra-md);
+    border-right: 1.5px solid var(--color-tinta);
+  }
+  @media (min-width: 1280px) {
+    .previa {
+      grid-template-columns: repeat(var(--colunas), minmax(0, 1fr));
+    }
+    .previa-chamada {
+      grid-column: span var(--sobra-xl);
+    }
+  }
+  .previa-chamada {
+    container-type: inline-size;
+  }
+  .previa-titulo {
+    font-size: clamp(2.2rem, 17cqi, 5.5rem);
+  }
+  .previa:not([hidden]) {
+    animation: previa-entra 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes previa-entra {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  #menu img:not([src]) {
+    display: none;
   }
 
   /* Barra inferior (celular) */
@@ -269,42 +556,25 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     right: -12px;
   }
 
-  /* Itens do menu */
-  .item-menu {
-    display: flex;
-    min-height: 4rem;
-    align-items: center;
-    gap: 0.9rem;
-    transition: padding-left 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .item-menu:hover {
-    padding-left: 0.35rem;
-  }
-  @media (hover: hover) {
-    #menu ul:hover > li:not(:hover) {
-      opacity: 0.4;
-    }
-    #menu ul > li {
-      transition: opacity 0.3s;
-    }
-  }
-
-  .cabecalho[data-escondido='true'] {
-    transform: translateY(-100%);
-  }
   .cabecalho {
     transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  /* Menu e busca usam só transform e opacity (leves no iPhone) e animações em keyframes,
-     que começam sozinhas quando o elemento aparece, sem depender de dois quadros de estilo. */
+  /* só no celular a barra sai da frente ao descer */
+  @media (max-width: 767px) {
+    .cabecalho[data-escondido='true'] {
+      transform: translateY(-100%);
+    }
+  }
   .menu {
     position: fixed;
     inset: 0;
     z-index: 60;
     overflow: hidden;
+    visibility: hidden;
     pointer-events: none;
   }
   .menu:not([data-estado='fechado']) {
+    visibility: visible;
     pointer-events: auto;
   }
   .menu-fundo {
@@ -312,23 +582,102 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     inset: 0;
     background: rgb(34 26 24 / 0.5);
     opacity: 0;
-    will-change: opacity;
   }
-  .painel-menu {
+  /* o botão flutuante do WhatsApp não fica por cima do menu aberto */
+  :global(html:has(#menu:not([data-estado='fechado'])) [data-whatsapp-flutuante]) {
+    visibility: hidden !important;
+  }
+  /* o quadro nasce exatamente onde a barra está (--topo, --l, --r, --b vêm do script) */
+  .menu-caixa {
     position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    box-shadow: -1.5px 0 0 var(--color-tinta);
-    transform: translate3d(100%, 0, 0);
-    will-change: transform;
-    backface-visibility: hidden;
+    top: var(--topo, 0.5rem);
+    right: 1rem;
+    left: 1rem;
+    display: flex;
+    max-width: 1680px;
+    max-height: calc(100dvh - var(--topo, 0.5rem) - 0.5rem);
+    flex-direction: column;
+    margin: 0 auto;
+  }
+  @media (max-width: 767px) {
+    .menu-caixa {
+      height: calc(100dvh - var(--topo, 0.5rem) - 0.5rem);
+    }
   }
   @media (min-width: 640px) {
-    .painel-menu {
-      width: 440px;
+    .menu-caixa {
+      right: 1.5rem;
+      left: 1.5rem;
     }
+  }
+  @media (min-width: 1024px) {
+    .menu-caixa {
+      right: 2.5rem;
+      left: 2.5rem;
+    }
+  }
+  .painel-menu {
+    min-height: 0;
+    flex: 1 1 auto;
+    border: 1.5px solid var(--color-tinta);
+    clip-path: inset(0px var(--r, 0px) var(--b, 0px) var(--l, 0px));
+  }
+  /* o fio de tinta acompanha o recorte, para o quadro nunca abrir sem borda */
+  .moldura {
+    position: absolute;
+    inset: 0;
+    background: var(--color-tinta);
+    pointer-events: none;
+    clip-path: polygon(
+      var(--l, 0px) 0px,
+      calc(100% - var(--r, 0px)) 0px,
+      calc(100% - var(--r, 0px)) calc(100% - var(--b, 0px)),
+      var(--l, 0px) calc(100% - var(--b, 0px)),
+      var(--l, 0px) 0px,
+      calc(var(--l, 0px) + 1.5px) 1.5px,
+      calc(var(--l, 0px) + 1.5px) calc(100% - var(--b, 0px) - 1.5px),
+      calc(100% - var(--r, 0px) - 1.5px) calc(100% - var(--b, 0px) - 1.5px),
+      calc(100% - var(--r, 0px) - 1.5px) 1.5px,
+      calc(var(--l, 0px) + 1.5px) 1.5px
+    );
+  }
+  .rev {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+
+  /* Abrir e fechar: só a transição de destino vale, então medir a barra não anima nada */
+  .menu[data-estado='aberto'] .menu-fundo {
+    opacity: 1;
+    transition: opacity 0.45s ease-out;
+  }
+  .menu[data-estado='aberto'] .painel-menu {
+    clip-path: inset(0px 0px 0px 0px);
+    transition: clip-path 0.64s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .menu[data-estado='aberto'] .moldura {
+    --l: 0px;
+    --r: 0px;
+    --b: 0px;
+    transition: clip-path 0.64s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .menu[data-estado='aberto'] .rev {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.4s ease-out calc(var(--i, 0) * 30ms + 90ms),
+      transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 30ms + 90ms);
+  }
+  .menu[data-estado='fechando'] .menu-fundo {
+    transition: opacity 0.4s ease-in;
+  }
+  .menu[data-estado='fechando'] .painel-menu,
+  .menu[data-estado='fechando'] .moldura {
+    transition: clip-path 0.44s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .menu[data-estado='fechando'] .rev {
+    transform: none;
+    transition: opacity 0.18s ease-in;
   }
 
   /* Busca: a camada cobre a barra do cabeçalho e entra deslizando da lupa */
@@ -360,10 +709,19 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   }
   @media (prefers-reduced-motion: reduce) {
     .cabecalho,
-    .secao-nome,
-    .item-menu,
-    .botao-menu-linhas span {
-      transition: none;
+    .capsula,
+    .celula,
+    .loja-fisica,
+    .indice-item,
+    .botao-menu-linhas span,
+    .menu .menu-fundo,
+    .menu .painel-menu,
+    .menu .moldura,
+    .menu .rev {
+      transition: none !important;
+    }
+    .previa:not([hidden]) {
+      animation: none;
     }
     .busca-cab {
       animation-duration: 0.01ms !important;
@@ -376,86 +734,114 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
   import { gsap } from 'gsap';
   import { EVENTO_MUDOU, lerSacola } from '../lib/sacola';
 
-  // Menu: camada fixa sempre pronta; abrir = deslizar o painel (transform) + fundo (opacity)
+  // Menu: camada fixa sempre pronta; o CSS anima, o script só mede a barra e troca o estado
   const menu = document.getElementById('menu') as HTMLElement;
+  const caixaMenu = menu.querySelector<HTMLElement>('[data-caixa-menu]')!;
   const painel = menu.querySelector<HTMLElement>('[data-painel-menu]')!;
   const fundo = menu.querySelector<HTMLElement>('[data-fundo-menu]')!;
   const calmoMenu = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const itens = [...painel.querySelectorAll<HTMLElement>('.rev')];
   const raiz = document.documentElement;
-  let linhaMenu: gsap.core.Timeline | null = null;
   let quemAbriu: HTMLElement | null = null;
+  let quadroMenu = 0;
+  let tempoMenu = 0;
   const menuAberto = () => menu.dataset.estado !== 'fechado';
 
-  // Aquece: pinta o painel uma vez, invisível, para o primeiro toque já encontrar tudo rasterizado
-  const aquecer = () => {
-    if (menuAberto()) return;
-    painel.style.transform = 'none';
-    painel.style.opacity = '0.01';
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        painel.style.transform = '';
-        painel.style.opacity = '';
-      }),
-    );
-  };
-  if ('requestIdleCallback' in window) (window as any).requestIdleCallback(aquecer, { timeout: 2500 });
+  const capsula = document.querySelector<HTMLElement>('[data-capsula]')!;
+  const gatilho = document.querySelector<HTMLElement>('[data-cabecalho] [data-abrir-menu]')!;
+  const entradas = [...painel.querySelectorAll<HTMLElement>('[data-previa]')];
+  const previas = [...painel.querySelectorAll<HTMLElement>('[data-previa-painel]')];
+  const carregar = (raizFotos: ParentNode) =>
+    raizFotos.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((img) => {
+      img.src = img.dataset.src!;
+      img.removeAttribute('data-src');
+    });
+  // As fotos chegam antes de abrir: decodificar no meio da animação dava tranco
+  function aquecer() {
+    previas.filter((p) => !p.hidden).forEach(carregar);
+    entradas.forEach(carregar);
+  }
+  gatilho.addEventListener('pointerenter', aquecer);
+  gatilho.addEventListener('pointerdown', aquecer);
+  if ('requestIdleCallback' in window) window.requestIdleCallback(aquecer, { timeout: 3000 });
   else setTimeout(aquecer, 1500);
+
+  // Passar o mouse (ou focar) numa entrada do índice troca as peças mostradas
+  function destacar(i: string) {
+    entradas.forEach((a) => (a.dataset.ativo = String(a.dataset.previa === i)));
+    previas.forEach((p) => {
+      p.hidden = p.dataset.previaPainel !== i;
+      if (!p.hidden) carregar(p);
+    });
+  }
+  entradas.forEach((a) => {
+    a.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && destacar(a.dataset.previa!));
+    a.addEventListener('focus', () => destacar(a.dataset.previa!));
+  });
+
+  // Contorno da barra dentro do quadro: é de onde ele se abre e para onde volta
+  function medirBarra() {
+    const c = capsula.getBoundingClientRect();
+    menu.style.setProperty('--topo', `${Math.max(0, c.top)}px`);
+    const q = caixaMenu.getBoundingClientRect();
+    menu.style.setProperty('--l', `${Math.max(0, c.left - q.left)}px`);
+    menu.style.setProperty('--r', `${Math.max(0, q.right - c.right)}px`);
+    menu.style.setProperty('--b', `${Math.max(0, q.height - c.height)}px`);
+  }
 
   function abrirMenu(e?: Event) {
     if (menuAberto()) return;
     quemAbriu = (e?.currentTarget as HTMLElement) ?? null;
-    linhaMenu?.kill();
-    menu.dataset.estado = 'abrindo';
-    menu.removeAttribute('inert');
+    fecharBusca();
+    aquecer();
     raiz.style.overflow = 'hidden';
-    painel.querySelector<HTMLElement>('[data-fechar-menu]')?.focus({ preventScroll: true });
+    menu.removeAttribute('inert');
+    menu.dataset.estado = 'abrindo';
+    gatilho.setAttribute('aria-expanded', 'true');
+    painel.querySelector<HTMLElement>('[data-foco-menu]')?.focus({ preventScroll: true });
+    medirBarra();
     if (calmoMenu.matches) {
-      gsap.set(painel, { x: 0 });
-      gsap.set(fundo, { opacity: 1 });
       menu.dataset.estado = 'aberto';
       return;
     }
-    const w = painel.offsetWidth;
-    gsap.set(itens, { autoAlpha: 0, y: 18 });
-    linhaMenu = gsap
-      .timeline({
-        onComplete: () => {
-          menu.dataset.estado = 'aberto';
-          gsap.set(itens, { clearProps: 'opacity,visibility,transform' });
-        },
-      })
-      .to(fundo, { opacity: 1, duration: 0.35, ease: 'power1.out' }, 0)
-      .fromTo(painel, { x: w }, { x: 0, duration: 0.5, ease: 'power4.out' }, 0)
-      .to(itens, { autoAlpha: 1, y: 0, duration: 0.4, ease: 'power3.out', stagger: 0.03 }, 0.15);
+    // dois quadros: o primeiro desenha o ponto de partida, o segundo já anima sem engasgo
+    quadroMenu = requestAnimationFrame(() => {
+      quadroMenu = requestAnimationFrame(() => (menu.dataset.estado = 'aberto'));
+    });
   }
   function terminarFechar() {
+    cancelAnimationFrame(quadroMenu);
+    clearTimeout(tempoMenu);
     menu.dataset.estado = 'fechado';
     menu.setAttribute('inert', '');
     raiz.style.overflow = '';
+    gatilho.setAttribute('aria-expanded', 'false');
     painel.scrollTop = 0;
-    gsap.set([painel, fundo, ...itens], { clearProps: 'all' });
     quemAbriu?.focus({ preventScroll: true });
   }
   function fecharMenu() {
     if (!menuAberto() || menu.dataset.estado === 'fechando') return;
     if (calmoMenu.matches) return terminarFechar();
+    cancelAnimationFrame(quadroMenu);
+    painel.scrollTop = 0;
+    medirBarra();
     menu.dataset.estado = 'fechando';
-    linhaMenu?.kill();
-    linhaMenu = gsap
-      .timeline({ onComplete: terminarFechar })
-      .to(fundo, { opacity: 0, duration: 0.3, ease: 'power1.in' }, 0)
-      .to(painel, { x: painel.offsetWidth, duration: 0.35, ease: 'power3.in' }, 0);
+    tempoMenu = window.setTimeout(terminarFechar, 450);
   }
   document.querySelectorAll<HTMLElement>('[data-abrir-menu]').forEach((b) => b.addEventListener('click', abrirMenu));
   menu.querySelectorAll('[data-fechar-menu]').forEach((b) => b.addEventListener('click', () => fecharMenu()));
+  menu.querySelector('[data-menu-busca]')!.addEventListener('click', () => {
+    quemAbriu = null; // o foco vai para o campo de busca, não volta ao botão Menu
+    terminarFechar();
+    abrirBusca();
+  });
+  window.addEventListener('pageshow', () => menuAberto() && terminarFechar());
   fundo.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
   menu.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       e.stopPropagation();
       fecharMenu();
     } else if (e.key === 'Tab') {
-      const foco = [...painel.querySelectorAll<HTMLElement>('a[href], button, input')].filter((el) => !el.hasAttribute('disabled'));
+      const foco = [...painel.querySelectorAll<HTMLElement>('a[href], button, input')].filter((el) => !el.hasAttribute('disabled') && el.getClientRects().length > 0);
       const primeiro = foco[0];
       const ultimo = foco[foco.length - 1];
       if (e.shiftKey && document.activeElement === primeiro) {
@@ -542,8 +928,16 @@ const quadrado = 'flex h-11 w-11 items-center justify-center rounded-[3px] borde
     if (buscaAberta() && !cab0.contains(e.target as Node)) fecharBusca();
   });
 
-  // Cabeçalho some ao descer, volta ao subir
+  // Rolou: a cápsula recolhe. No celular ela também some ao descer e volta ao subir.
   const cab = document.querySelector<HTMLElement>('[data-cabecalho]')!;
+  // folga entre recolher (80px) e abrir (24px): parado na divisa, a barra não fica piscando
+  const recolher = () => {
+    const y = window.scrollY;
+    const novo = y > 80 ? 'true' : y < 24 ? 'false' : cab.dataset.compacto!;
+    if (cab.dataset.compacto !== novo) cab.dataset.compacto = novo;
+  };
+  window.addEventListener('scroll', recolher, { passive: true });
+  recolher();
   let ultimoY = window.scrollY;
   window.addEventListener(
     'scroll',

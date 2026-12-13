@@ -3,6 +3,7 @@ import BotaoSeta from '../components/BotaoSeta.astro';
 import Icone from '../components/Icone.astro';
 import Mapa from '../components/Mapa.astro';
 import Selo from '../components/Selo.astro';
+import Wordmark from '../components/Wordmark.astro';
 import Layout from '../layouts/Layout.astro';
 import { catalogoPublico } from '../server/catalogo';
 import { getLoja } from '../server/config';
@@ -35,149 +36,201 @@ const coresOpcoes = produtos
 const precos = produtos.map((p) => Math.floor(p.precoPromocional && p.precoPromocional < p.preco ? p.precoPromocional : p.preco));
 const precoMin = precos.length ? Math.min(...precos) : 0;
 const precoMax = precos.length ? Math.ceil(Math.max(...precos)) : 0;
-const temEsgotado = produtos.some((p) => !disponivel(p));
-const chip =
-  'inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-[3px] border-[1.5px] border-tinta px-3 text-sm transition-colors hover:bg-linho aria-pressed:bg-tinta aria-pressed:text-linho';
 const temPromo = produtos.some((p) => p.precoPromocional && p.precoPromocional < p.preco);
-const filtro =
-  'flex min-h-12 w-full items-center gap-3 border-b border-dashed border-tinta/30 text-left transition-colors hover:bg-linho aria-pressed:bg-tinta aria-pressed:text-linho';
+const ordens = [
+  ['catalogo', 'Relevância'],
+  ['novos', 'Lançamentos'],
+  ...(temPromo ? [['desconto', 'Maior desconto']] : []),
+  ['menor', 'Menor preço'],
+  ['maior', 'Maior preço'],
+];
+const chip =
+  'inline-flex min-h-11 min-w-11 items-center justify-center rounded-[3px] border-[1.5px] border-tinta px-2 text-sm transition-colors hover:bg-linho aria-pressed:bg-tinta aria-pressed:text-linho';
+const barra =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[3px] border-[1.5px] border-tinta px-2.5 text-sm whitespace-nowrap sm:px-3 transition-colors hover:bg-linho';
+const solto =
+  'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-[3px] px-2 text-[0.95rem] whitespace-nowrap transition-colors hover:bg-linho';
+const bloco = 'group/bloco border-b-[1.5px] border-tinta/20';
+const titulo = 'flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 py-2 select-none [&::-webkit-details-marker]:hidden';
+const seta = 'size-4 shrink-0 transition-transform group-open/bloco:rotate-180 motion-reduce:transition-none';
+const linha = 'flex min-h-11 w-full items-center gap-3 rounded-[3px] px-1.5 text-left text-sm transition-colors hover:bg-linho aria-pressed:bg-linho aria-pressed:font-semibold';
 ---
 
 <Layout titulo="Catálogo" descricao="Todas as peças da GAMU Modas com código, tamanho e estoque real: jeans, vestidos, blusas, conjuntos e saias.">
-  <section class="mx-auto max-w-[1400px] px-4 pt-6 pb-16 sm:px-6 lg:px-10 lg:pt-8 lg:pb-24">
-    <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b-[1.5px] border-tinta pb-3">
-      <h1 class="gotico text-[clamp(4rem,13vw,7.5rem)] leading-[0.85]">Catálogo</h1>
-      <p class="codigo pb-1 text-sm" data-contagem aria-live="polite">{produtos.length} peças</p>
-    </div>
+  <section class="mx-auto max-w-[1760px] px-4 pt-6 pb-16 sm:px-6 lg:px-10 lg:pt-8 lg:pb-24" data-filtros>
+    <h1 class="gotico text-[clamp(2.75rem,6vw,4rem)] leading-none">
+      <span data-titulo>Catálogo</span>{' '}
+      <span class="text-cacau">(<span data-contagem>{produtos.length}</span>)</span>
+    </h1>
+    <p class="sr-only" aria-live="polite" data-anuncio></p>
 
-    <div class="mt-6 grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
-      <form class="flex min-w-0 flex-col gap-6 lg:sticky lg:top-24 lg:self-start" role="search" data-filtros>
-        <label class="relative block">
-          <span class="rotulo mb-2 block">Buscar</span>
-          <Icone nome="busca" tamanho={18} class="pointer-events-none absolute bottom-[0.95rem] left-3.5 text-cacau" />
+    <div class="mt-4 flex flex-col gap-3 border-b-[1.5px] border-tinta pb-4 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8">
+      <form class="relative block" role="search" data-form-busca>
+        <label>
+          <span class="sr-only">Buscar peça</span>
+          <Icone nome="busca" tamanho={18} class="pointer-events-none absolute top-[0.95rem] left-3.5 text-cacau" />
           <input type="search" name="busca" id="busca" placeholder="Nome ou código (J-01)" autocomplete="off" class="campo pl-10" data-busca />
         </label>
-
-        <div role="group" aria-label="Filtrar por seção">
-          <p class="rotulo border-b-[1.5px] border-tinta pb-2">Seções</p>
-          <div class="sem-barra -mx-4 flex gap-2 overflow-x-auto px-4 pt-3 lg:mx-0 lg:block lg:px-0 lg:pt-0">
-            <button type="button" data-categoria="" aria-pressed="true" class:list={[filtro, 'filtro-secao']}>
-              <span class="chave hidden bg-linho lg:inline-flex" aria-hidden="true">*</span>
-              <span class="gotico text-[1.5rem] leading-none max-lg:text-[1.2rem]">Todas</span>
-            </button>
-            {
-              secoes.map((s) => (
-                <button type="button" data-categoria={s.nome} aria-pressed="false" class:list={[filtro, 'filtro-secao']}>
-                  <span class="chave hidden lg:inline-flex" aria-hidden="true">
-                    {s.letra}
-                  </span>
-                  <span class="gotico flex-1 text-[1.5rem] leading-none max-lg:text-[1.2rem]">{s.nome}</span>
-                  <span class="codigo hidden pr-2 text-[0.8rem] lg:inline">{s.quantidade}</span>
-                </button>
-              ))
-            }
-          </div>
-        </div>
-
-        {
-          tamanhosOpcoes.length > 0 && (
-            <div role="group" aria-label="Filtrar por tamanho">
-              <p class="rotulo border-b-[1.5px] border-tinta pb-2">Tamanho</p>
-              <div class="flex flex-wrap gap-2 pt-3">
-                {tamanhosOpcoes.map((t) => (
-                  <button type="button" data-tamanho={t} aria-pressed="false" class={chip}>
-                    {t}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )
-        }
-
-        {
-          coresOpcoes.length > 0 && (
-            <div role="group" aria-label="Filtrar por cor">
-              <p class="rotulo border-b-[1.5px] border-tinta pb-2">Cor</p>
-              <div class="flex flex-wrap gap-2 pt-3">
-                {coresOpcoes.map((c) => (
-                  <button type="button" data-cor={c.nome} aria-pressed="false" title={c.nome} class={chip + ' max-w-full !px-2.5'}>
-                    <span class="size-4 shrink-0 rounded-full border border-tinta/50" style={`background:${c.hex}`} aria-hidden="true" />
-                    <span class="min-w-0 truncate">{c.nome}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )
-        }
-
-        {
-          precoMax > precoMin && (
-            <div role="group" aria-label="Faixa de preço">
-              <p class="rotulo border-b-[1.5px] border-tinta pb-2">Preço (R$)</p>
-              <div class="flex items-center gap-2 pt-3">
-                <input type="number" inputmode="numeric" min="0" step="1" data-preco-min placeholder={String(precoMin)} aria-label="Preço mínimo" class="campo min-w-0 text-center" />
-                <span class="codigo" aria-hidden="true">–</span>
-                <input type="number" inputmode="numeric" min="0" step="1" data-preco-max placeholder={String(precoMax)} aria-label="Preço máximo" class="campo min-w-0 text-center" />
-              </div>
-            </div>
-          )
-        }
-
-        <div class="flex flex-wrap items-end gap-3 lg:flex-col lg:items-stretch">
-          {
-            temEsgotado && (
-              <button type="button" data-so-disponivel aria-pressed="false" class="botao botao-claro botao-sm aria-pressed:bg-tinta aria-pressed:text-linho">
-                Só o que tem em estoque
-              </button>
-            )
-          }
-          {
-            temPromo && (
-              <button type="button" data-promo aria-pressed="false" class="botao botao-claro botao-sm aria-pressed:bg-tinta aria-pressed:text-linho">
-                Só promoções
-              </button>
-            )
-          }
-          <label class="flex flex-1 flex-col">
-            <span class="rotulo mb-2">Ordem</span>
-            <select data-ordem class="campo">
-              <option value="catalogo">Ordem do catálogo</option>
-              <option value="novos">Novidades</option>
-              <option value="menor">Menor preço</option>
-              <option value="maior">Maior preço</option>
-            </select>
-          </label>
-        </div>
       </form>
+      <div class="flex items-center gap-1.5 sm:gap-2 lg:justify-end lg:self-center">
+        <button type="button" class={barra + ' lg:hidden'} data-abrir-filtros aria-haspopup="dialog">
+          Filtrar<span data-total hidden></span>
+        </button>
+        <button type="button" class={solto + ' ml-auto lg:ml-0'} data-compartilhar aria-haspopup="dialog" aria-label="Compartilhar esta vitrine">
+          <Icone nome="compartilhar" tamanho={18} />
+          <span class="max-sm:hidden">Compartilhar</span>
+        </button>
+        <details class="group/bloco relative" data-menu-ordem>
+          <summary class={solto + ' cursor-pointer list-none select-none group-open/bloco:bg-linho [&::-webkit-details-marker]:hidden'}>
+            <span>Ordenar por<span class="font-semibold max-sm:hidden" data-valor-ordem></span></span>
+            <svg class={seta} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <div class="absolute top-full right-0 z-30 mt-1.5 w-60 overflow-hidden rounded-[3px] border border-tinta/15 bg-linho animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none" role="group" aria-label="Ordenar por">
+            {ordens.map(([valor, nome]) => (
+              <button type="button" data-ordenar={valor} aria-pressed="false" class="group/op flex min-h-12 w-full items-center justify-between gap-3 border-b border-tinta/10 px-5 text-left text-[0.95rem] transition-colors -outline-offset-2 last:border-b-0 hover:bg-areia aria-pressed:font-semibold">
+                {nome}
+                <svg class="size-4 shrink-0 opacity-0 group-aria-pressed/op:opacity-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+              </button>
+            ))}
+          </div>
+        </details>
+      </div>
+    </div>
 
-      <div class="min-w-0">
-        <div class="grade-catalogo [--cols:2] sm:[--cols:3] xl:[--cols:4]" data-grade>
+    <div class="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8">
+      <dialog
+        class="m-0 h-dvh max-h-none w-full max-w-none flex-col border-0 bg-linho p-0 text-tinta open:flex lg:sticky lg:top-24 lg:flex lg:h-auto lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:bg-transparent"
+        aria-label="Filtros"
+        data-painel
+      >
+        <div class="flex items-center justify-between gap-3 border-b-[1.5px] border-tinta px-4 py-2 lg:hidden">
+          <p class="gotico text-[1.8rem] leading-none">Filtrar</p>
+          <button type="button" class={chip} data-fechar-filtros aria-label="Fechar filtros"><Icone nome="fechar" tamanho={18} /></button>
+        </div>
+
+        <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 lg:px-0 lg:pr-2">
+          {temPromo && (
+            <details class={bloco} data-bloco="desconto">
+              <summary class={titulo}>
+                <span>Desconto <span class="codigo text-cacau" data-qtd /></span>
+                <svg class={seta} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </summary>
+              <div class="pb-3">
+                <button type="button" data-promo aria-pressed="false" class={linha + ' group/promo'}>
+                  <span class="flex size-5 items-center justify-center rounded-[3px] border-[1.5px] border-tinta text-xs group-aria-pressed/promo:bg-tinta group-aria-pressed/promo:text-linho" aria-hidden="true">✓</span>
+                  Em promoção
+                </button>
+              </div>
+            </details>
+          )}
+
+          <details class={bloco} data-bloco="secao">
+            <summary class={titulo}>
+              <span>Tipo de peça <span class="codigo text-cacau" data-qtd /></span>
+              <svg class={seta} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </summary>
+            <div class="flex flex-col gap-1 pb-3" role="group" aria-label="Tipo de peça">
+              <button type="button" data-categoria="" aria-pressed="true" class={linha}>Todas</button>
+              {secoes.map((s) => (
+                <button type="button" data-categoria={s.nome} aria-pressed="false" class={linha}>
+                  <span class="chave !h-7 !min-w-7 !text-[1.2rem]" aria-hidden="true">{s.letra}</span>
+                  <span class="min-w-0 flex-1 truncate">{s.nome}</span>
+                  <span class="codigo text-cacau">{s.quantidade}</span>
+                </button>
+              ))}
+            </div>
+          </details>
+
+          {tamanhosOpcoes.length > 0 && (
+            <details class={bloco} data-bloco="tamanho">
+              <summary class={titulo}>
+                <span>Tamanho <span class="codigo text-cacau" data-qtd /></span>
+                <svg class={seta} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </summary>
+              <div class="grid grid-cols-4 gap-2 px-0.5 pt-0.5 pb-4" role="group" aria-label="Tamanho">
+                {tamanhosOpcoes.map((t) => (
+                  <button type="button" data-tamanho={t} aria-pressed="false" class={chip}>{t}</button>
+                ))}
+              </div>
+            </details>
+          )}
+
+          {precoMax > precoMin && (
+            <details class={bloco} data-bloco="preco">
+              <summary class={titulo}>
+                <span>Preço <span class="codigo text-cacau" data-qtd /></span>
+                <svg class={seta} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </summary>
+              <div class="flex items-center gap-2 px-1 pt-1 pb-4" role="group" aria-label="Faixa de preço em reais">
+                <input type="number" inputmode="numeric" min="0" step="1" data-preco-min placeholder={`De ${precoMin}`} aria-label="Preço mínimo" class="campo min-w-0 !px-2 text-center" />
+                <span class="codigo" aria-hidden="true">–</span>
+                <input type="number" inputmode="numeric" min="0" step="1" data-preco-max placeholder={`Até ${precoMax}`} aria-label="Preço máximo" class="campo min-w-0 !px-2 text-center" />
+              </div>
+            </details>
+          )}
+
+          {coresOpcoes.length > 0 && (
+            <details class={bloco} data-bloco="cor">
+              <summary class={titulo}>
+                <span>Cores <span class="codigo text-cacau" data-qtd /></span>
+                <svg class={seta} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </summary>
+              <div class="grid grid-cols-3 gap-1 pb-4" role="group" aria-label="Cores">
+                {coresOpcoes.map((c) => (
+                  <button type="button" data-cor={c.nome} aria-pressed="false" class="group/cor flex min-h-16 min-w-0 flex-col items-center gap-1.5 rounded-[3px] px-1 py-2 text-xs transition-colors hover:bg-linho aria-pressed:font-semibold">
+                    <span class="flex size-8 items-center justify-center rounded-full border border-tinta/40 group-aria-pressed/cor:outline-2 group-aria-pressed/cor:outline-offset-2 group-aria-pressed/cor:outline-tinta" style={`background:${c.hex}`} aria-hidden="true" />
+                    <span class="line-clamp-2 text-center leading-tight">{c.nome}</span>
+                  </button>
+                ))}
+              </div>
+            </details>
+          )}
+
+          <button type="button" class="mt-2 min-h-11 text-sm underline max-lg:hidden" data-limpar data-limpar-painel hidden>Limpar filtros</button>
+        </div>
+
+        <div class="flex gap-2 border-t-[1.5px] border-tinta p-4 lg:hidden">
+          <button type="button" class="botao botao-claro botao-sm flex-1" data-limpar>Limpar</button>
+          <button type="button" class="botao botao-escuro botao-sm flex-1" data-fechar-filtros data-ver>Ver peças</button>
+        </div>
+      </dialog>
+
+      <div class="min-w-0 pt-4">
+        <div class="grade-catalogo [--cols:2] sm:[--cols:3] xl:[--cols:4] 2xl:[--cols:5]" data-grade>
           {emOrdem.map((p) => <Selo produto={p} codigo={codigo(p.id)} tamanho="grande" />)}
         </div>
 
         <div class="quadro mt-4 hidden flex-col items-start gap-3 bg-linho p-6 sm:p-8" data-sem-resultado>
           <p class="gotico text-[2.4rem] leading-none">Nada por aqui ainda</p>
           <p class="max-w-md text-cacau">Tente outra palavra (calça, vestido, preto…), tire algum filtro ou use o código, ou fale com a gente: às vezes a peça está chegando.</p>
-          <button type="button" class="botao botao-claro botao-sm mt-2" data-limpar>Limpar filtros</button>
+          <div class="mt-2 flex flex-wrap items-center gap-3">
+            <button type="button" class="botao botao-claro botao-sm" data-limpar>Limpar filtros</button>
+            <BotaoSeta href={loja.linkWhatsapp('Oi! Estou procurando uma peça e não achei no site.')} target="_blank" rel="noreferrer" icone="whatsapp" tamanho="sm">Falar no WhatsApp</BotaoSeta>
+          </div>
         </div>
 
-        <div class="mt-14 flex flex-col gap-5 border-t-[1.5px] border-tinta pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p class="gotico text-[2.2rem] leading-none">Não achou seu tamanho ou cor?</p>
-            <p class="mt-2 max-w-md text-cacau">Chama a gente no WhatsApp que a gente procura pra você.</p>
-          </div>
-          <BotaoSeta
-            href={loja.linkWhatsapp('Oi! Estou procurando uma peça e não achei no site.')}
-            target="_blank"
-            rel="noreferrer"
-            icone="whatsapp"
-            class="shrink-0 self-start sm:self-auto"
-          >
-            Falar no WhatsApp
-          </BotaoSeta>
-        </div>
       </div>
     </div>
+
+    <dialog class="quadro m-auto w-[min(24rem,calc(100%-2rem))] bg-linho p-5 text-tinta" aria-labelledby="titulo-vitrine" data-caixa>
+      <div class="flex items-start justify-between gap-3">
+        <h2 id="titulo-vitrine" class="gotico text-[1.9rem] leading-none">Compartilhar esta vitrine</h2>
+        <button type="button" class={chip + ' shrink-0'} data-fechar-caixa aria-label="Fechar"><Icone nome="fechar" tamanho={18} /></button>
+      </div>
+      <div class="mt-4 flex items-center gap-4 border-y-[1.5px] border-tinta/20 py-3">
+        <Wordmark class="text-lg" />
+        <p class="min-w-0 text-sm">
+          <span class="block font-semibold" data-caixa-nome></span>
+          <span class="codigo text-cacau" data-caixa-qtd></span>
+        </p>
+      </div>
+      <div class="mt-4 flex flex-col gap-3">
+        <a class="botao botao-claro botao-sm" target="_blank" rel="noreferrer" data-zap><Icone nome="whatsapp" tamanho={20} /> WhatsApp</a>
+        <button type="button" class="botao botao-claro botao-sm" data-copiar>Copiar link</button>
+        <input type="text" readonly class="campo text-sm" aria-label="Link da vitrine" data-link hidden />
+      </div>
+      <p class="sr-only" aria-live="polite" data-aviso-copia></p>
+    </dialog>
 
     <div class="mt-20">
       <Mapa id="loja-fisica" />
@@ -185,33 +238,25 @@ const filtro =
   </section>
 </Layout>
 
-<style>
-  @media (max-width: 1023.98px) {
-    .filtro-secao {
-      width: auto;
-      min-height: 2.75rem;
-      flex-shrink: 0;
-      border: 1.5px solid var(--color-tinta);
-      border-radius: 3px;
-      padding: 0.15rem 1rem 0;
-    }
-  }
-</style>
-
 <script>
   import { criarIndice } from '../lib/busca';
 
-  const form = document.querySelector<HTMLFormElement>('[data-filtros]')!;
-  const busca = form.querySelector<HTMLInputElement>('[data-busca]')!;
-  const chips = [...form.querySelectorAll<HTMLButtonElement>('button[data-categoria]')];
-  const botaoPromo = form.querySelector<HTMLButtonElement>('[data-promo]');
-  const ordem = form.querySelector<HTMLSelectElement>('[data-ordem]')!;
-  const botoesTam = [...form.querySelectorAll<HTMLButtonElement>('button[data-tamanho]')];
-  const botoesCor = [...form.querySelectorAll<HTMLButtonElement>('button[data-cor]')];
-  const campoMin = form.querySelector<HTMLInputElement>('[data-preco-min]');
-  const campoMax = form.querySelector<HTMLInputElement>('[data-preco-max]');
-  const botaoEstoque = form.querySelector<HTMLButtonElement>('[data-so-disponivel]');
-  const grade = document.querySelector<HTMLElement>('[data-grade]')!;
+  const raiz = document.querySelector<HTMLElement>('[data-filtros]')!;
+  const um = <T extends Element = HTMLElement>(s: string) => raiz.querySelector<T>(s);
+  const todos = <T extends Element = HTMLElement>(s: string) => [...raiz.querySelectorAll<T>(s)];
+
+  const busca = um<HTMLInputElement>('[data-busca]')!;
+  const chips = todos<HTMLButtonElement>('button[data-categoria]');
+  const botaoPromo = um<HTMLButtonElement>('button[data-promo]');
+  const botoesOrdem = todos<HTMLButtonElement>('button[data-ordenar]');
+  const botoesTam = todos<HTMLButtonElement>('button[data-tamanho]');
+  const botoesCor = todos<HTMLButtonElement>('button[data-cor]');
+  const campoMin = um<HTMLInputElement>('input[data-preco-min]');
+  const campoMax = um<HTMLInputElement>('input[data-preco-max]');
+  const menuOrdem = um<HTMLDetailsElement>('[data-menu-ordem]')!;
+  const painel = um<HTMLDialogElement>('[data-painel]')!;
+  const caixa = um<HTMLDialogElement>('[data-caixa]')!;
+  const grade = um('[data-grade]')!;
   const cards = [...grade.querySelectorAll<HTMLElement>('[data-produto]')];
   cards.forEach((c, i) => (c.dataset.pos = String(i)));
   // Busca vetorial: cada peça vira um vetor (palavras, conceitos, trigramas) e a consulta é comparada com todos
@@ -225,8 +270,7 @@ const filtro =
       codigo: c.dataset.codigo ?? '',
     })),
   );
-  const contagem = document.querySelector('[data-contagem]')!;
-  const semResultado = document.querySelector<HTMLElement>('[data-sem-resultado]')!;
+  const semResultado = um('[data-sem-resultado]')!;
 
   const params = new URL(location.href).searchParams;
   let categoria = params.get('categoria') ?? '';
@@ -235,11 +279,10 @@ const filtro =
   const lista = (k: string, validos: string[]) => (params.get(k) ?? '').split(',').filter((v) => validos.includes(v));
   const tamanhosSel = new Set(lista('tamanho', botoesTam.map((b) => b.dataset.tamanho ?? '')));
   const coresSel = new Set(lista('cor', botoesCor.map((b) => b.dataset.cor ?? '')));
-  let soEstoque = params.get('estoque') === '1' && !!botaoEstoque;
   if (campoMin) campoMin.value = /^\d+$/.test(params.get('min') ?? '') ? params.get('min')! : '';
   if (campoMax) campoMax.value = /^\d+$/.test(params.get('max') ?? '') ? params.get('max')! : '';
   busca.value = params.get('busca') ?? '';
-  ordem.value = ['catalogo', 'novos', 'menor', 'maior'].includes(params.get('ordem') ?? '') ? params.get('ordem')! : 'catalogo';
+  let ordem = botoesOrdem.some((b) => b.dataset.ordenar === params.get('ordem')) ? params.get('ordem')! : 'catalogo';
 
   function aplicar() {
     const relevancia = indice.buscar(busca.value);
@@ -253,7 +296,6 @@ const filtro =
       const ok =
         (!categoria || card.dataset.categoria === categoria) &&
         (!soPromo || card.dataset.promo === '1') &&
-        (!soEstoque || card.dataset.disponivel === '1') &&
         (!tamanhosSel.size || [...tamanhosSel].some((t) => tams.includes(t))) &&
         (!coresSel.size || [...coresSel].some((c) => cors.includes(c))) &&
         preco >= min &&
@@ -262,26 +304,55 @@ const filtro =
       card.hidden = !ok;
       if (ok) visiveis++;
     }
-    const preco = (c: HTMLElement) => Number(c.dataset.preco);
-    const ordenados = [...cards].sort((a, b) =>
-      ordem.value === 'menor'
-        ? preco(a) - preco(b)
-        : ordem.value === 'maior'
-          ? preco(b) - preco(a)
-          : ordem.value === 'novos'
-            ? (b.dataset.ordem ?? '').localeCompare(a.dataset.ordem ?? '')
-            : relevancia && ordem.value === 'catalogo'
-              ? (relevancia.get(b.dataset.id ?? '') ?? 0) - (relevancia.get(a.dataset.id ?? '') ?? 0)
-              : Number(a.dataset.pos) - Number(b.dataset.pos),
+
+    const num = (c: HTMLElement, k: 'preco' | 'desconto') => Number(c.dataset[k]);
+    const comparar: Record<string, (a: HTMLElement, b: HTMLElement) => number> = {
+      menor: (a, b) => num(a, 'preco') - num(b, 'preco'),
+      maior: (a, b) => num(b, 'preco') - num(a, 'preco'),
+      desconto: (a, b) => num(b, 'desconto') - num(a, 'desconto'),
+      novos: (a, b) => (b.dataset.ordem ?? '').localeCompare(a.dataset.ordem ?? ''),
+      catalogo: (a, b) => (relevancia ? (relevancia.get(b.dataset.id ?? '') ?? 0) - (relevancia.get(a.dataset.id ?? '') ?? 0) : 0),
+    };
+    // Por preço ou desconto, as esgotadas (sem preço na tela) vão para o fim
+    const esgotadoNoFim = ['menor', 'maior', 'desconto'].includes(ordem);
+    const esgotado = (c: HTMLElement) => Number(c.dataset.disponivel !== '1');
+    grade.append(
+      ...[...cards].sort(
+        (a, b) => (esgotadoNoFim ? esgotado(a) - esgotado(b) : 0) || comparar[ordem](a, b) || Number(a.dataset.pos) - Number(b.dataset.pos),
+      ),
     );
-    grade.append(...ordenados);
 
     chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.categoria === categoria)));
     botaoPromo?.setAttribute('aria-pressed', String(soPromo));
-    botaoEstoque?.setAttribute('aria-pressed', String(soEstoque));
     botoesTam.forEach((b) => b.setAttribute('aria-pressed', String(tamanhosSel.has(b.dataset.tamanho ?? ''))));
     botoesCor.forEach((b) => b.setAttribute('aria-pressed', String(coresSel.has(b.dataset.cor ?? ''))));
-    contagem.textContent = `${visiveis} ${visiveis === 1 ? 'peça' : 'peças'}`;
+    botoesOrdem.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ordenar === ordem)));
+    const nomeOrdem = botoesOrdem.find((b) => b.dataset.ordenar === ordem)?.textContent?.trim();
+    um('[data-valor-ordem]')!.textContent = ordem === 'catalogo' ? '' : `: ${nomeOrdem}`;
+
+    // Quantos filtros estão ligados em cada bloco (como "Tamanho (2)")
+    const qtd: Record<string, number> = {
+      desconto: Number(soPromo),
+      secao: Number(!!categoria),
+      tamanho: tamanhosSel.size,
+      cor: coresSel.size,
+      preco: Number(!!(campoMin?.value || campoMax?.value)),
+    };
+    todos('[data-bloco]').forEach((b) => {
+      const n = qtd[b.dataset.bloco!];
+      b.querySelector('[data-qtd]')!.textContent = n ? `(${n})` : '';
+    });
+    const total = Object.values(qtd).reduce((s, n) => s + n, 0);
+    const rotuloTotal = um('[data-total]')!;
+    rotuloTotal.textContent = `(${total})`;
+    rotuloTotal.hidden = !total;
+    um('[data-limpar-painel]')!.hidden = !(total || busca.value);
+
+    const pecas = `${visiveis} ${visiveis === 1 ? 'peça' : 'peças'}`;
+    um('[data-titulo]')!.textContent = categoria || 'Catálogo';
+    um('[data-contagem]')!.textContent = String(visiveis);
+    um('[data-anuncio]')!.textContent = pecas;
+    um('[data-ver]')!.textContent = `Ver ${pecas}`;
     semResultado.classList.toggle('hidden', visiveis > 0);
     semResultado.classList.toggle('flex', visiveis === 0);
     grade.hidden = visiveis === 0;
@@ -291,50 +362,84 @@ const filtro =
     def('categoria', categoria, !categoria);
     def('busca', busca.value, !busca.value);
     def('promo', '1', !soPromo);
-    def('ordem', ordem.value, ordem.value === 'catalogo');
+    def('ordem', ordem, ordem === 'catalogo');
     def('tamanho', [...tamanhosSel].join(','), !tamanhosSel.size);
     def('cor', [...coresSel].join(','), !coresSel.size);
-    def('estoque', '1', !soEstoque);
+    url.searchParams.delete('estoque');
     def('min', campoMin?.value ?? '', !campoMin?.value);
     def('max', campoMax?.value ?? '', !campoMax?.value);
     history.replaceState(null, '', url);
   }
 
-  chips.forEach((c) =>
-    c.addEventListener('click', () => {
-      categoria = c.dataset.categoria ?? '';
-      aplicar();
-    }),
-  );
-  botaoPromo?.addEventListener('click', () => {
-    soPromo = !soPromo;
-    aplicar();
-  });
+  chips.forEach((c) => c.addEventListener('click', () => ((categoria = c.dataset.categoria ?? ''), aplicar())));
+  botaoPromo?.addEventListener('click', () => ((soPromo = !soPromo), aplicar()));
   const alternar = (set: Set<string>, v: string) => (set.has(v) ? set.delete(v) : set.add(v));
   botoesTam.forEach((b) => b.addEventListener('click', () => (alternar(tamanhosSel, b.dataset.tamanho ?? ''), aplicar())));
   botoesCor.forEach((b) => b.addEventListener('click', () => (alternar(coresSel, b.dataset.cor ?? ''), aplicar())));
-  botaoEstoque?.addEventListener('click', () => {
-    soEstoque = !soEstoque;
-    aplicar();
-  });
   campoMin?.addEventListener('input', aplicar);
   campoMax?.addEventListener('input', aplicar);
   busca.addEventListener('input', aplicar);
-  ordem.addEventListener('change', aplicar);
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    busca.blur();
+  um('[data-form-busca]')!.addEventListener('submit', (e) => (e.preventDefault(), busca.blur()));
+  todos('[data-limpar]').forEach((b) =>
+    b.addEventListener('click', () => {
+      categoria = '';
+      soPromo = false;
+      tamanhosSel.clear();
+      coresSel.clear();
+      if (campoMin) campoMin.value = '';
+      if (campoMax) campoMax.value = '';
+      busca.value = '';
+      aplicar();
+    }),
+  );
+
+  // "Ordenar por": fecha ao escolher, ao clicar fora ou com Esc
+  const fecharOrdem = (devolverFoco = false) => {
+    if (!menuOrdem.open) return;
+    menuOrdem.open = false;
+    if (devolverFoco) menuOrdem.querySelector('summary')!.focus();
+  };
+  botoesOrdem.forEach((b) => b.addEventListener('click', () => ((ordem = b.dataset.ordenar!), aplicar(), fecharOrdem(true))));
+  document.addEventListener('click', (e) => !menuOrdem.contains(e.target as Node) && fecharOrdem());
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && fecharOrdem(true));
+
+  // Celular: os filtros abrem em tela cheia. No computador ficam fixos na lateral.
+  um('[data-abrir-filtros]')!.addEventListener('click', () => {
+    painel.showModal();
+    document.documentElement.classList.add('overflow-hidden');
   });
-  document.querySelector('[data-limpar]')!.addEventListener('click', () => {
-    categoria = '';
-    soPromo = false;
-    soEstoque = false;
-    tamanhosSel.clear();
-    coresSel.clear();
-    if (campoMin) campoMin.value = '';
-    if (campoMax) campoMax.value = '';
-    busca.value = '';
-    aplicar();
+  todos('[data-fechar-filtros]').forEach((b) => b.addEventListener('click', () => painel.close()));
+  painel.addEventListener('close', () => document.documentElement.classList.remove('overflow-hidden'));
+  matchMedia('(min-width: 1024px)').addEventListener('change', (e) => e.matches && painel.open && painel.close());
+
+  // Compartilhar: o endereço já carrega os filtros escolhidos
+  const copiar = um<HTMLButtonElement>('[data-copiar]')!;
+  const campoLink = um<HTMLInputElement>('[data-link]')!;
+  um('[data-compartilhar]')!.addEventListener('click', () => {
+    const nome = categoria || 'Catálogo';
+    um('[data-caixa-nome]')!.textContent = nome;
+    um('[data-caixa-qtd]')!.textContent = um('[data-anuncio]')!.textContent;
+    um<HTMLAnchorElement>('[data-zap]')!.href = `https://wa.me/?text=${encodeURIComponent(`${nome} da GAMU Modas: ${location.href}`)}`;
+    copiar.textContent = 'Copiar link';
+    campoLink.hidden = true;
+    caixa.showModal();
   });
+  copiar.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      copiar.textContent = 'Link copiado';
+      um('[data-aviso-copia]')!.textContent = 'Link copiado';
+    } catch {
+      // Sem permissão para copiar: mostra o link já selecionado
+      campoLink.value = location.href;
+      campoLink.hidden = false;
+      campoLink.select();
+    }
+  });
+  um('[data-fechar-caixa]')!.addEventListener('click', () => caixa.close());
+  caixa.addEventListener('click', (e) => e.target === caixa && caixa.close());
+
+  // Abre os blocos que já vêm com filtro pelo link
   aplicar();
+  todos<HTMLDetailsElement>('[data-bloco]').forEach((b) => (b.open = !!b.querySelector('[data-qtd]')!.textContent));
 </script>

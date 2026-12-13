@@ -46,7 +46,7 @@ const detalhes = [
 ---
 
 <Layout titulo={`${cod} ${produto.nome}`} descricao={produto.descricao} imagem={produto.imagens[0]} tipo="product">
-  <div class="mx-auto max-w-[1400px] px-4 pb-16 sm:px-6 lg:px-10 lg:pb-24">
+  <div class="mx-auto max-w-[1760px] px-4 pb-16 sm:px-6 lg:px-10 lg:pb-24">
     <nav class="codigo flex flex-wrap items-center gap-x-2 gap-y-1 py-4 text-[0.82rem]" aria-label="Você está em">
       <a href="/loja" class="underline">Catálogo</a>
       <span aria-hidden="true">/</span>
@@ -55,7 +55,7 @@ const detalhes = [
       <span>{cod}</span>
     </nav>
 
-    <article class="grid gap-8 border-t-[1.5px] border-tinta pt-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-12">
+    <article class="grid gap-8 border-t-[1.5px] border-tinta pt-6 lg:grid-cols-[min(52%,max(26rem,calc((100dvh_-_13rem)*0.8)))_minmax(0,1fr)] lg:gap-12">
       <!-- FOTOS: selo grande + selos menores -->
       <div class="lg:sticky lg:top-24 lg:self-start">
         <div class="selo-foto relative aspect-[4/5] p-[6px]" data-marcada="false" data-selo data-id={produto.id}>
